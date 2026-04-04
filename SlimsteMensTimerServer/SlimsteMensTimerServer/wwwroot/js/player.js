@@ -200,6 +200,7 @@
             btn.classList.toggle('correct', marked);
             btn.disabled = marked;
         });
+        btnVolgende.disabled = false;  // reset for each new quizmaster turn
     }
 
     // ── Join flow ─────────────────────────────────────────────────────────────
