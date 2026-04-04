@@ -393,9 +393,9 @@
             currentContext.candidateId   = candidateId;
             currentContext.quizmasterId  = quizmasterId;
             if (questionIndex !== undefined) currentContext.questionIndex = questionIndex;
-            // Finale: each turn gets a fresh set of 5 tiles
-            if (currentContext.round === 'Finale') {
-                currentContext.answerTiles = new Array(5).fill(false);
+            // Reset tiles for each new candidate/finalist turn
+            if (currentContext.round === 'OpenDeur' || currentContext.round === 'Puzzel' || currentContext.round === 'Finale') {
+                currentContext.answerTiles = (currentContext.answerTiles ?? []).map(() => false);
                 renderRoundTiles(currentContext);
             }
             highlightRoles(currentContext);

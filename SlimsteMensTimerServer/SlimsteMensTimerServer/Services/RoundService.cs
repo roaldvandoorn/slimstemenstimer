@@ -149,12 +149,17 @@ public class RoundService
 
     private static bool NextTurnOpenDeurPuzzel(Session session)
     {
-        var ctx           = session.Round;
-        var order         = session.PlayerOrder;
-        int n             = order.Count;
+        var ctx              = session.Round;
+        var order            = session.PlayerOrder;
+        int n                = order.Count;
         int candidatesPerSet = n - 1; // everyone except the current quizmaster
 
+        // Round complete — all quizmasters have had their set; stop advancing.
+        if (ctx.TurnCycleCount >= candidatesPerSet && ctx.QuestionIndex >= n)
+            return false;
+
         ctx.TurnCycleCount++;
+        ctx.AnswerTiles = new bool[ctx.AnswerTiles.Length]; // fresh tiles for each new candidate
 
         if (ctx.TurnCycleCount < candidatesPerSet)
         {
@@ -166,9 +171,16 @@ public class RoundService
             return false;
         }
 
-        // All candidates done for this quizmaster — rotate quizmaster
+        // All candidates done for this quizmaster's set.
+        if (ctx.QuestionIndex >= n)
+        {
+            // Final set complete — round is done, don't rotate further.
+            ctx.TurnCycleCount = candidatesPerSet; // keep saturated so re-presses are no-ops
+            return false;
+        }
+
+        // Rotate to next quizmaster.
         ctx.TurnCycleCount = 0;
-        ctx.AnswerTiles    = new bool[ctx.AnswerTiles.Length];
         ctx.QuestionIndex++;
 
         var qIdx = (order.IndexOf(ctx.QuizmasterId) + 1) % n;
