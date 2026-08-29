@@ -1,6 +1,27 @@
 # De Slimste Mens Timer — Plan
 
-## Status: Awaiting next phase
+## Status: Phase 11 — Puzzle-card Database (in prep)
+
+---
+
+## Phase 11 — Puzzle-card Database 🔨 In Preparation
+
+SQLite question database: 5 question types, admin UI for management, CSV import with validation, "no repeat" heuristic.
+
+See full plan: `PLAN_item1_puzzle_database.md`
+
+### Steps (TBD — approval pending)
+| # | Description | Status |
+|---|-------------|--------|
+| S1 | Database setup (SQLite, EF Core models) | Pending approval |
+| S2 | Question service (CRUD, heuristic) | Pending approval |
+| S3 | CSV import service (validation, dedup) | Pending approval |
+| S4 | API endpoints (QuestionController) | Pending approval |
+| S5 | Admin web UI (`/admin/questions`) | Pending approval |
+| S6 | Lobby warning (pool status) | Pending approval |
+| S7 | Round service integration | Pending approval |
+| S8 | SignalR broadcast (questions on-screen) | Pending approval |
+| S9 | Unit tests | Pending approval |
 
 ---
 

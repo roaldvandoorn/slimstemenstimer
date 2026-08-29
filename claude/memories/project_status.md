@@ -4,11 +4,13 @@ description: Current completion state and key milestones of the De Slimste Mens 
 type: project
 ---
 
-**Phases 1–10 complete as of 2026-04-01.** No active phase. Latest work: Phase 10 rounds system — full De Slimste Mens round structure (3-6-9, Open Deur, Puzzel, Ingelijst, Finale), play-test bug fixes, and UX improvements.
+**Phases 1–10 complete as of 2026-04-01.** Phase 11 (puzzle-card database) in preparation as of 2026-08-30. Latest work: Phase 10 rounds system — full De Slimste Mens round structure (3-6-9, Open Deur, Puzzel, Ingelijst, Finale), play-test bug fixes, and UX improvements.
 
-**Why:** Android app, multiplayer server, CI/CD pipeline, Windows installer, discoverability/polish (Phase 4), Google Play deploy (Phase 5), browser-based player client (Phase 6), web theme (Phase 7), sound effects (Phase 8/8b), rejoin/reconnect (Phase 9), and full rounds system (Phase 10) are all fully implemented.
+**Breaking change (2026-08-30):** Android app (Delphi/FMX) **abandoned** in favor of pure web integrations (browser clients only). Impacts: Item #21 (self-hosted runner for Android builds) descoped.
 
-**How to apply:** Any new work is enhancement territory. See `claude/improvements.md` for the remaining backlog. No pending steps in `claude/PLAN.md`.
+**Why:** Multiplayer server, CI/CD pipeline, Windows installer, discoverability/polish (Phase 4), browser-based player client (Phase 6), web theme (Phase 7), sound effects (Phase 8/8b), rejoin/reconnect (Phase 9), and full rounds system (Phase 10) are all fully implemented. Android app development halted; focus now on web-only client experience.
+
+**How to apply:** Any new work is enhancement territory targeting web clients. See `claude/improvements.md` for the remaining backlog. Phase 11 in prep: `PLAN_item1_puzzle_database.md`.
 
 ## Current release
 - Tag `v0.0.7` — latest *tagged* release (2026-03-25); Phases 6–10 merged to main but not yet tagged

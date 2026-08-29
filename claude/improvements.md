@@ -1,6 +1,6 @@
 # De Slimste Mens Timer — Suggested Improvements
 
-_Updated: 2026-03-31_
+_Updated: 2026-04-01_
 
 ## Background
 
@@ -63,8 +63,12 @@ Let the host configure standard time presets per puzzle type (e.g. 60 s for "Puz
 
 ---
 
-### 8. 🔄 Rejoin / reconnect handling
-If a player's phone drops off Wi-Fi mid-game, give them a "Rejoin" button that re-authenticates them to the existing game session (preserving their score and seat). Currently a disconnect likely means starting over.
+### ✅ ~~8. 🔄 Rejoin / reconnect handling~~ — **IMPLEMENTED**
+~~If a player's phone drops off Wi-Fi mid-game, give them a "Rejoin" button that re-authenticates them to the existing game session (preserving their score and seat). Currently a disconnect likely means starting over.~~
+
+Implemented in Phase 9 (player.js only, no server changes). Two mechanisms:
+1. **SignalR silent drop**: `onreconnected` handler re-invokes `JoinSessionGroup` after transport reconnect, so events keep arriving after a brief network blip or screen lock.
+2. **Page refresh / closed browser / screen lock (OS kills page)**: `localStorage` (key `player-{sessionId}`) stores `playerId` + `playerName` on join. On page load, `tryResume()` POSTs a heartbeat to verify the player still exists, then calls `GET /api/sessions/{id}` to restore score and session state in one call — no join form, no duplicate player record. Entry is cleared when the game ends.
 
 **Effort:** Medium–High | **Value:** Medium
 
@@ -167,14 +171,12 @@ Implemented in Phase 4. `MaxPlayersPerSession` added and enforced. All settings 
 
 ---
 
-### 21. 🤖 Self-hosted runner — automated Android AAB build in CI
-Register the developer's Windows machine as a GitHub Actions self-hosted runner. Because Delphi 13.1 is already installed on that machine, MSBuild can build the Android AAB automatically when a tag is pushed — no manual build step required. The existing `deploy-android.yml` upload workflow (item #15) would be extended with a build job that runs on the self-hosted runner.
+### ~~21. 🤖 Self-hosted runner — automated Android AAB build in CI~~ — **DESCOPED**
+~~Register the developer's Windows machine as a GitHub Actions self-hosted runner. Because Delphi 13.1 is already installed on that machine, MSBuild can build the Android AAB automatically when a tag is pushed — no manual build step required. The existing `deploy-android.yml` upload workflow (item #15) would be extended with a build job that runs on the self-hosted runner.~~
 
-**Pre-requisites:** item #15 (deploy-android workflow) must be in place first. One-time setup: ~15 minutes to register the runner via GitHub repo Settings → Actions → Runners.
+Android app is abandoned in favor of pure web integrations. No longer needed.
 
-**Trade-off:** the developer's machine must be running at the time of a tag push. Acceptable for a deliberate, manual release process.
-
-**Effort:** Low | **Value:** Medium
+**Effort:** — | **Value:** n/a (app discontinued)
 
 ---
 
@@ -210,7 +212,7 @@ Implemented in Phase 4. `/health` returns 200 Healthy; `/api/status` returns JSO
 | ~~20~~ | ~~Health-check endpoint & status page~~ ✅ | Ease of use | Low | Medium |
 | ~~18~~ | ~~In-app version display & update check~~ ✅ | Ease of use | Low–Med | Medium |
 | ~~19~~ | ~~Server config via appsettings~~ ✅ | Ease of use | Low–Med | Medium |
-| 21 | Self-hosted runner — automated Android build | DevOps | Low | Medium |
+| ~~21~~ | ~~Self-hosted runner — automated Android build~~ ❌ descoped | DevOps | — | — |
 | ~~22~~ | ~~Browser-based player client~~ ✅ | Feature | Medium | High |
 | ~~3~~  | ~~Sound effects & audio feedback~~ ✅ | Feature | Low–Med | High |
 | 7  | Configurable timer presets | Feature | Low | Medium |
@@ -220,7 +222,7 @@ Implemented in Phase 4. `/health` returns 200 Healthy; `/api/status` returns JSO
 | 4  | LAN server discovery | Feature | Medium | Medium |
 | 6  | Spectator mode | Feature | Medium | Medium |
 | 9  | Tablet / large-screen layout | Feature | Low–Med | Low–Med |
-| 8  | Rejoin / reconnect handling | Feature | Med–High | Medium |
+| ~~8~~  | ~~Rejoin / reconnect handling~~ ✅ | Feature | Med–High | Medium |
 | 10 | Cloud game sharing | Feature | Med–High | Low–Med |
 
 ---
