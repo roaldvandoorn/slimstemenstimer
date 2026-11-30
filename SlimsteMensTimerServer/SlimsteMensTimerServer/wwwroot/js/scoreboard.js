@@ -187,7 +187,9 @@
             if (ctx.round === 'Round369') {
                 suffix = ` — Vraag ${Math.min(ctx.questionIndex, 15)} / 15`;
             } else if (ctx.round === 'OpenDeur' || ctx.round === 'Puzzel' || ctx.round === 'Ingelijst') {
-                suffix = ` — Vraag ${ctx.questionIndex} van ${playerCount}`;
+                suffix = ctx.roundComplete
+                    ? ' — afgelopen'
+                    : ` — Vraag ${ctx.questionIndex} van ${playerCount}`;
             }
             roundNameEl.textContent = label + suffix;
             roundHeaderEl.style.display = 'block';
@@ -248,14 +250,17 @@
             case 'Round369':  renderRound369Tiles(ctx);              break;
             case 'OpenDeur':
                 renderAnswerTiles(ctx.answerTiles, 4);
+                addVolgendeButton(ctx);
                 addStartRoundButton('puzzel', 'Start Puzzel');
                 break;
             case 'Puzzel':
                 renderAnswerTiles(ctx.answerTiles, 3);
+                addVolgendeButton(ctx);
                 addStartRoundButton('ingelijst', 'Start Ingelijst');
                 break;
             case 'Ingelijst':
                 renderIngelijstTiles(ctx);
+                addVolgendeButton(ctx);
                 addStartRoundButton('finale', 'Start Finale');
                 break;
             case 'Finale':
@@ -303,17 +308,20 @@
             box.textContent = i + 1;
             roundTilesEl.appendChild(box);
         }
+    }
 
-        // Volgende button — visible on scoreboard per confirmed decision #1
+    // Volgende: finishes the current question (OpenDeur / Puzzel / Ingelijst)
+    function addVolgendeButton(ctx) {
+        if (ctx.roundComplete) return;
         const btn = document.createElement('button');
         btn.className   = 'btn btn-volgende';
         btn.textContent = 'Volgende';
         btn.addEventListener('click', async () => {
             btn.disabled = true;
             try {
-                await fetch(`/api/sessions/${sessionId}/rounds/nextquizmaster`, { method: 'POST' });
+                await fetch(`/api/sessions/${sessionId}/rounds/nextquestion`, { method: 'POST' });
             } catch (err) {
-                console.error('nextquizmaster failed:', err);
+                console.error('nextquestion failed:', err);
             }
             btn.disabled = false;
         });
@@ -381,10 +389,6 @@
         connection.on('QuestionAdvanced', questionIndex => {
             if (!currentContext) return;
             currentContext.questionIndex = questionIndex;
-            // OpenDeur/Puzzel/Finale: question advance resets tiles to all-false
-            if (currentContext.round === 'OpenDeur' || currentContext.round === 'Puzzel' || currentContext.round === 'Finale') {
-                currentContext.answerTiles = new Array(currentContext.answerTiles.length).fill(false);
-            }
             renderRound(currentContext);
         });
 
@@ -393,11 +397,6 @@
             currentContext.candidateId   = candidateId;
             currentContext.quizmasterId  = quizmasterId;
             if (questionIndex !== undefined) currentContext.questionIndex = questionIndex;
-            // Reset tiles for each new candidate/finalist turn
-            if (currentContext.round === 'OpenDeur' || currentContext.round === 'Puzzel' || currentContext.round === 'Finale') {
-                currentContext.answerTiles = (currentContext.answerTiles ?? []).map(() => false);
-                renderRoundTiles(currentContext);
-            }
             highlightRoles(currentContext);
         });
 

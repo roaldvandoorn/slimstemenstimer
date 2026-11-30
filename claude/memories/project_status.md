@@ -13,7 +13,12 @@ type: project
 **How to apply:** Any new work is enhancement territory targeting web clients. See `claude/improvements.md` for the remaining backlog. Phase 11 in prep: `PLAN_item1_puzzle_database.md`.
 
 ## Current release
-- Tag `v0.0.7` — latest *tagged* release (2026-03-25); Phases 6–10 merged to main but not yet tagged
+- Tag `v0.1.3` — latest tagged release before Phase 10b/10c. Next tag is `v0.1.4` (the earlier planned `v0.0.8` was never used; tags had already moved past it). Release CI triggers on `v*.*.*` tag push.
+
+## Phase 10b (2026-11-30)
+- Codex review fixes applied (Ingelijst Klaar hidden + 409 on nextturn; SetPlayerOrder duplicate check)
+- Android app sources moved to `archive/android-app/`; `/api/appqr` removed; docs rewritten web-only
+- Phase 11 on hold: developer suspects a logic error in the round / quizmaster structure — review that first
 
 ## Completed since v0.0.7
 - Phase 6: `player.html` + `player.js` — browser-based player client
@@ -62,3 +67,8 @@ GitHub Actions CI, GitHub Releases on tag push, Inno Setup Windows installer
 
 ### Phase 10 (rounds system — 2026-04-01)
 Full De Slimste Mens round structure. Server: `RoundState` enum, `RoundContext` model, `RoundService` singleton, `RoundController` (6 REST endpoints). Client: role-aware UI (`deriveRole`/`setRole` pattern), round tiles on scoreboard, transition buttons, Finale with 2-finalist rules.
+
+## Phase 10c (2026-11-30 / 2026-12-01)
+- OpenDeur/Puzzel/Ingelijst share one algorithm (CandidateOrder by score frozen at round start; quizmaster = seat before the first candidate; tiles persist per question; roundComplete). Supersedes the 10b Ingelijst Klaar/409 behaviour.
+- Finale: lowest score starts each question; other finalist gets the remaining answers; correct answer = opponent −20; points never rise; game ends at 0.
+- xUnit project `SlimsteMensTimerServer.Tests` (31 tests). Lesson: never force-enable a role-controlled button after an async call (race with SignalR role change).

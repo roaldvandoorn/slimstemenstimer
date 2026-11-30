@@ -1,5 +1,10 @@
 # Codex Code Review — Assessment & Fix Plan
 
+> **Status (2026-11-30): APPLIED** in Phase 10b — see `PROGRESS.md`.
+> Deviation: in Step 1 only Klaar was hidden for the Ingelijst candidate; Start/Stop was kept (the candidate's clock
+> runs in Ingelijst in the real game). Step 3 keeps the count check alongside `SetEquals`, because `SetEquals` alone
+> accepts duplicate payloads like `[p1,p1,p2,p3]` for 3 players.
+
 ## Context
 
 Codex performed a review-only audit of the ASP.NET Core server and browser client. It identified two bugs. This plan assesses each finding (rebuttal or admission) and proposes fixes.

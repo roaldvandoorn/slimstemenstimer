@@ -131,6 +131,8 @@ Not relevant for the target audience (board game users, not developers). The Win
 
 Implemented in Phase 5. `.github/workflows/deploy-android.yml` — `workflow_dispatch` trigger with tag input. Developer builds and signs the AAB locally in Delphi, attaches it to the GitHub Release via `gh release upload`, then triggers the workflow to upload to the Play Store internal track. Requires `PLAY_STORE_JSON_KEY` secret. Full setup instructions in `RELEASING.md`.
 
+**Retired 2026-11-30 (Phase 10b):** Android app discontinued; workflow moved to `archive/android-app/workflows/`, `/api/appqr` removed, Android parts removed from `RELEASING.md`.
+
 **Effort:** Medium | **Value:** Very High
 
 ---

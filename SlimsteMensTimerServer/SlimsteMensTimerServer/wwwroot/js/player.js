@@ -50,6 +50,7 @@
     const btnVolgende = document.getElementById('btnVolgende');
     const klaarPanel     = document.getElementById('klaarPanel');
     const ingelijstPanel = document.getElementById('ingelijstPanel');
+    const volgendePanel  = document.getElementById('volgendePanel');
 
     const btnPlayerCorrect = document.getElementById('btnPlayerCorrect');
     const btnPlayerWrong   = document.getElementById('btnPlayerWrong');
@@ -96,6 +97,9 @@
         // Round369 is over when all 15 questions have been played
         if (ctx.round === 'Round369' && ctx.questionIndex > 15) return null;
 
+        // OpenDeur / Puzzel / Ingelijst are over once the last question has been finished
+        if (ctx.roundComplete) return null;
+
         if (ctx.round === 'Finale') {
             if (Array.isArray(ctx.finalistIds) && ctx.finalistIds.includes(playerId)) {
                 return ctx.candidateId === playerId ? 'finalist-active' : 'finalist-inactive';
@@ -109,21 +113,30 @@
         return 'other';
     }
 
+    // Re-applies the controls for the current role. Used after an answer request instead of
+    // blindly re-enabling a button: the server's RoundChanged/TurnAdvanced event may already
+    // have moved the role to another player while the request was in flight.
+    function refreshControls() {
+        setRole(currentContext ? deriveRole(currentContext) : currentRole, currentRound);
+    }
+
     function setRole(role, round) {
         currentRole  = role;
         currentRound = round || 'None';
 
         const inRound = role !== null && currentRound !== 'None';
 
-        // +20 / -20 are always available so players can correct scores at any time
+        // +20 / -20 are available so players can correct scores at any time
+        // (Finale: only -20, points never go up)
         let minusEn   = true;
-        let plusEn    = true;
+        let plusEn    = currentRound !== 'Finale';   // Finale: points are never added
         let startEn   = !inRound;
         let klaarEn   = false;
         let correctEn = !inRound;
         let wrongEn   = !inRound;
         let resetEn   = !inRound;
         let showIng   = false;
+        let showVolg  = false;
 
         if (inRound) {
             switch (role) {
@@ -141,6 +154,9 @@
                         correctEn = true;
                         wrongEn   = true;
                     }
+                    // The quizmaster finishes the question in all three question rounds
+                    showVolg = currentRound === 'OpenDeur' || currentRound === 'Puzzel'
+                            || currentRound === 'Ingelijst';
                     break;
 
                 case 'finalist-active':
@@ -173,6 +189,8 @@
         btnKlaar.disabled         = !klaarEn;
 
         klaarPanel.style.display     = klaarEn  ? 'block' : 'none';
+        volgendePanel.style.display  = showVolg ? 'block' : 'none';
+        btnVolgende.disabled         = false;   // fresh state for every role/question update
         ingelijstPanel.style.display = showIng  ? 'block' : 'none';
     }
 
@@ -200,7 +218,6 @@
             btn.classList.toggle('correct', marked);
             btn.disabled = marked;
         });
-        btnVolgende.disabled = false;  // reset for each new quizmaster turn
     }
 
     // ── Join flow ─────────────────────────────────────────────────────────────
@@ -290,14 +307,16 @@
         if (hubConnection) hubConnection.invoke('BroadcastTimerStarted', sessionId, playerId).catch(() => {});
     }
 
-    function stopTimer() {
+    // endTurn=false: stop the clock without ending the Finale turn (used when the server has
+    // already moved on, or the game is over)
+    function stopTimer(endTurn = true) {
         timerRunning = false;
         btnStart.textContent = '▶ Start';
         clearInterval(timerInterval);
         timerInterval = null;
         if (hubConnection) hubConnection.invoke('BroadcastTimerStopped', sessionId, playerId).catch(() => {});
-        // In Finale, stopping the timer ends the turn
-        if (currentRound === 'Finale' && currentRole === 'finalist-active') {
+        // In Finale, stopping the timer ends the turn (other finalist gets the remaining answers)
+        if (endTurn && currentRound === 'Finale' && currentRole === 'finalist-active') {
             fetch(`/api/sessions/${sessionId}/rounds/nextturn`, { method: 'POST' })
                 .catch(err => console.error('Finale nextturn failed:', err));
         }
@@ -329,7 +348,7 @@
             } catch (err) {
                 console.error('correct failed:', err);
             }
-            btnPlayerCorrect.disabled = false;
+            refreshControls();
         } else if (currentRound === 'OpenDeur' || currentRound === 'Puzzel' || currentRound === 'Finale') {
             // Quizmaster marks next correct answer tile sequentially
             if (!currentContext?.answerTiles) return;
@@ -339,14 +358,12 @@
             try {
                 await fetch(`/api/sessions/${sessionId}/rounds/marktile/${nextTile}`, { method: 'POST' });
                 if (hubConnection) hubConnection.invoke('BroadcastAnswerSound', sessionId, 'correct').catch(() => {});
-                // Finale: 5th correct answer ends the turn
-                if (currentRound === 'Finale' && nextTile === 4) {
-                    await fetch(`/api/sessions/${sessionId}/rounds/nextturn`, { method: 'POST' });
-                }
+                // Finale: the server applies the 20-point penalty to the opponent and moves
+                // to the next question once the 5th answer is marked
             } catch (err) {
                 console.error('marktile failed:', err);
             }
-            btnPlayerCorrect.disabled = false;
+            refreshControls();
         } else {
             if (!hubConnection) return;
             hubConnection.invoke('BroadcastAnswerSound', sessionId, 'correct').catch(() => {});
@@ -363,7 +380,7 @@
             } catch (err) {
                 console.error('nextturn failed:', err);
             }
-            btnPlayerWrong.disabled = false;
+            refreshControls();
         } else {
             // Finale and other rounds: wrong sound only, no turn change
             if (!hubConnection) return;
@@ -389,9 +406,9 @@
         if (btnVolgende.disabled) return;
         btnVolgende.disabled = true;
         try {
-            await fetch(`/api/sessions/${sessionId}/rounds/nextquizmaster`, { method: 'POST' });
+            await fetch(`/api/sessions/${sessionId}/rounds/nextquestion`, { method: 'POST' });
         } catch (err) {
-            console.error('nextquizmaster failed:', err);
+            console.error('nextquestion failed:', err);
             btnVolgende.disabled = false;
         }
     });
@@ -470,7 +487,7 @@
 
     function onGameEnded() {
         gameEnded = true;
-        stopTimer();
+        stopTimer(false);
         clearInterval(heartbeatInterval);
         clearIdentity();
         setRole(null, 'None');
@@ -519,6 +536,13 @@
         // ── Round events ─────────────────────────────────────────────────────
 
         connection.on('RoundChanged', ctx => {
+            // The server moved on (turn, question or round): a running clock stops silently
+            const prev = currentContext;
+            if (timerRunning && (!prev || prev.round !== ctx.round
+                    || prev.candidateId !== ctx.candidateId
+                    || prev.questionIndex !== ctx.questionIndex)) {
+                stopTimer(false);
+            }
             currentContext = ctx;
             setRole(deriveRole(ctx), ctx.round);
             if (ctx.round === 'Ingelijst') {
@@ -531,10 +555,6 @@
             currentContext.candidateId  = candidateId;
             currentContext.quizmasterId = quizmasterId;
             if (questionIndex !== undefined) currentContext.questionIndex = questionIndex;
-            // Reset tiles for each new candidate/finalist turn
-            if (currentContext.round === 'OpenDeur' || currentContext.round === 'Puzzel' || currentContext.round === 'Finale') {
-                currentContext.answerTiles = (currentContext.answerTiles ?? []).map(() => false);
-            }
             setRole(deriveRole(currentContext), currentContext.round);
         });
 

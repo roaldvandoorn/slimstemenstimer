@@ -67,7 +67,7 @@
         <button id="btnPlayerWrong"   class="btn btn-wrong">✗ Fout</button>
       </div>
 
-      <!-- Ingelijst quizmaster panel: 10 tile buttons + Volgende -->
+      <!-- Ingelijst quizmaster panel: 10 tile buttons -->
       <div id="ingelijstPanel" style="display:none; margin-top:1.25rem">
         <div class="ingelijst-tiles">
           <button class="btn ingelijst-tile" data-tile="0">1</button>
@@ -81,9 +81,11 @@
           <button class="btn ingelijst-tile" data-tile="8">9</button>
           <button class="btn ingelijst-tile" data-tile="9">10</button>
         </div>
-        <div style="text-align:center; margin-top:1rem">
-          <button class="btn btn-volgende" id="btnVolgende">Volgende</button>
-        </div>
+      </div>
+
+      <!-- Volgende: quizmaster finishes the question (OpenDeur / Puzzel / Ingelijst) -->
+      <div id="volgendePanel" style="display:none; text-align:center; margin-top:1rem">
+        <button class="btn btn-volgende" id="btnVolgende">Volgende</button>
       </div>
 
       <!-- Reset -->

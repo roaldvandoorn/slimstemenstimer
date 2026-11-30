@@ -47,15 +47,7 @@ public class SessionsController : ControllerBase
             sessionId = session.Id,
             state = session.State.ToString(),
             playerOrder = session.PlayerOrder,
-            roundContext = new
-            {
-                round = session.Round.Round.ToString(),
-                candidateId = session.Round.CandidateId,
-                quizmasterId = session.Round.QuizmasterId,
-                questionIndex = session.Round.QuestionIndex,
-                answerTiles = session.Round.AnswerTiles,
-                finalistIds = session.Round.FinalistIds
-            },
+            roundContext = RoundService.BuildRoundPayload(session),
             players = session.Players.Values.Select(p => new
             {
                 playerId = p.Id,
@@ -75,9 +67,11 @@ public class SessionsController : ControllerBase
         if (session.State != SessionState.Lobby)
             return Conflict(new { error = "Can only set player order in Lobby state." });
 
+        // Set equality rejects duplicates, missing IDs and unknown IDs in one check
         var validIds = session.Players.Keys.ToHashSet();
-        if (request.Order.Count != validIds.Count || !request.Order.All(validIds.Contains))
-            return BadRequest(new { error = "Order must contain exactly all session player IDs." });
+        if (request.Order is null || request.Order.Count != validIds.Count
+            || !new HashSet<string>(request.Order).SetEquals(validIds))
+            return BadRequest(new { error = "Order must be a permutation of the current player IDs." });
 
         session.PlayerOrder = new List<string>(request.Order);
         return Ok();

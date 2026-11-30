@@ -348,9 +348,11 @@ body {
   box-shadow: 0 0 0 1px var(--accent);
 }
 
+/* Active question: same light blue as the quizmaster highlight (overrides the .scoring ring) */
 .round-tile.current {
   background: rgba(255, 167, 38, 0.35);
-  border-color: var(--accent);
+  border-color: #4DD0E1;
+  box-shadow: 0 0 0 2px #4DD0E1;
   font-size: 1.05rem;
 }
 

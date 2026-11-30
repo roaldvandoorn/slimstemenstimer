@@ -1,28 +1,18 @@
 # De Slimste Mens Timer
 
-An Android countdown timer and score tracker for the board game *De Slimste Mens* (The Smartest Person). Each player runs the app on their own device. An optional web server provides a shared real-time scoreboard visible in any browser on the same network.
+A web-based score timer and game manager for the board game *De Slimste Mens* (The Smartest Person). A host runs a small server on a Windows PC; players join from their own phone's browser by scanning a QR code. No app install is needed.
+
+> The former Android app (Delphi/FMX) was discontinued on 2026-08-30. Its source is kept in `archive/android-app/` for reference.
 
 ## Features
 
-### Android app
-- Countdown timer starting at 60 seconds
-- **Start/Stop** — toggle the countdown
-- **+20 / −20** — adjust the score directly (−20 clamps to 0)
-- **Hamburger menu** (top-left):
-  - *Reset score* — resets to 60 and stops the timer
-  - *Score instellen* — enter any score from 0 to 1000
-  - *Aanmelden bij spel* — join a server session by QR code scan or manual URL
-  - *Afmelden* — leave the current session
-  - *Afsluiten* — close the app
-- Portrait-only orientation
-- Works fully offline — server connection is optional
-
-### Web scoreboard (server)
+### Lobby & scoreboard (host, in the browser)
 - Host creates a session in the browser; players join via QR scan
+- Session lobby with drag-and-drop player ordering and "Start Spel" button (minimum 3 players)
 - Real-time scoreboard updates as players' scores change
-- Session lobby with drag-and-drop player ordering and "Start Spel" button
 - "Beëindig spel" ends the game and shows a "Nieuw Spel" link for all viewers
-- App download QR code on the landing page
+- Sound effects (game start, clock tick, score zero, correct, wrong) with mute button
+- Switchable visual themes (`quiz-show` / `classic`)
 - **Rounds system**: full De Slimste Mens round structure managed from the scoreboard:
   - **3-6-9** (auto-starts with the game): 15 questions, scoring questions highlighted (3, 6, 9, 12, 15), tile per correct answer, wrong answer advances the turn
   - **Open Deur**: 4 correct-answer tiles per candidate; candidate controls their timer, quizmaster marks correct/wrong answers
@@ -32,52 +22,44 @@ An Android countdown timer and score tracker for the board game *De Slimste Mens
 - Round header shows current round name and progress (e.g. "Open Deur — Vraag 2 van 5")
 - Active candidate and quizmaster tiles are highlighted on the scoreboard
 
-### Browser player client
-- Players who cannot or prefer not to install the Android app can join by opening the QR code URL in any phone browser
-- Enter your name, join the session, and get a scoring UI that mirrors the app: countdown timer (score counts down 1 pt/s), **+20 / −20** buttons, and a **↺ Herstel** button to reset the score to 60
-- **Role-aware controls**: the player page automatically shows the right controls for your current role:
-  - **Kandidaat** (candidate): Start/Stop timer, Klaar button to end your turn
+### Player client (each player, in the phone browser)
+- Scan the QR code, enter your name, join the session
+- Scoring UI: countdown timer (score counts down 1 pt/s), **+20 / −20** buttons, **↺ Herstel** to reset the score to 60
+- **Role-aware controls**: the page shows the right controls for your current role:
+  - **Kandidaat** (candidate): Start/Stop timer, Klaar button to end your turn (Open Deur, Puzzel)
   - **Quizmaster**: ✓ Goed / ✗ Fout answer buttons; Ingelijst tile grid (10 buttons) + Volgende
   - **Other players**: +20 / −20 always available for score corrections during hectic rounds
-- **Role indicator**: "KANDIDAAT" or "QUIZMASTER" label shown in amber/teal when you have a role
-- Live mini-overview of other players' scores, visible at all times:
+- **Role indicator**: "KANDIDAAT" or "QUIZMASTER" label when you have a role
+- Live mini-overview of other players' scores:
   - **Portrait** (phones): compact tiles below the controls
   - **Landscape** (tablets, monitors): sidebar to the left of the controls
-- Score synced to the server in real time; fully compatible with the Android app (both can be used in the same session)
-- **Auto-resume**: if a player refreshes the page, locks their screen, or closes and reopens the browser tab, they are automatically returned to their game — no re-entering their name, no lost score
+- **Auto-resume**: after a page refresh or a screen lock, a player is returned to their game automatically — no re-entering their name, no lost score. Identity is kept per browser tab (`sessionStorage`), so closing the tab itself means rejoining via the QR code.
 
 ## Project structure
 
 ```
-SlimsteMensTimer.dpr            ← Android app entry point
-SlimsteMensTimer.dproj          ← Android app project config
-AndroidManifest.template.xml    ← Android manifest (camera, network permissions)
-res/
-  network_security_config.xml   ← allows plain HTTP to LAN server (Android 9+)
-src/
-  MainFrm.pas                   ← form logic: timer, buttons, menu, server join/leave
-  MainFrm.fmx                   ← visual layout (FMX XML)
-  ScoreManager.pas              ← IScoreManager interface + TScoreManager
-  ServerClient.pas              ← IServerClient, TServerClient, TServerAwareScoreManager
-  ScannerFrm.pas                ← ZXing QR scanner form
-  ScannerFrm.fmx                ← minimal FMX stub required by {$R *.fmx}
-tests/
-  SlimsteMensTimerTests.dpr     ← DUnitX console test runner
-  SlimsteMensTimerTests.dproj   ← test project config (Windows)
-  TestScoreManager.pas          ← 20 unit tests for TScoreManager
 SlimsteMensTimerServer/
   SlimsteMensTimerServer.sln
   SlimsteMensTimerServer/
-    Program.cs                  ← DI, SignalR, CORS, static files, startup log
-    appsettings.json            ← port (5000), StaleSeconds, SessionTimeoutHours
-    Controllers/                ← REST API: sessions, players, QR code, rounds
+    Program.cs                  ← DI, SignalR, CORS, static files, Windows Service hosting
+    appsettings.json            ← port (5000), StaleSeconds, SessionTimeoutHours, MaxPlayersPerSession
+    appsettings.example.json    ← documented config reference
+    Controllers/                ← REST API: sessions, players, QR code, rounds, status
     Hubs/GameHub.cs             ← SignalR hub
     Models/                     ← Session, Player, SessionState, RoundContext, RoundState
     Services/                   ← SessionStore, HeartbeatMonitor, IpAddressHelper, RoundService
-    wwwroot/                    ← lobby.html, scoreboard.html, player.html, JS, CSS, audio/
+    wwwroot/                    ← lobby.html, scoreboard.html, player.html, status.html, JS, CSS, audio/
+installer/
+  SlimsteMensTimerServer.iss    ← Inno Setup script (built in CI on tag push)
+postman/                        ← Postman collection for REST integration testing
+.github/workflows/ci.yml        ← build & test on push/PR; release on v*.*.* tags
+SETUP.md                        ← Dutch non-technical setup guide
+RELEASING.md                    ← release guide for the developer
+archive/android-app/            ← discontinued Delphi/FMX Android app (reference only)
 claude/
-  PLAN.md                       ← step-by-step execution plan
+  PLAN.md                       ← current execution plan
   PROGRESS.md                   ← progress log
+  improvements.md               ← backlog
 ```
 
 ## Download (pre-built releases)
@@ -95,24 +77,7 @@ No .NET runtime installation is needed — both artefacts are self-contained.
 
 ## Building and running
 
-### Android app
-
-**Requirements:** Delphi 13 with FireMonkey, Android SDK (configured via Tools > Options), ZXing.Delphi on the Delphi global library path.
-
-1. Open `SlimsteMensTimer.dproj` in Delphi
-2. Select the **Android** platform in the Project Manager
-3. Connect an Android device (USB debugging enabled)
-4. Press **F9** to build and deploy
-
-### Unit tests (Windows)
-
-1. Open `tests/SlimsteMensTimerTests.dproj` in Delphi
-2. Select **Win32** or **Win64** platform
-3. Press **F9** — results are printed to the console
-
-### Server
-
-**Requirements:** .NET 8 SDK or Visual Studio 2022.
+**Requirements:** .NET 8 SDK, and Visual Studio 2022 or JetBrains Rider (optional).
 
 ```bash
 cd SlimsteMensTimerServer/SlimsteMensTimerServer
@@ -131,64 +96,42 @@ Open `http://<lan-ip>:5000` in a browser to reach the lobby.
 
 ## Network requirements
 
-- The server machine and all Android devices must be on the **same local network** (Wi-Fi).
-- The server uses plain HTTP (not HTTPS). Android 9+ blocks HTTP by default; `res/network_security_config.xml` overrides this for the app.
-- If the server machine has a **VPN active**, it may advertise the wrong IP in the QR code. Disable the VPN before starting the server, or enter the correct LAN IP manually in the app.
+- The server machine and all phones must be on the **same local network** (Wi-Fi).
+- The server uses plain HTTP (not HTTPS).
+- If the server machine has a **VPN active**, it may advertise the wrong IP in the QR code. `IpAddressHelper` prefers `192.168.x.x`, but if the QR code is unreachable, disable the VPN before starting the server.
 
 ## How to play
 
-1. **Start the server** on the host machine.
+1. **Start the server** on the host machine (or let the Windows Service do it).
 2. **Open the browser** at `http://<server-ip>:5000` and click **Nieuwe Sessie**.
-3. **Each player** joins using either option:
-   - **Android app** — tap the hamburger menu → *Aanmelden bij spel* → scan the QR code (or enter the URL manually).
-   - **Browser** — scan the QR code with any phone camera or browser, enter your name, and tap **Meedoen**. No app install required.
-4. Once all players have joined, the host clicks **Start Spel** in the browser.
-5. Players use **Start/Stop**, **+20**, **−20** during the game — scores update on the scoreboard in real time.
-6. When the game ends, the host clicks **Beëindig spel** on the scoreboard.
-
-### Android app vs browser client
-
-| | Android app | Browser client |
-|---|---|---|
-| Installation | Required (Google Play) | None — any phone browser |
-| Timer | Score counts down 1 pt/s | Score counts down 1 pt/s |
-| Score controls | +20 / −20 / Reset | +20 / −20 / ↺ Herstel |
-| Other players' scores | Not shown | Live tiles (sidebar / bottom) |
-| Works offline | Yes | No — requires server connection |
+3. **Each player** scans the QR code with their phone camera, enters their name and taps **Meedoen**.
+4. Optionally drag players into the desired order in the lobby, then click **Start Spel**.
+5. Players use **Start/Stop**, **+20**, **−20** and their role-specific buttons — scores update on the scoreboard in real time.
+6. The host starts each next round from the scoreboard; **Beëindig spel** ends the game.
 
 ## Architecture
-
-### Score management
-
-`TScoreManager` implements `IScoreManager` and manages local score state. When connected to a server session, `TServerAwareScoreManager` wraps it as a decorator — every score mutation is transparently forwarded to the server without any changes to the existing button handlers.
-
-| Method | Behaviour |
-|---|---|
-| `Increase(n)` | Adds n to score (no upper cap) |
-| `Decrease(n)` | Subtracts n, clamps to 0 |
-| `SetScore(n)` | Sets score; raises `EArgumentOutOfRangeException` if outside 0–1000 |
-| `Reset` | Restores score to 60 |
 
 ### Server REST API
 
 | Endpoint | Method | Description |
 |---|---|---|
 | `/api/sessions` | POST | Create session → `{ sessionId, joinUrl }` |
-| `/api/sessions/{id}` | GET | Get session state and player list |
-| `/api/sessions/{id}/start` | POST | Start the game (auto-starts Round369) |
+| `/api/sessions/{id}` | GET | Get session state, player list and round context |
+| `/api/sessions/{id}/playerorder` | PUT | Set player order (lobby only; must be a permutation of all player IDs) |
+| `/api/sessions/{id}/start` | POST | Start the game (min. 3 players; auto-starts Round369) |
 | `/api/sessions/{id}` | DELETE | End and delete the session |
 | `/api/sessions/{id}/players` | POST | Register player → `{ playerId }` |
 | `/api/sessions/{id}/players` | GET | List all players |
 | `/api/sessions/{id}/players/{pid}/score` | PUT | Push score update |
 | `/api/sessions/{id}/players/{pid}/heartbeat` | POST | Keep-alive (every 15 s) |
 | `/api/sessions/{id}/qr` | GET | QR code PNG encoding the join URL |
-| `/api/appqr` | GET | QR code PNG encoding the app download link |
 | `/api/sessions/{id}/rounds/start/{roundName}` | POST | Start a named round (opendeur, puzzel, ingelijst, finale) |
 | `/api/sessions/{id}/rounds/correct` | POST | Round369: mark current tile correct, advance question |
 | `/api/sessions/{id}/rounds/nextturn` | POST | Advance candidate/quizmaster roles per round rules |
-| `/api/sessions/{id}/rounds/nextquestion` | POST | Advance question index without changing roles |
+| `/api/sessions/{id}/rounds/nextquestion` | POST | OpenDeur/Puzzel/Ingelijst: finish the question ("Volgende"); other rounds: advance question index |
 | `/api/sessions/{id}/rounds/marktile/{i}` | POST | Mark answer tile i as correct |
-| `/api/sessions/{id}/rounds/nextquizmaster` | POST | Ingelijst: advance to next quizmaster, reset tiles |
+| `/api/status` | GET | Version, uptime, active sessions, total players |
+| `/health` | GET | ASP.NET health check |
 
 ### SignalR events (server → browser)
 

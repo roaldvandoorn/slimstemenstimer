@@ -1,10 +1,60 @@
 # De Slimste Mens Timer — Plan
 
-## Status: Phase 11 — Puzzle-card Database (in prep)
+## Status: Phase 10c implemented — awaiting browser smoke test, commit and `v0.1.4` tag; Phase 11 on hold
 
 ---
 
-## Phase 11 — Puzzle-card Database 🔨 In Preparation
+## Phase 10c — Round logic rework (OpenDeur / Puzzel / Ingelijst) ✅ Implemented (2026-11-30), browser test pending
+
+Agreed rules (developer): N questions for N players; every player is quizmaster once; candidate order by score (lowest first, frozen at round start) decides only the *first* candidate of each question; quizmaster = seat before that candidate; candidates follow seat order; tiles persist within a question; a question ends by the last candidate's Klaar or the quizmaster's manual Volgende; round ends after question N.
+
+| # | Description | Status |
+|---|-------------|--------|
+| R1 | `RoundContext.CandidateOrder` + `RoundComplete`; shared algorithm in `RoundService` (`StartQuestion`, `EndQuestion`, `NextTurnQuestionRound`) | ✅ Done |
+| R2 | `RoundController`: nextturn/nextquestion broadcast `RoundChanged` for the three rounds; 409 on Ingelijst removed; `nextquizmaster` removed; shared `BuildRoundPayload` | ✅ Done |
+| R3 | Player page: Klaar back for Ingelijst candidate; Volgende panel for quizmaster in all three rounds; `roundComplete` → no role. Scoreboard: Volgende in all three rounds, "afgelopen" header | ✅ Done |
+| R4 | xUnit project `SlimsteMensTimerServer.Tests` (23 tests, all green) | ✅ Done |
+| R5 | Browser smoke test of OpenDeur / Puzzel / Ingelijst | ⏳ Developer |
+
+### Phase 10c-2 — Finale rules ✅ Implemented (2026-12-01), browser test pending
+
+Rules (developer): top-2 finalists; fixed random non-finalist quizmaster; lowest score starts each question; all 5 answers → next question; other finalist may give the remaining answers; both done → next question; correct answer = opponent −20, never any point gain; game ends when a finalist hits 0 (stalling by start/stop or letting the clock run is deliberate tactics, no question limit). Also: active 3-6-9 question gets the light-blue (#4DD0E1) outline.
+
+| # | Description | Status |
+|---|-------------|--------|
+| F1 | `NextTurnFinale`: tiles persist, remaining answers to the other finalist, ends on 5 answers or 2 turns | ✅ Done |
+| F2 | `marktile` in Finale: −20 for opponent, idempotent, game end at 0, auto next question on 5th answer | ✅ Done |
+| F3 | `PUT score` rejects increases in Finale (409); +20 / Herstel disabled; clock stops silently when the server moves on | ✅ Done |
+| F4 | 3-6-9: light-blue outline on the active question tile | ✅ Done |
+| F5 | 8 finale tests (31 tests total, green) + REST check | ✅ Done |
+
+Supersedes the Phase 10b S1/S2 behaviour for Ingelijst (Klaar hidden, 409 on nextturn), which was based on the wrong model.
+
+---
+
+## Phase 10b — Codex review fixes & Android cleanup ✅ Complete (2026-11-30)
+
+| # | Description | Status |
+|---|-------------|--------|
+| S1 | Codex P1: no Klaar for Ingelijst candidate (`player.js`) | ✅ Done |
+| S2 | Codex P1: `nextturn` returns 409 during Ingelijst (`RoundController`) | ✅ Done |
+| S3 | Codex P2: `SetPlayerOrder` rejects duplicates via set equality (`SessionsController`) | ✅ Done |
+| S4 | Remove `/api/appqr` + app-download block in lobby | ✅ Done |
+| S5 | Move Delphi/Android sources + `deploy-android.yml` to `archive/android-app/` | ✅ Done |
+| S6 | Update README, SETUP, RELEASING, CLAUDE.md for web-only | ✅ Done |
+| S7 | Tag `v0.1.4` | ⏳ Developer (after local smoke test) |
+
+Deviation from `codex_review_assessment.md`: the Ingelijst candidate keeps **Start/Stop**; only Klaar is hidden.
+Reason: the candidate's clock runs during Ingelijst in the real game, and the round/quizmaster structure is
+up for review before Phase 11 (developer suspects a logic error there).
+
+---
+
+## Phase 11 — Puzzle-card Database ⏸ On hold
+
+On hold until the round / quizmaster structure has been reviewed with the developer.
+Known plan corrections still to make: success criteria wrongly ticked; Round369 threshold 9N vs 9 inconsistent (S2 vs S7);
+Finale question count undefined; CSV examples contain invented data; server test project must be created first.
 
 SQLite question database: 5 question types, admin UI for management, CSV import with validation, "no repeat" heuristic.
 

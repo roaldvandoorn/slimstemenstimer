@@ -1,6 +1,64 @@
 # De Slimste Mens Timer — Progress Log
 
-## Status: Awaiting next phase
+## Status: Phase 10b complete — awaiting `v0.1.4` tag; Phase 11 on hold
+
+---
+
+## Phase 10b — Codex review fixes & Android cleanup (2026-11-30)
+
+- `wwwroot/js/player.js`: Ingelijst candidate no longer gets the Klaar button (Start/Stop kept — see PLAN.md deviation note).
+- `Controllers/RoundController.cs`: `nextturn` returns `409 Conflict` during Ingelijst. Scoreboard only uses `nextquizmaster` in Ingelijst, so no caller breaks.
+- `Controllers/SessionsController.cs`: `SetPlayerOrder` now requires `Count == players` **and** set equality (the count check is kept because `SetEquals` alone would accept `[p1,p1,p2,p3]` for 3 players). Also null-guards `request.Order`.
+- `Controllers/QrController.cs`: removed `/api/appqr` and the Google Play URL constant. `wwwroot/lobby.html`: removed the app-download block. (CSS classes `.app-download`, `.app-qr` are now unused.)
+- Moved to `archive/android-app/`: Delphi project files, `AndroidManifest.template.xml`, `res/`, `src/`, `tests/`, `SlimsteMensTimer.Artwork/`, `.github/workflows/deploy-android.yml`. Added an archive README.
+- Not moved (git-ignored build output, safe to delete manually): `bin/`, `__history/`, `__recovery/`.
+- Docs rewritten for web-only: `README.md`, `SETUP.md`, `RELEASING.md`, `CLAUDE.md`. README now states the actual `sessionStorage` resume behaviour.
+
+**Not verified:** no local build/run was possible from this session — developer to run `dotnet build` + a smoke test before tagging.
+
+### Verification session (2026-11-30, Claude Code)
+
+- Step 1a: `git status`/`git diff --stat` match expectations (moves to `archive/android-app/` + the 5 server files + docs). ✅
+- Step 1b: `dotnet build` of the solution: succeeded, 0 warnings, 0 errors. ✅
+- Step 1c: REST checks on a dev build (port 5055): duplicate-ID playerorder → 400, valid order → 200, nextturn during Ingelijst → 409, nextquizmaster → 200, `/api/appqr` → 404, lobby.html no longer references appqr. ✅
+- Step 1d: 3-tab browser smoke test: items 1, 2, 3, 6 OK (developer). Items 4 (Ingelijst) and 5 (OpenDeur/Puzzel) deferred to the round-logic discussion (Step 4).
+- Step 4 (analysis only, no code changed): per-round candidate/quizmaster flow reviewed from `RoundService.cs` + `player.js`; findings discussed in chat. Candidate suspects: Ingelijst candidate never rotates (`NextQuizmaster` only moves the quizmaster, round has no end); Round369 ✓ keeps the same candidate (only ✗ rotates).
+- Note: another SlimsteMensTimerServer (v0.1.3, uptime days, likely the installed service) listens on port 5000; use another port for dev runs.
+
+### Phase 10c — Round logic rework (2026-11-30, Claude Code)
+
+- Developer's rules for OpenDeur/Puzzel/Ingelijst implemented as one algorithm (see PLAN.md Phase 10c). Schema checked and approved by developer before implementation.
+- Server: `RoundContext` (+`CandidateOrder`, `RoundComplete`), `RoundService` (`StartQuestion`, `EndQuestion`, `NextTurnQuestionRound`; old `NextTurnOpenDeurPuzzel`/`NextQuizmaster` removed), `RoundController` (RoundChanged broadcasts, `nextquizmaster` endpoint removed, 409 on Ingelijst removed), `SessionsController` now reuses `BuildRoundPayload` (adds `roundComplete`).
+- Clients: `player.html`/`player.js` (Volgende panel, Klaar for Ingelijst candidate, roundComplete), `scoreboard.js` (Volgende in all three rounds, "afgelopen").
+- Tests: new `SlimsteMensTimerServer.Tests` (xUnit 2.5.3, net8.0), 23 tests pass (`dotnet test` on the solution).
+- REST check on dev build: Ingelijst with seats P1..P4, scores P3<P1<P4<P2 produced exactly the approved schema; Volgende on the last question → `roundComplete: true`.
+- Not yet verified: browser smoke test of the three rounds (developer).
+- Not committed. Docs updated: CLAUDE.md, README.md, PLAN.md.
+
+### Phase 10c-2 — Finale rules + 3-6-9 outline (2026-12-01, Claude Code)
+
+- Finale as agreed (see PLAN.md Phase 10c-2). Code: `RoundService.NextTurnFinale` / `FinaleOpponentOfCandidate`, `RoundController` (`marktile` penalty + auto-advance, `nextturn` broadcasts RoundChanged, `ApplyFinalePenaltyAsync`), `PlayersController` (409 on score increase in Finale), `player.js` (`stopTimer(endTurn)`, silent clock stop on RoundChanged, +20 disabled in Finale, no client-side nextturn on 5th answer), `scoreboard.js` (tile reset on turn removed — context comes from RoundChanged).
+- `style.css`: `.round-tile.current` gets a #4DD0E1 border + ring (same light blue as the quizmaster highlight).
+- Tests: 31 pass. REST check (scores 300/500/100/400): penalty applied once per tile, 5th answer starts the next question with the lowest score first, +20 → 409; a finalist at 0 ends and deletes the session.
+- Not yet verified: browser test of the Finale and the 3-6-9 outline (developer). Not committed.
+
+- Bugfix (2026-12-01): in 3-6-9 the ✗/✓ handlers re-enabled their button unconditionally after the request, overriding the role change that SignalR had already applied → the previous quizmaster kept an active ✗ for several questions. Now `refreshControls()` re-derives the state from the current context (`player.js`). Lesson: never force-enable a role-controlled button after an async call.
+
+### Open items / next session (handoff from claude.ai chat, 2026-11-30)
+
+1. **Smoke test** (not yet done): `dotnet build` the solution; run the server; play a session with 3 browser tabs. Check specifically:
+   - Ingelijst: candidate sees Start/Stop but **no** Klaar; quizmaster tile grid + Volgende still work
+   - `POST .../rounds/nextturn` during Ingelijst → 409
+   - Lobby drag-and-drop still saves order; `PUT .../playerorder` with duplicate IDs → 400
+   - Lobby landing page renders correctly without the app-download block
+2. **Commit** (git will detect the moves into `archive/android-app/` as renames with `git add -A`), then **tag `v0.1.4`** — developer approves the tag/push.
+3. **Small cleanups found, not yet done:**
+   - Postman collection registers only 2 players, but `/start` requires 3 → "Start Session" returns 409. Add a 3rd player request.
+   - Unused CSS classes `.app-download`, `.app-qr` in `wwwroot/css`.
+   - GitHub secret `PLAY_STORE_JSON_KEY` no longer used (developer removes manually).
+4. **Discussion before Phase 11:** the developer suspects a **logic error in the round / quizmaster structure** (who becomes candidate/quizmaster when, and how turns rotate within rounds). Analyse `Services/RoundService.cs` + `player.js` `deriveRole`/`setRole` against the real game rules and discuss — do not change code before approval. The Ingelijst Start/Stop question (see PLAN.md deviation note) is part of this.
+5. **Phase 11** (question database) stays on hold until item 4 is settled; then correct `PLAN_item1_puzzle_database.md` (see PLAN.md) and add a server test project first.
+6. Optional: `.claude/settings.json` allow-list for safe commands (`dotnet build`, `dotnet test`, `dotnet run`, `git status`, `git diff`, `git log`) — propose, developer approves.
 
 ---
 
@@ -19,3 +77,4 @@
 | Phase 8b | Player audio controls (✓/✗ buttons on player page) | `archive/PROGRESS_phase8b_player_audio.md` |
 | Phase 9 | Rejoin / reconnect — localStorage resume + SignalR onreconnected | `archive/PROGRESS_phase9_rejoin.md` |
 | Phase 10 | Rounds system — full De Slimste Mens round structure (3-6-9, Open Deur, Puzzel, Ingelijst, Finale) | `archive/PROGRESS_phase10_rounds.md` |
+| Phase 10b | Codex review fixes + Android app cleanup (web-only) | this file (above) |

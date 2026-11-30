@@ -69,6 +69,12 @@ public class PlayersController : ControllerBase
         var existing = _store.GetPlayer(sessionId, playerId);
         if (existing is null) return NotFound();
 
+        // Finale: points are never added — scores can only go down
+        var current = _store.GetSession(sessionId);
+        if (current is not null && current.Round.Round == RoundState.Finale
+            && request.Score > existing.Score)
+            return Conflict(new { error = "Scores cannot increase during the Finale." });
+
         bool wasStale = existing.IsStale;
         var player = _store.UpdateScore(sessionId, playerId, request.Score);
         if (player is null) return NotFound();

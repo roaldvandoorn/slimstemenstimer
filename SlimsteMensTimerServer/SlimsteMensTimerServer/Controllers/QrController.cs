@@ -7,9 +7,6 @@ namespace SlimsteMensTimerServer.Controllers;
 [ApiController]
 public class QrController : ControllerBase
 {
-    private const string AppStoreUrl =
-        "https://play.google.com/apps/internaltest/4701444685052336832";
-
     private readonly SessionStore _store;
     private readonly IpAddressHelper _ipHelper;
 
@@ -27,11 +24,6 @@ public class QrController : ControllerBase
         var joinUrl = _ipHelper.BuildJoinUrl(sessionId);
         return File(GeneratePng(joinUrl), "image/png");
     }
-
-    // GET /api/appqr  — static QR encoding the Google Play download link
-    [HttpGet("api/appqr")]
-    public IActionResult GetAppQrCode()
-        => File(GeneratePng(AppStoreUrl), "image/png");
 
     private static byte[] GeneratePng(string content)
     {

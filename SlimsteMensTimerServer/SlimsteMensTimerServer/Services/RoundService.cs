@@ -27,6 +27,8 @@ public class RoundService
         ctx.AnswerTiles    = new bool[15];
         ctx.TurnCycleCount = 0;
         ctx.FinalistIds.Clear();
+        ctx.CandidateOrder.Clear();
+        ctx.RoundComplete  = false;
     }
 
     /// <returns>false if roundName is not a recognised round.</returns>
@@ -47,6 +49,8 @@ public class RoundService
         ctx.QuestionIndex  = 1;
         ctx.TurnCycleCount = 0;
         ctx.FinalistIds.Clear();
+        ctx.CandidateOrder.Clear();
+        ctx.RoundComplete  = false;
 
         if (roundState.Value == RoundState.Finale)
             InitialiseFinale(session);
@@ -56,28 +60,58 @@ public class RoundService
         return true;
     }
 
-    private void InitialiseStandardRound(Session session)
-    {
-        session.Round.AnswerTiles = new bool[TileCounts.GetValueOrDefault(session.Round.Round, 0)];
-        SetLowestScoreCandidateAndQuizmaster(session);
-    }
-
-    // Candidate = lowest-score player (PlayerOrder is tie-breaker).
-    // Quizmaster = the player immediately preceding the candidate in PlayerOrder.
-    private static void SetLowestScoreCandidateAndQuizmaster(Session session)
+    // OpenDeur / Puzzel / Ingelijst share one algorithm (the quizmaster holds the answer card,
+    // so he/she can never answer). There are as many questions as players and every player is
+    // quizmaster exactly once:
+    //  - CandidateOrder: players by score ascending (seat order breaks ties), frozen now.
+    //  - Question k starts with CandidateOrder[k-1]; the quizmaster is the player seated
+    //    directly before that first candidate (PlayerOrder[index - 1]).
+    //  - Within a question the candidates follow seat order (PlayerOrder), the quizmaster is skipped.
+    private static void InitialiseStandardRound(Session session)
     {
         var ctx   = session.Round;
         var order = session.PlayerOrder;
 
-        var candidateId = order
+        ctx.CandidateOrder = order
             .OrderBy(id => session.Players[id].Score)
             .ThenBy(id => order.IndexOf(id))
-            .First();
+            .ToList();
 
-        ctx.CandidateId  = candidateId;
-        var idx          = order.IndexOf(candidateId);
-        ctx.QuizmasterId = order[(idx - 1 + order.Count) % order.Count];
+        StartQuestion(session, 1);
     }
+
+    private static void StartQuestion(Session session, int questionIndex)
+    {
+        var ctx   = session.Round;
+        var order = session.PlayerOrder;
+        int n     = order.Count;
+
+        ctx.QuestionIndex  = questionIndex;
+        ctx.TurnCycleCount = 0;
+        ctx.AnswerTiles    = new bool[TileCounts.GetValueOrDefault(ctx.Round, 0)];
+
+        var first        = ctx.CandidateOrder[questionIndex - 1];
+        ctx.CandidateId  = first;
+        ctx.QuizmasterId = order[(order.IndexOf(first) - 1 + n) % n];
+    }
+
+    /// <summary>
+    /// OpenDeur / Puzzel / Ingelijst: finishes the current question. Starts the next question,
+    /// or marks the round complete after the last one. No-op when already complete.
+    /// </summary>
+    public static void EndQuestion(Session session)
+    {
+        var ctx = session.Round;
+        if (ctx.RoundComplete) return;
+
+        if (ctx.QuestionIndex >= ctx.CandidateOrder.Count)
+            ctx.RoundComplete = true;
+        else
+            StartQuestion(session, ctx.QuestionIndex + 1);
+    }
+
+    public static bool IsQuestionRound(RoundState round)
+        => round is RoundState.OpenDeur or RoundState.Puzzel or RoundState.Ingelijst;
 
     private static void InitialiseFinale(Session session)
     {
@@ -114,7 +148,8 @@ public class RoundService
         {
             RoundState.Round369            => NextTurnRound369(session),
             RoundState.OpenDeur or
-            RoundState.Puzzel              => NextTurnOpenDeurPuzzel(session),
+            RoundState.Puzzel or
+            RoundState.Ingelijst           => NextTurnQuestionRound(session),
             RoundState.Finale              => NextTurnFinale(session),
             _                              => false
         };
@@ -147,48 +182,36 @@ public class RoundService
         return true;
     }
 
-    private static bool NextTurnOpenDeurPuzzel(Session session)
+    // Candidate pressed "Klaar": the question goes to the next candidate in seat order.
+    // After the last candidate (everyone except the quizmaster) the question is finished.
+    private static bool NextTurnQuestionRound(Session session)
     {
-        var ctx              = session.Round;
-        var order            = session.PlayerOrder;
-        int n                = order.Count;
-        int candidatesPerSet = n - 1; // everyone except the current quizmaster
+        var ctx   = session.Round;
+        var order = session.PlayerOrder;
+        int n     = order.Count;
 
-        // Round complete — all quizmasters have had their set; stop advancing.
-        if (ctx.TurnCycleCount >= candidatesPerSet && ctx.QuestionIndex >= n)
-            return false;
+        if (ctx.RoundComplete) return false;
 
         ctx.TurnCycleCount++;
-        ctx.AnswerTiles = new bool[ctx.AnswerTiles.Length]; // fresh tiles for each new candidate
-
-        if (ctx.TurnCycleCount < candidatesPerSet)
+        if (ctx.TurnCycleCount >= n - 1)
         {
-            // Advance to next candidate, skipping the quizmaster
-            var cIdx = order.IndexOf(ctx.CandidateId);
-            do { cIdx = (cIdx + 1) % n; }
-            while (order[cIdx] == ctx.QuizmasterId);
-            ctx.CandidateId = order[cIdx];
-            return false;
+            EndQuestion(session);
+            return true;
         }
 
-        // All candidates done for this quizmaster's set.
-        if (ctx.QuestionIndex >= n)
-        {
-            // Final set complete — round is done, don't rotate further.
-            ctx.TurnCycleCount = candidatesPerSet; // keep saturated so re-presses are no-ops
-            return false;
-        }
-
-        // Rotate to next quizmaster.
-        ctx.TurnCycleCount = 0;
-        ctx.QuestionIndex++;
-
-        var qIdx = (order.IndexOf(ctx.QuizmasterId) + 1) % n;
-        ctx.QuizmasterId = order[qIdx];
-        ctx.CandidateId  = order[(qIdx + 1) % n];
-        return true;
+        var idx = order.IndexOf(ctx.CandidateId);
+        do { idx = (idx + 1) % n; }
+        while (order[idx] == ctx.QuizmasterId);
+        ctx.CandidateId = order[idx];
+        return false;
     }
 
+    // Finale: one question is played by both finalists. The finalist with the lowest score starts
+    // (re-determined for every question); the other finalist may then still give the answers that
+    // are left (AnswerTiles persist within a question). The question ends when all 5 answers are
+    // given or when both finalists have had their turn.
+    // Called when the active finalist stops the clock, or when the 5th answer is marked.
+    /// <returns>true if a new question started.</returns>
     private static bool NextTurnFinale(Session session)
     {
         var ctx   = session.Round;
@@ -196,23 +219,30 @@ public class RoundService
         if (other is null) return false;
 
         ctx.TurnCycleCount++;
-        ctx.AnswerTiles = new bool[5];  // fresh tiles for whoever goes next
 
-        if (ctx.TurnCycleCount < 2)
+        bool answersLeft = ctx.AnswerTiles.Any(t => !t);
+        if (ctx.TurnCycleCount < 2 && answersLeft)
         {
             ctx.CandidateId = other;
             return false;
         }
 
-        // Both finalists have had a turn — new question, lowest score goes first
+        // Question over — next question, tiles reset, lowest score goes first
         ctx.QuestionIndex++;
         ctx.TurnCycleCount = 0;
-        ctx.CandidateId = ctx.FinalistIds
+        ctx.AnswerTiles    = new bool[5];
+        ctx.CandidateId    = ctx.FinalistIds
             .OrderBy(id => session.Players[id].Score)
             .ThenBy(id => ctx.FinalistIds.IndexOf(id))
             .First();
         return true;
     }
+
+    /// <summary>
+    /// Finale only: the finalist who did NOT give the answer. Used for the 20-point penalty.
+    /// </summary>
+    public static string? FinaleOpponentOfCandidate(Session session)
+        => session.Round.FinalistIds.FirstOrDefault(id => id != session.Round.CandidateId);
 
     // ── NextQuestion ─────────────────────────────────────────────────────────
 
@@ -220,25 +250,6 @@ public class RoundService
     {
         session.Round.QuestionIndex++;
         session.Round.TurnCycleCount = 0;
-    }
-
-    // ── NextQuizmaster (Ingelijst only) ───────────────────────────────────────
-
-    public static void NextQuizmaster(Session session)
-    {
-        var ctx   = session.Round;
-        var order = session.PlayerOrder;
-        int n     = order.Count;
-
-        // Advance quizmaster through the order, skipping the candidate
-        var qIdx = order.IndexOf(ctx.QuizmasterId);
-        do { qIdx = (qIdx + 1) % n; }
-        while (order[qIdx] == ctx.CandidateId);
-
-        ctx.QuizmasterId   = order[qIdx];
-        ctx.AnswerTiles    = new bool[10];
-        ctx.QuestionIndex++;
-        ctx.TurnCycleCount++;
     }
 
     // ── MarkTile ─────────────────────────────────────────────────────────────
@@ -262,6 +273,7 @@ public class RoundService
         quizmasterId  = session.Round.QuizmasterId,
         questionIndex = session.Round.QuestionIndex,
         answerTiles   = session.Round.AnswerTiles,
-        finalistIds   = session.Round.FinalistIds
+        finalistIds   = session.Round.FinalistIds,
+        roundComplete = session.Round.RoundComplete
     };
 }
