@@ -116,3 +116,6 @@ msbuild.wrn
 
 # Visual Studio 2015
 .vs/
+
+# Local Claude Code settings (per machine)
+.claude/settings.local.json

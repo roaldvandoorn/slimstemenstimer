@@ -44,6 +44,14 @@
 
 - Bugfix (2026-12-01): in 3-6-9 the ✗/✓ handlers re-enabled their button unconditionally after the request, overriding the role change that SignalR had already applied → the previous quizmaster kept an active ✗ for several questions. Now `refreshControls()` re-derives the state from the current context (`player.js`). Lesson: never force-enable a role-controlled button after an async call.
 
+### Cleanup (2026-12-01, Claude Code)
+
+- Postman collection rebuilt to reflect the current state: folders Status / Lobby / 3-6-9 / Open Deur-Puzzel-Ingelijst / Finale / Cleanup, 3 players, seat order incl. duplicate-ID 400, round algorithm checks, Finale penalty + 409 on score increase. Order now works in the Collection Runner. All 33 requests replayed against the dev server with matching expectations (a Python replay of the same spec; Newman/Postman itself not run).
+- Removed unused CSS `.app-download`, `.app-qr`, `.app-download-label` from `style.css`.
+- Added shared `.claude/settings.json`: allow `dotnet build/test/run`, `git status/diff/log`; `git push` and `git tag` always ask (Bash and PowerShell variants).
+- Note: `.claude/settings.local.json` is tracked in git and contains stale local paths; proposal pending (untrack + gitignore).
+- Not committed.
+
 ### Open items / next session (handoff from claude.ai chat, 2026-11-30)
 
 1. **Smoke test** (not yet done): `dotnet build` the solution; run the server; play a session with 3 browser tabs. Check specifically:

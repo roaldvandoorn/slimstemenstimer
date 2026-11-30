@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
     "name": "SlimsteMensTimerServer",
-    "description": "REST API collection for the SlimsteMensTimer server.\n\nRun requests in order for a full integration test:\n1. Create Session\n2. Register Player 1\n3. Register Player 2\n4. Start Session\n5. Update Score (Player 1)\n6. Heartbeat (Player 1)\n7. Get Players\n8. Delete Session\n\nCollection variables `sessionId` and `playerId` are set automatically by test scripts.",
+    "description": "REST API collection for the SlimsteMensTimer server (web-only).\n\nRun the whole collection in order (Collection Runner) for a full integration test of one game:\n- Status: version, health\n- Lobby: create session, register 3 players, scores, seat order (incl. duplicate-ID rejection)\n- 3-6-9: start game, correct answer, wrong answer\n- Open Deur / Puzzel / Ingelijst: question algorithm (lowest score first, quizmaster = seat before)\n- Finale: top-2 finalists, 20-point penalty, no score increase\n- Cleanup: delete session\n\nCollection variables `sessionId`, `playerId`, `playerId2` and `playerId3` are set automatically by test scripts. The expected candidate/quizmaster values assume the scores and seat order set in the Lobby folder.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -29,11 +29,84 @@
       "value": "",
       "type": "string",
       "description": "Set automatically by the Register Player 2 request."
+    },
+    {
+      "key": "playerId3",
+      "value": "",
+      "type": "string",
+      "description": "Set automatically by the Register Player 3 request."
     }
   ],
   "item": [
     {
-      "name": "Sessions",
+      "name": "Status",
+      "item": [
+        {
+          "name": "Get Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has version and counters', () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.property('version');",
+                  "    pm.expect(j).to.have.property('activeSessions');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Lobby",
       "item": [
         {
           "name": "Create Session",
@@ -61,98 +134,17 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sessions",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "sessions"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions"
+              ]
             }
           },
           "response": []
         },
-        {
-          "name": "Get Session",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Session state is returned', () => {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json).to.have.property('state');",
-                  "    console.log('Session state:', json.state);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "sessions", "{{sessionId}}"]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Start Session",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('State is Active', () => {",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json.state).to.eql('Active');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/start",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "sessions", "{{sessionId}}", "start"]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Delete Session",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "sessions", "{{sessionId}}"]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Players",
-      "item": [
         {
           "name": "Register Player 1",
           "event": [
@@ -175,17 +167,31 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"playerName\": \"Speler 1\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/players",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "sessions", "{{sessionId}}", "players"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "players"
+              ]
             }
           },
           "response": []
@@ -212,17 +218,127 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"playerName\": \"Speler 2\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/players",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "sessions", "{{sessionId}}", "players"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "players"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register Player 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Response has playerId', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('playerId');",
+                  "    pm.collectionVariables.set('playerId3', json.playerId);",
+                  "    console.log('Player 3 registered:', json.playerId);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"playerName\": \"Speler 3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/players",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "players"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register Player (duplicate name)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/players",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "players"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"playerName\": \"Speler 1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []
@@ -250,8 +366,49 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/players",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "sessions", "{{sessionId}}", "players"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "players"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get QR Code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is PNG', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/qr",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "qr"
+              ]
             }
           },
           "response": []
@@ -276,17 +433,356 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"score\": 42\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/players/{{playerId}}/score",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "sessions", "{{sessionId}}", "players", "{{playerId}}", "score"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "players",
+                "{{playerId}}",
+                "score"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Score (Player 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Score is 80', () => pm.expect(pm.response.json().score).to.eql(80));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/players/{{playerId2}}/score",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "players",
+                "{{playerId2}}",
+                "score"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"score\": 80\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Set Player Order (seats: P3, P2, P1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/playerorder",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "playerorder"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order\": [\n    \"{{playerId3}}\",\n    \"{{playerId2}}\",\n    \"{{playerId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Set Player Order (duplicate IDs → 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/playerorder",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "playerorder"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order\": [\n    \"{{playerId}}\",\n    \"{{playerId}}\",\n    \"{{playerId2}}\",\n    \"{{playerId3}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Session state is returned', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('state');",
+                  "    console.log('Session state:', json.state);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3-6-9",
+      "item": [
+        {
+          "name": "Start Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('State is Active', () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.state).to.eql('Active');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "start"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Session (Round369 context)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Round context\", () => {",
+                  "    const j = pm.response.json();",
+                  "    const c = j.roundContext || j;",
+                  "    pm.expect(c.round).to.eql(\"Round369\");",
+                  "    pm.expect(c.candidateId).to.eql(pm.collectionVariables.get('playerId3'));",
+                  "    pm.expect(c.quizmasterId).to.eql(pm.collectionVariables.get('playerId'));",
+                  "    pm.expect(c.questionIndex).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Correct answer (✓) → next question, same candidate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Question 2', () => pm.expect(pm.response.json().questionIndex).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/correct",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "correct"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Wrong answer (✗) → candidate and quizmaster shift",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Round context\", () => {",
+                  "    const j = pm.response.json();",
+                  "    const c = j.roundContext || j;",
+                  "    pm.expect(c.candidateId).to.eql(pm.collectionVariables.get('playerId2'));",
+                  "    pm.expect(c.quizmasterId).to.eql(pm.collectionVariables.get('playerId3'));",
+                  "    pm.expect(c.questionIndex).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/nextturn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "nextturn"
+              ]
             }
           },
           "response": []
@@ -309,8 +805,17 @@
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/players/{{playerId}}/heartbeat",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "sessions", "{{sessionId}}", "players", "{{playerId}}", "heartbeat"]
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "players",
+                "{{playerId}}",
+                "heartbeat"
+              ]
             }
           },
           "response": []
@@ -318,10 +823,43 @@
       ]
     },
     {
-      "name": "QR Code",
+      "name": "Open Deur / Puzzel / Ingelijst",
       "item": [
         {
-          "name": "Get QR Code",
+          "name": "Start unknown round → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/start/bogus",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "start",
+                "bogus"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Start Open Deur (lowest score P1 starts, quizmaster = seat before)",
           "event": [
             {
               "listen": "test",
@@ -329,8 +867,363 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Response is PNG', () => {",
-                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png');",
+                  "pm.test(\"Round context\", () => {",
+                  "    const j = pm.response.json();",
+                  "    const c = j.roundContext || j;",
+                  "    pm.expect(c.round).to.eql(\"OpenDeur\");",
+                  "    pm.expect(c.candidateId).to.eql(pm.collectionVariables.get('playerId'));",
+                  "    pm.expect(c.quizmasterId).to.eql(pm.collectionVariables.get('playerId2'));",
+                  "    pm.expect(c.questionIndex).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/start/opendeur",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "start",
+                "opendeur"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Klaar → next candidate in seat order, same question",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Round context\", () => {",
+                  "    const j = pm.response.json();",
+                  "    const c = j.roundContext || j;",
+                  "    pm.expect(c.candidateId).to.eql(pm.collectionVariables.get('playerId3'));",
+                  "    pm.expect(c.quizmasterId).to.eql(pm.collectionVariables.get('playerId2'));",
+                  "    pm.expect(c.questionIndex).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/nextturn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "nextturn"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mark tile 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Marked', () => pm.expect(pm.response.json().marked).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/marktile/0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "marktile",
+                "0"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Volgende → next question, tiles reset, 2nd-lowest starts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Round context\", () => {",
+                  "    const j = pm.response.json();",
+                  "    const c = j.roundContext || j;",
+                  "    pm.expect(c.questionIndex).to.eql(2);",
+                  "    pm.expect(c.candidateId).to.eql(pm.collectionVariables.get('playerId3'));",
+                  "    pm.expect(c.quizmasterId).to.eql(pm.collectionVariables.get('playerId'));",
+                  "    pm.expect(c.answerTiles.every(t => t === false)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/nextquestion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "nextquestion"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Start Puzzel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Round context\", () => {",
+                  "    const j = pm.response.json();",
+                  "    const c = j.roundContext || j;",
+                  "    pm.expect(c.round).to.eql(\"Puzzel\");",
+                  "    pm.expect(c.candidateId).to.eql(pm.collectionVariables.get('playerId'));",
+                  "    pm.expect(c.quizmasterId).to.eql(pm.collectionVariables.get('playerId2'));",
+                  "    pm.expect(c.questionIndex).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/start/puzzel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "start",
+                "puzzel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Start Ingelijst",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Round context\", () => {",
+                  "    const j = pm.response.json();",
+                  "    const c = j.roundContext || j;",
+                  "    pm.expect(c.round).to.eql(\"Ingelijst\");",
+                  "    pm.expect(c.candidateId).to.eql(pm.collectionVariables.get('playerId'));",
+                  "    pm.expect(c.quizmasterId).to.eql(pm.collectionVariables.get('playerId2'));",
+                  "    pm.expect(c.questionIndex).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/start/ingelijst",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "start",
+                "ingelijst"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Klaar in Ingelijst → next candidate (no 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Round context\", () => {",
+                  "    const j = pm.response.json();",
+                  "    const c = j.roundContext || j;",
+                  "    pm.expect(c.candidateId).to.eql(pm.collectionVariables.get('playerId3'));",
+                  "    pm.expect(c.quizmasterId).to.eql(pm.collectionVariables.get('playerId2'));",
+                  "    pm.expect(c.questionIndex).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/nextturn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "nextturn"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Finale",
+      "item": [
+        {
+          "name": "Start Finale (top 2 = P2, P3; lowest finalist P3 starts)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Round context\", () => {",
+                  "    const j = pm.response.json();",
+                  "    const c = j.roundContext || j;",
+                  "    pm.expect(c.round).to.eql(\"Finale\");",
+                  "    pm.expect(c.candidateId).to.eql(pm.collectionVariables.get('playerId3'));",
+                  "    pm.expect(c.quizmasterId).to.eql(pm.collectionVariables.get('playerId'));",
+                  "    pm.expect(c.questionIndex).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/start/finale",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "start",
+                "finale"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mark tile 0 (correct answer by P3 → opponent P2 −20)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/marktile/0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "marktile",
+                "0"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Session (P2 went 80 → 60)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Score of ' + 'playerId2' + ' is 60', () => {",
+                  "    const p = pm.response.json().players.find(x => x.playerId === pm.collectionVariables.get(\"playerId2\"));",
+                  "    pm.expect(p.score).to.eql(60);",
                   "});"
                 ]
               }
@@ -340,9 +1233,135 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/qr",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "sessions", "{{sessionId}}", "qr"]
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Stop clock → other finalist gets the remaining answers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Round context\", () => {",
+                  "    const j = pm.response.json();",
+                  "    const c = j.roundContext || j;",
+                  "    pm.expect(c.candidateId).to.eql(pm.collectionVariables.get('playerId2'));",
+                  "    pm.expect(c.questionIndex).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/rounds/nextturn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "rounds",
+                "nextturn"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Raise score in Finale → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/players/{{playerId2}}/score",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "players",
+                "{{playerId2}}",
+                "score"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"score\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "item": [
+        {
+          "name": "Delete Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}"
+              ]
             }
           },
           "response": []
