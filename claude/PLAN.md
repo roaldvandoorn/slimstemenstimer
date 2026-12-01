@@ -4,7 +4,7 @@
 
 ---
 
-## Phase 11b — Don't repeat questions across restarts 🔨 Implemented 2026-12-01 (N1–N6 done, not yet released) — release as patch v0.3.1
+## Phase 11b — Don't repeat questions across restarts ✅ Released as v0.3.1 (2026-12-01)
 
 Goal: consecutive games never start with questions you have already had, also after a server restart or reinstall, without a database. Builds on `CsvQuestionSource` (Phase 11a); no new packages.
 
