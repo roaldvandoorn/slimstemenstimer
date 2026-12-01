@@ -45,6 +45,17 @@
         <ul class="player-list" id="playerList">
           <li class="empty-hint">Wacht op spelers…</li>
         </ul>
+
+        <!-- Question source: chosen before the game, applies to the whole game -->
+        <div class="question-mode" id="questionMode">
+          <div class="qm-title">Vragen</div>
+          <label><input type="radio" name="questionMode" value="PhysicalCards" checked />
+            <span>Fysieke kaartjes</span></label>
+          <label><input type="radio" name="questionMode" value="Internal" id="qmInternal" />
+            <span>Interne vragenlijst</span></label>
+          <div class="qm-hint" id="qmHint"></div>
+        </div>
+
         <button id="btnStartGame" class="btn" disabled>Start Spel</button>
       </div>
 

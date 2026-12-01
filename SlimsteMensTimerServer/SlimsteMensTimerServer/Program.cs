@@ -23,6 +23,14 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<IpAddressHelper>();
 builder.Services.AddSingleton<RoundService>();
+builder.Services.AddSingleton<IQuestionSource>(sp =>
+{
+    var configured = builder.Configuration["GameSettings:QuestionsPath"];
+    var dir = string.IsNullOrWhiteSpace(configured)
+        ? Path.Combine(AppContext.BaseDirectory, "questions")
+        : Path.GetFullPath(configured, AppContext.BaseDirectory);
+    return new CsvQuestionSource(dir, sp.GetRequiredService<ILogger<CsvQuestionSource>>());
+});
 builder.Services.AddHostedService<HeartbeatMonitor>();
 builder.Services.AddSingleton(new StartupInfo(DateTimeOffset.UtcNow));
 

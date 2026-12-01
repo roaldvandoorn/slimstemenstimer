@@ -104,3 +104,15 @@
 
 ### Phase 11 Q2.4 — merged into seed (2026-12-01)
 - Drafts merged into `questions/seed/*.csv` + `*.topics.csv` (120/40/30/40/60); `questions/seed/draft/` deleted. `validate_questions.py` (full and --seed-only): 0 errors, 0 warnings, 0 deviations. Not committed.
+
+### Phase 11a — questions in play (2026-12-01)
+- M0 lobby switch (`PUT questionmode`, `QuestionModeChanged`, radio buttons in lobby), M1 `Question`/`IQuestionSource`/`CsvQuestionSource` (CSV copied to output via `Content` link, `GameSettings:QuestionsPath`), M2 question draw in `RoundService` (+`RevealedAnswers`), M3 public payload without unmarked answers + `GET rounds/answers` (403 for non-quizmaster) + `TileMarked` with revealed answer, `QuestionAdvanced(index, text)`, Puzzel RoundChanged on mark, M4 `player.js`/`scoreboard.js`/lobby, M5 `QuestionBankTests` (47 tests green) + Postman folder "Internal question mode" (17 requests).
+- Verified: REST smoke test on all rounds (no answer leaks, 403, reveal), browser check of lobby switch, quizmaster phone (3-6-9 answer, Puzzel answer tiles), scoreboard (Puzzel concept grid + highlight, Ingelijst revealed tiles). Test server stopped.
+- Not yet tested by developer in a real multi-phone game; Postman collection not run in Postman. CI/installer: `questions/` is copied by publish (`CopyToPublishDirectory`), single-file publish verified locally (questions/ lands next to the exe).
+- Not committed.
+
+### Phase 11a follow-up — play-test fixes (2026-12-01)
+- Question ends immediately when the last tile is marked in OpenDeur/Puzzel/Ingelijst (`RoundController.MarkTile` → `EndQuestion` + `RoundChanged`, both question modes). REST-checked: Puzzel marks 3 tiles → question 2.
+- Starter per question = lowest-scoring player who has not started yet (score at that moment); `CandidateOrder` now means "already started". Test `CandidateOrderIsFrozenAtRoundStart` replaced by `StarterIsLowestScoreAmongPlayersWhoHaveNotStarted_AtThatMoment`.
+- Puzzel data: sought word must not be part of a grid word. 9 words shortened to the remainder (klier, pad, Prikkel, …); 12 puzzles replaced entirely (6, 8, 9, 10, 11, 15, 16, 17, 18, 21, 24, 26) with new own puzzles (facts from own knowledge, not web-verified). `validate_questions.py` has a new check; 0 errors, 7 warnings (topic overlap within puzzles), 8 topic deviations.
+- Not committed.

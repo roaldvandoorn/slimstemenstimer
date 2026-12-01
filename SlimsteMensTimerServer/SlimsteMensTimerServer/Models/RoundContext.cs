@@ -18,4 +18,10 @@ public class RoundContext
 
     /// <summary>OpenDeur / Puzzel / Ingelijst: true once the last question has been finished.</summary>
     public bool RoundComplete { get; set; }
+
+    /// <summary>Internal question mode: the current question (answers are server-internal until marked).</summary>
+    public Question? Question { get; set; }
+
+    /// <summary>Internal question mode: answer text per tile, filled in when the quizmaster marks the tile.</summary>
+    public string?[] RevealedAnswers { get; set; } = [];
 }

@@ -9,6 +9,13 @@ public class Session
     public ConcurrentDictionary<string, Player> Players { get; } = new();
     public List<string> PlayerOrder { get; set; } = new();
     public RoundContext Round { get; set; } = new();
+
+    /// <summary>Chosen in the lobby, applies to the whole game.</summary>
+    public QuestionMode QuestionMode { get; set; } = QuestionMode.PhysicalCards;
+
+    /// <summary>Set at game start when QuestionMode is Internal; null otherwise.</summary>
+    public Services.IQuestionSource? QuestionSource { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime LastActivity { get; set; } = DateTime.UtcNow;
 }

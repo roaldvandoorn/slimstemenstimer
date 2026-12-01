@@ -22,6 +22,9 @@
     const roundNameEl    = document.getElementById('roundName');
     const roundTilesEl   = document.getElementById('roundTiles');
     const roundControlsEl = document.getElementById('roundControls');
+    const questionAreaEl  = document.getElementById('questionArea');
+    const questionTextEl  = document.getElementById('boardQuestionText');
+    const conceptGridEl   = document.getElementById('boardConceptGrid');
 
     // ── Sound engine ─────────────────────────────────────────────────────────
 
@@ -109,6 +112,7 @@
         roundHeaderEl.style.display = 'none';
         roundTilesEl.style.display  = 'none';
         roundControlsEl.style.display = 'none';
+        questionAreaEl.style.display  = 'none';
     }
 
     // ── Init ─────────────────────────────────────────────────────────────────
@@ -240,7 +244,37 @@
         roundControlsEl.style.display = 'flex';
     }
 
+    // Internal question mode: question text (+ Puzzel concepts); hidden for physical cards
+    function renderQuestionArea(ctx) {
+        const show = ctx.questionMode === 'Internal' && !!ctx.questionText && !ctx.roundComplete;
+        questionAreaEl.style.display = show ? 'block' : 'none';
+        if (!show) return;
+        questionTextEl.textContent = ctx.questionText;
+        const concepts = Array.isArray(ctx.concepts) ? ctx.concepts : [];
+        conceptGridEl.style.display = concepts.length ? 'grid' : 'none';
+        conceptGridEl.innerHTML = '';
+        concepts.forEach((c, i) => {
+            const cell = document.createElement('div');
+            const g = ctx.conceptGroups ? ctx.conceptGroups[i] : -1;
+            cell.className = 'concept' + (g >= 0 ? ` group-${g}` : '');
+            cell.textContent = c;
+            conceptGridEl.appendChild(cell);
+        });
+    }
+
+    // A tile shows its number; once marked correct (internal mode) the answer text
+    function fillTile(box, i, ctx) {
+        const answer = Array.isArray(ctx.revealedAnswers) ? ctx.revealedAnswers[i] : null;
+        if (answer && ctx.answerTiles[i]) {
+            box.classList.add('revealed');
+            box.textContent = `${i + 1}. ${answer}`;
+        } else {
+            box.textContent = i + 1;
+        }
+    }
+
     function renderRoundTiles(ctx) {
+        renderQuestionArea(ctx);
         roundTilesEl.innerHTML   = '';
         roundControlsEl.innerHTML = '';
         roundTilesEl.style.display   = 'none';
@@ -249,12 +283,12 @@
         switch (ctx.round) {
             case 'Round369':  renderRound369Tiles(ctx);              break;
             case 'OpenDeur':
-                renderAnswerTiles(ctx.answerTiles, 4);
+                renderAnswerTiles(ctx, 4);
                 addVolgendeButton(ctx);
                 addStartRoundButton('puzzel', 'Start Puzzel');
                 break;
             case 'Puzzel':
-                renderAnswerTiles(ctx.answerTiles, 3);
+                renderAnswerTiles(ctx, 3);
                 addVolgendeButton(ctx);
                 addStartRoundButton('ingelijst', 'Start Ingelijst');
                 break;
@@ -264,7 +298,7 @@
                 addStartRoundButton('finale', 'Start Finale');
                 break;
             case 'Finale':
-                renderAnswerTiles(ctx.answerTiles, 5);
+                renderAnswerTiles(ctx, 5);
                 break;
         }
     }
@@ -288,24 +322,24 @@
         }
     }
 
-    function renderAnswerTiles(answerTiles, count) {
-        roundTilesEl.className   = 'round-tiles';
+    function renderAnswerTiles(ctx, count) {
+        roundTilesEl.className   = 'round-tiles' + (ctx.questionMode === 'Internal' ? ' answer-row' : '');
         roundTilesEl.style.display = 'flex';
         for (let i = 0; i < count; i++) {
             const box = document.createElement('div');
-            box.className = 'round-tile' + (answerTiles[i] ? ' correct' : '');
-            box.textContent = i + 1;
+            box.className = 'round-tile' + (ctx.answerTiles[i] ? ' correct' : '');
+            fillTile(box, i, ctx);
             roundTilesEl.appendChild(box);
         }
     }
 
     function renderIngelijstTiles(ctx) {
-        roundTilesEl.className   = 'round-tiles tile-grid-2x5';
+        roundTilesEl.className   = 'round-tiles tile-grid-2x5' + (ctx.questionMode === 'Internal' ? ' internal' : '');
         roundTilesEl.style.display = 'grid';
         for (let i = 0; i < 10; i++) {
             const box = document.createElement('div');
             box.className = 'round-tile' + (ctx.answerTiles[i] ? ' correct' : '');
-            box.textContent = i + 1;
+            fillTile(box, i, ctx);
             roundTilesEl.appendChild(box);
         }
     }
@@ -380,15 +414,20 @@
             renderRound(ctx);
         });
 
-        connection.on('TileMarked', (tileIndex, _round) => {
+        connection.on('TileMarked', (tileIndex, _round, revealed) => {
             if (!currentContext) return;
             currentContext.answerTiles[tileIndex] = true;
+            if (revealed) {
+                if (!Array.isArray(currentContext.revealedAnswers)) currentContext.revealedAnswers = [];
+                currentContext.revealedAnswers[tileIndex] = revealed;
+            }
             renderRoundTiles(currentContext);
         });
 
-        connection.on('QuestionAdvanced', questionIndex => {
+        connection.on('QuestionAdvanced', (questionIndex, questionText) => {
             if (!currentContext) return;
             currentContext.questionIndex = questionIndex;
+            if (questionText !== undefined) currentContext.questionText = questionText;
             renderRound(currentContext);
         });
 

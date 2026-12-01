@@ -21,6 +21,9 @@
     const qrLink        = document.getElementById('qrLink');
     const playerList    = document.getElementById('playerList');
     const bannerText    = document.getElementById('bannerText');
+    const qmRadios      = document.querySelectorAll('input[name="questionMode"]');
+    const qmInternal    = document.getElementById('qmInternal');
+    const qmHint        = document.getElementById('qmHint');
 
     // ── Landing → Create session ─────────────────────────────────────────────
 
@@ -75,8 +78,33 @@
 
             renderPlayerList();
             updateStartButton();
+            applyQuestionMode(data.questionMode, data.questionsAvailable);
         } catch { /* ignore — SignalR will keep it up to date */ }
     }
+
+    // ── Question source switch (fysieke kaartjes / interne vragenlijst) ──────
+
+    function applyQuestionMode(mode, available) {
+        if (available !== undefined) {
+            qmInternal.disabled = !available;
+            qmHint.textContent  = available ? '' : 'Interne vragenlijst niet beschikbaar (vragenbestanden niet gevonden).';
+        }
+        if (mode) qmRadios.forEach(r => { r.checked = r.value === mode; });
+    }
+
+    qmRadios.forEach(r => r.addEventListener('change', async () => {
+        if (!r.checked || !sessionId) return;
+        try {
+            const resp = await fetch(`/api/sessions/${sessionId}/questionmode`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mode: r.value })
+            });
+            if (!resp.ok) { qmHint.textContent = 'Kon de keuze niet opslaan.'; await loadPlayers(sessionId); }
+        } catch (err) {
+            console.error('Failed to set question mode:', err);
+        }
+    }));
 
     // ── Player list rendering ────────────────────────────────────────────────
 
@@ -219,6 +247,8 @@
                 putPlayerOrder();
             }
         });
+
+        connection.on('QuestionModeChanged', mode => applyQuestionMode(mode));
 
         connection.on('GameStarted', () => {
             window.location.href = `/scoreboard.html?session=${id}`;

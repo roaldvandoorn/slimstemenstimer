@@ -49,6 +49,13 @@
       <div class="player-role-indicator" id="roleIndicator"></div>
       <div class="player-own-score" id="ownScore">60</div>
 
+      <!-- Internal question mode: question text (+ Puzzel concepts) for everyone -->
+      <div id="questionBox" class="question-area" style="display:none">
+        <div class="question-text" id="questionText"></div>
+        <div class="concept-grid" id="conceptGrid" style="display:none"></div>
+        <div class="revealed-list" id="revealedList"></div>
+      </div>
+
       <!-- Primary controls: always rendered, enabled/disabled per role -->
       <div class="player-controls">
         <button class="btn btn-danger player-score-btn" id="btnMinus">−20</button>
@@ -82,6 +89,10 @@
           <button class="btn ingelijst-tile" data-tile="9">10</button>
         </div>
       </div>
+
+      <!-- Internal question mode, quizmaster: the real answers as tiles -->
+      <div id="answersPanel" class="answers-panel" style="display:none"></div>
+      <div id="answer369" class="answer-369" style="display:none"></div>
 
       <!-- Volgende: quizmaster finishes the question (OpenDeur / Puzzel / Ingelijst) -->
       <div id="volgendePanel" style="display:none; text-align:center; margin-top:1rem">

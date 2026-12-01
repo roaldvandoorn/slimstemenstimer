@@ -14,9 +14,12 @@ public class SessionsController : ControllerBase
     private readonly IpAddressHelper _ipHelper;
     private readonly IHubContext<GameHub> _hub;
     private readonly RoundService _rounds;
+    private readonly IQuestionSource _questions;
 
-    public SessionsController(SessionStore store, IpAddressHelper ipHelper, IHubContext<GameHub> hub, RoundService rounds)
+    public SessionsController(SessionStore store, IpAddressHelper ipHelper, IHubContext<GameHub> hub,
+                              RoundService rounds, IQuestionSource questions)
     {
+        _questions = questions;
         _store    = store;
         _ipHelper = ipHelper;
         _hub      = hub;
@@ -46,6 +49,8 @@ public class SessionsController : ControllerBase
         {
             sessionId = session.Id,
             state = session.State.ToString(),
+            questionMode = session.QuestionMode.ToString(),
+            questionsAvailable = _questions.IsAvailable,
             playerOrder = session.PlayerOrder,
             roundContext = RoundService.BuildRoundPayload(session),
             players = session.Players.Values.Select(p => new
@@ -77,6 +82,26 @@ public class SessionsController : ControllerBase
         return Ok();
     }
 
+    // PUT /api/sessions/{sessionId}/questionmode   body: { "mode": "PhysicalCards" | "Internal" }
+    // Lobby only: the mode applies to the whole game. Internal needs the question bank.
+    [HttpPut("{sessionId}/questionmode")]
+    public async Task<IActionResult> SetQuestionMode(string sessionId, [FromBody] SetQuestionModeRequest request)
+    {
+        var session = _store.GetSession(sessionId);
+        if (session is null) return NotFound();
+        if (session.State != SessionState.Lobby)
+            return Conflict(new { error = "Can only set the question mode in Lobby state." });
+        if (!Enum.TryParse<QuestionMode>(request?.Mode, ignoreCase: true, out var mode)
+            || !Enum.IsDefined(mode))
+            return BadRequest(new { error = "Mode must be 'PhysicalCards' or 'Internal'." });
+        if (mode == QuestionMode.Internal && !_questions.IsAvailable)
+            return Conflict(new { error = "The internal question bank is not available." });
+
+        session.QuestionMode = mode;
+        await _hub.Clients.Group(sessionId).SendAsync("QuestionModeChanged", mode.ToString());
+        return Ok(new { questionMode = mode.ToString() });
+    }
+
     // POST /api/sessions/{sessionId}/start
     [HttpPost("{sessionId}/start")]
     public async Task<IActionResult> StartSession(string sessionId)
@@ -94,6 +119,13 @@ public class SessionsController : ControllerBase
                 .OrderBy(p => p.JoinedAt)
                 .Select(p => p.Id)
                 .ToList();
+
+        if (session.QuestionMode == QuestionMode.Internal)
+        {
+            if (!_questions.IsAvailable)
+                return Conflict(new { error = "The internal question bank is not available." });
+            session.QuestionSource = _questions;
+        }
 
         _rounds.InitialiseRound369(session);
 

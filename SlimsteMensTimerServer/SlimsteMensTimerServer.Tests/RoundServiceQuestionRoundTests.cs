@@ -136,15 +136,19 @@ public class RoundServiceQuestionRoundTests
     }
 
     [Fact]
-    public void CandidateOrderIsFrozenAtRoundStart()
+    public void StarterIsLowestScoreAmongPlayersWhoHaveNotStarted_AtThatMoment()
     {
-        var s = Start(FourPlayerSession(), "opendeur");
+        var s = Start(FourPlayerSession(), "opendeur");   // P3 starts
+        // Scores change mid-round: P2 becomes the lowest overall.
+        s.Players["P2"].Score = 1;
+        s.Players["P3"].Score = 0;   // already started: must not start again
         PlayQuestion(s);
 
-        // Scores change mid-round: P2 becomes the lowest. Question 2 must still start with P1.
-        s.Players["P2"].Score = 1;
-
-        Assert.Equal(("P1", "P4", 2), State(s));
+        Assert.Equal(("P2", "P1", 2), State(s));         // lowest not-yet-started
+        PlayQuestion(s);
+        Assert.Equal(("P1", "P4", 3), State(s));         // P1 (20) before P4 (30)
+        PlayQuestion(s);
+        Assert.Equal(("P4", "P3", 4), State(s));
     }
 
     [Theory]

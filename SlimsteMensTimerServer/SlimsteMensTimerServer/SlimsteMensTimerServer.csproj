@@ -10,6 +10,13 @@
     <ApplicationIcon>..\..\installer\app.ico</ApplicationIcon>
   </PropertyGroup>
 
+  <!-- Internal question bank (round369.csv, opendeur.csv, ...), copied next to the exe -->
+  <ItemGroup>
+    <Content Include="..\..\questions\seed\*.csv" Exclude="..\..\questions\seed\*.topics.csv"
+             Link="questions\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
     <PackageReference Include="QRCoder" Version="1.7.0" />

@@ -8,6 +8,7 @@ Checks per round:
   - header and number of columns, empty fields, stray whitespace
   - Ingelijst: exactly 10 answers, alphabetical (case-insensitive, character order, on the first
     alternative before " / ")
+  - Puzzel: a concept must not contain the sought word of its group
   - Puzzel: continuous numbering "Puzzel N", a concept belongs to one group only
   - duplicate questions / answer sets across ALL files and rounds
   - every question (Puzzel: every group) is in the topic overview, with valid topics
@@ -180,6 +181,12 @@ def main():
                         block = rest[g * 5: g * 5 + 5]
                         keyword, concepts = block[0], block[1:]
                         groups[keyword] = concepts
+                        # The board shows the concepts: the sought word must not be part of one
+                        # (Schildklier/Schildpad for 'Schild'); show only the rest instead (klier/pad).
+                        for alt in keyword.split(" / "):
+                            for c in concepts:
+                                if alt.strip().casefold() in c.casefold():
+                                    err(f"{path.name} line {n}: concept {c!r} contains the sought word {alt!r}")
                         for c in [keyword] + concepts:
                             global_concepts[c.casefold()].append((path.name, n))
                     all_concepts = [c.casefold() for cs in groups.values() for c in cs]

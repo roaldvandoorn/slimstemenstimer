@@ -24,11 +24,12 @@ public class RoundService
         ctx.CandidateId    = session.PlayerOrder[0];
         ctx.QuizmasterId   = session.PlayerOrder[^1];
         ctx.QuestionIndex  = 1;
-        ctx.AnswerTiles    = new bool[15];
+        ResetTiles(ctx, 15);
         ctx.TurnCycleCount = 0;
         ctx.FinalistIds.Clear();
         ctx.CandidateOrder.Clear();
         ctx.RoundComplete  = false;
+        DrawQuestion(session);
     }
 
     /// <returns>false if roundName is not a recognised round.</returns>
@@ -63,20 +64,14 @@ public class RoundService
     // OpenDeur / Puzzel / Ingelijst share one algorithm (the quizmaster holds the answer card,
     // so he/she can never answer). There are as many questions as players and every player is
     // quizmaster exactly once:
-    //  - CandidateOrder: players by score ascending (seat order breaks ties), frozen now.
-    //  - Question k starts with CandidateOrder[k-1]; the quizmaster is the player seated
+    //  - CandidateOrder: the players who already started a question this round.
+    //  - Every question starts with the lowest-scoring player who has not started yet (score
+    //    at that moment, seat order breaks ties); the quizmaster is the player seated
     //    directly before that first candidate (PlayerOrder[index - 1]).
     //  - Within a question the candidates follow seat order (PlayerOrder), the quizmaster is skipped.
     private static void InitialiseStandardRound(Session session)
     {
-        var ctx   = session.Round;
-        var order = session.PlayerOrder;
-
-        ctx.CandidateOrder = order
-            .OrderBy(id => session.Players[id].Score)
-            .ThenBy(id => order.IndexOf(id))
-            .ToList();
-
+        session.Round.CandidateOrder.Clear();
         StartQuestion(session, 1);
     }
 
@@ -88,9 +83,15 @@ public class RoundService
 
         ctx.QuestionIndex  = questionIndex;
         ctx.TurnCycleCount = 0;
-        ctx.AnswerTiles    = new bool[TileCounts.GetValueOrDefault(ctx.Round, 0)];
+        ResetTiles(ctx, TileCounts.GetValueOrDefault(ctx.Round, 0));
+        DrawQuestion(session);
 
-        var first        = ctx.CandidateOrder[questionIndex - 1];
+        var first = order
+            .Where(id => !ctx.CandidateOrder.Contains(id))
+            .OrderBy(id => session.Players[id].Score)
+            .ThenBy(id => order.IndexOf(id))
+            .First();
+        ctx.CandidateOrder.Add(first);
         ctx.CandidateId  = first;
         ctx.QuizmasterId = order[(order.IndexOf(first) - 1 + n) % n];
     }
@@ -104,7 +105,7 @@ public class RoundService
         var ctx = session.Round;
         if (ctx.RoundComplete) return;
 
-        if (ctx.QuestionIndex >= ctx.CandidateOrder.Count)
+        if (ctx.QuestionIndex >= session.PlayerOrder.Count)
             ctx.RoundComplete = true;
         else
             StartQuestion(session, ctx.QuestionIndex + 1);
@@ -126,7 +127,8 @@ public class RoundService
             .ToList();
 
         ctx.FinalistIds = finalists;
-        ctx.AnswerTiles = new bool[5];  // 5 correct answers per turn
+        ResetTiles(ctx, 5);  // 5 correct answers per question
+        DrawQuestion(session);
 
         // Quizmaster = random non-finalist
         var nonFinalists = order.Where(id => !finalists.Contains(id)).ToList();
@@ -175,6 +177,7 @@ public class RoundService
         // shift the starting player by one for fairness.
         ctx.QuestionIndex++;
         ctx.TurnCycleCount = 0;
+        DrawQuestion(session);
         cIdx = (cIdx + 1) % n;
         qIdx = (qIdx + 1) % n;
         ctx.CandidateId  = order[cIdx];
@@ -230,7 +233,8 @@ public class RoundService
         // Question over — next question, tiles reset, lowest score goes first
         ctx.QuestionIndex++;
         ctx.TurnCycleCount = 0;
-        ctx.AnswerTiles    = new bool[5];
+        ResetTiles(ctx, 5);
+        DrawQuestion(session);
         ctx.CandidateId    = ctx.FinalistIds
             .OrderBy(id => session.Players[id].Score)
             .ThenBy(id => ctx.FinalistIds.IndexOf(id))
@@ -250,6 +254,7 @@ public class RoundService
     {
         session.Round.QuestionIndex++;
         session.Round.TurnCycleCount = 0;
+        DrawQuestion(session);
     }
 
     // ── MarkTile ─────────────────────────────────────────────────────────────
@@ -260,7 +265,48 @@ public class RoundService
         var tiles = session.Round.AnswerTiles;
         if (tileIndex < 0 || tileIndex >= tiles.Length) return false;
         tiles[tileIndex] = true;
+        RevealAnswer(session.Round, tileIndex);
         return true;
+    }
+
+    // ── Question bank (Internal question mode) ───────────────────────────────
+
+    private static void ResetTiles(RoundContext ctx, int count)
+    {
+        ctx.AnswerTiles     = new bool[count];
+        ctx.RevealedAnswers = new string?[count];
+    }
+
+    /// <summary>
+    /// Draws the question for the current question index. No-op (Question = null) when the game
+    /// uses the physical cards, or when Round369 is over (index &gt; 15).
+    /// </summary>
+    private static void DrawQuestion(Session session)
+    {
+        var ctx = session.Round;
+        ctx.Question = session.QuestionMode == QuestionMode.Internal
+                       && session.QuestionSource is not null
+                       && !(ctx.Round == RoundState.Round369 && ctx.QuestionIndex > 15)
+            ? session.QuestionSource.Draw(ctx.Round)
+            : null;
+    }
+
+    // Marking a tile makes its answer public (scoreboard + all phones).
+    private static void RevealAnswer(RoundContext ctx, int tileIndex)
+    {
+        if (ctx.Question is not { } q || tileIndex >= ctx.RevealedAnswers.Length) return;
+        // 3-6-9: tile i belongs to question i+1 and holds that question's single answer
+        var answer = ctx.Round == RoundState.Round369
+            ? q.Answers.FirstOrDefault()
+            : tileIndex < q.Answers.Count ? q.Answers[tileIndex] : null;
+        if (answer is not null) ctx.RevealedAnswers[tileIndex] = FirstAlternative(answer);
+    }
+
+    /// <summary>"Muggen / Luizen" → "Muggen": the scoreboard shows only the first alternative.</summary>
+    public static string FirstAlternative(string answer)
+    {
+        var i = answer.IndexOf(" / ", StringComparison.Ordinal);
+        return i < 0 ? answer : answer[..i];
     }
 
     // ── SignalR payload ───────────────────────────────────────────────────────
@@ -274,6 +320,22 @@ public class RoundService
         questionIndex = session.Round.QuestionIndex,
         answerTiles   = session.Round.AnswerTiles,
         finalistIds   = session.Round.FinalistIds,
-        roundComplete = session.Round.RoundComplete
+        roundComplete = session.Round.RoundComplete,
+
+        // Internal question mode. Never contains unmarked answers (see GET rounds/answers).
+        questionMode    = session.QuestionMode.ToString(),
+        questionText    = session.Round.Question?.Text,
+        concepts        = session.Round.Question?.Concepts ?? (IReadOnlyList<string>)[],
+        conceptGroups   = ConceptGroupsPublic(session.Round),
+        revealedAnswers = session.Round.RevealedAnswers
     };
+
+    // Puzzel: for every concept the index of its keyword once that keyword is marked, else -1.
+    private static int[] ConceptGroupsPublic(RoundContext ctx)
+    {
+        if (ctx.Question is not { } q) return [];
+        return q.ConceptGroups
+            .Select(g => g < ctx.AnswerTiles.Length && ctx.AnswerTiles[g] ? g : -1)
+            .ToArray();
+    }
 }

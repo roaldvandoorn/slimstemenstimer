@@ -28,6 +28,10 @@
     let currentRole    = null;  // 'candidate' | 'quizmaster' | 'other' | 'finalist-active' | 'finalist-inactive'
     let currentRound   = 'None';
 
+    // Internal question mode (quizmaster only): answers of the current question
+    let quizmasterAnswers = null;   // string[] | null
+    let answersKey        = '';     // which question the cached answers belong to
+
     // ── DOM refs ─────────────────────────────────────────────────────────────
 
     const joinView  = document.getElementById('joinView');
@@ -55,6 +59,13 @@
     const btnPlayerCorrect = document.getElementById('btnPlayerCorrect');
     const btnPlayerWrong   = document.getElementById('btnPlayerWrong');
     const roleIndicator    = document.getElementById('roleIndicator');
+
+    const questionBox    = document.getElementById('questionBox');
+    const questionTextEl = document.getElementById('questionText');
+    const conceptGrid    = document.getElementById('conceptGrid');
+    const revealedList   = document.getElementById('revealedList');
+    const answersPanel   = document.getElementById('answersPanel');
+    const answer369El    = document.getElementById('answer369');
 
     const othersSidebar = document.getElementById('othersSidebar');
     const othersBottom  = document.getElementById('othersBottom');
@@ -120,6 +131,101 @@
         setRole(currentContext ? deriveRole(currentContext) : currentRole, currentRound);
     }
 
+    // ── Internal question mode: question text, concepts, quizmaster answers ──
+
+    function isInternal() {
+        return !!currentContext && currentContext.questionMode === 'Internal';
+    }
+
+    function renderQuestion() {
+        const ctx = currentContext;
+        const show = isInternal() && !!ctx.questionText && currentRole !== null;
+        questionBox.style.display = show ? 'block' : 'none';
+        if (!show) return;
+
+        questionTextEl.textContent = ctx.questionText;
+
+        const concepts = Array.isArray(ctx.concepts) ? ctx.concepts : [];
+        conceptGrid.style.display = concepts.length ? 'grid' : 'none';
+        conceptGrid.innerHTML = '';
+        concepts.forEach((c, i) => {
+            const cell = document.createElement('div');
+            const g = ctx.conceptGroups ? ctx.conceptGroups[i] : -1;
+            cell.className = 'concept' + (g >= 0 ? ` group-${g}` : '');
+            cell.textContent = c;
+            conceptGrid.appendChild(cell);
+        });
+
+        // Correct answers revealed so far (the quizmaster sees them on the tiles instead)
+        const revealed = (ctx.revealedAnswers || []).filter(a => a);
+        revealedList.textContent = currentRole !== 'quizmaster' && currentRound !== 'Round369' && revealed.length
+            ? 'Goed: ' + revealed.join(' \u00b7 ') : '';
+    }
+
+    // Fetches the full answers for the quizmaster (once per question) and renders them.
+    async function syncAnswers() {
+        if (!isInternal() || currentRole !== 'quizmaster' || !currentContext) {
+            quizmasterAnswers = null; answersKey = '';
+            return;
+        }
+        const key = `${currentContext.round}:${currentContext.questionIndex}`;
+        if (key !== answersKey) {
+            answersKey = key;
+            quizmasterAnswers = null;
+            renderAnswers();
+            try {
+                const resp = await fetch(`/api/sessions/${sessionId}/rounds/answers?playerId=${encodeURIComponent(playerId)}`);
+                if (!resp.ok) { answersKey = ''; return; }
+                const data = await resp.json();
+                if (key !== answersKey) return;    // moved on while waiting
+                quizmasterAnswers = data.answers || [];
+            } catch (err) {
+                console.error('answers failed:', err);
+                answersKey = '';
+                return;
+            }
+        }
+        renderAnswers();
+    }
+
+    function renderAnswers() {
+        answersPanel.innerHTML = '';
+        answer369El.textContent = '';
+        const answers = quizmasterAnswers;
+        if (!answers || !currentContext) return;
+
+        if (currentRound === 'Round369') {
+            answer369El.textContent = 'Antwoord: ' + (answers[0] || '');
+            return;
+        }
+        answersPanel.classList.toggle('two-cols', answers.length > 5);
+        answers.forEach((text, i) => {
+            const btn = document.createElement('button');
+            const marked = !!(currentContext.answerTiles && currentContext.answerTiles[i]);
+            btn.className = 'btn answer-tile' + (marked ? ' correct' : '');
+            btn.disabled = marked;
+            btn.textContent = `${i + 1}. ${text}`;
+            btn.addEventListener('click', async () => {
+                if (btn.disabled) return;
+                btn.disabled = true;
+                try {
+                    await fetch(`/api/sessions/${sessionId}/rounds/marktile/${i}`, { method: 'POST' });
+                    if (hubConnection) hubConnection.invoke('BroadcastAnswerSound', sessionId, 'correct').catch(() => {});
+                } catch (err) {
+                    console.error('marktile failed:', err);
+                    btn.disabled = false;
+                }
+            });
+            answersPanel.appendChild(btn);
+        });
+    }
+
+    // After every context change (join, RoundChanged, TurnAdvanced, QuestionAdvanced, TileMarked)
+    function onContextUpdated() {
+        renderQuestion();
+        syncAnswers();
+    }
+
     function setRole(role, round) {
         currentRole  = role;
         currentRound = round || 'None';
@@ -166,6 +272,18 @@
                 // 'finalist-inactive' and 'other': only +20/-20 (already true)
             }
         }
+
+        // Internal question mode: the quizmaster taps the real answer tiles (OpenDeur, Puzzel,
+        // Ingelijst, Finale) instead of the sequential check button / numbered Ingelijst tiles.
+        const internal     = isInternal();
+        const showAnsPanel = internal && inRound && role === 'quizmaster' && currentRound !== 'Round369';
+        if (showAnsPanel) {
+            correctEn = false;
+            showIng   = false;
+        }
+        answersPanel.style.display = showAnsPanel ? 'grid' : 'none';
+        answer369El.style.display  = (internal && inRound && role === 'quizmaster'
+                                      && currentRound === 'Round369') ? 'block' : 'none';
 
         // Role indicator (shown for candidate and quizmaster only)
         const ROLE_LABELS = {
@@ -267,6 +385,7 @@
                     if (sessData.roundContext.round === 'Ingelijst') {
                         syncIngelijstTiles(sessData.roundContext.answerTiles);
                     }
+                    onContextUpdated();
                 }
                 showView(gameView);
             } else {
@@ -548,6 +667,7 @@
             if (ctx.round === 'Ingelijst') {
                 syncIngelijstTiles(ctx.answerTiles);
             }
+            onContextUpdated();
         });
 
         connection.on('TurnAdvanced', (candidateId, quizmasterId, questionIndex) => {
@@ -556,19 +676,27 @@
             currentContext.quizmasterId = quizmasterId;
             if (questionIndex !== undefined) currentContext.questionIndex = questionIndex;
             setRole(deriveRole(currentContext), currentContext.round);
+            onContextUpdated();
         });
 
-        connection.on('QuestionAdvanced', questionIndex => {
+        connection.on('QuestionAdvanced', (questionIndex, questionText) => {
             if (!currentContext) return;
             currentContext.questionIndex = questionIndex;
+            if (questionText !== undefined) currentContext.questionText = questionText;
             // Disable all controls when Round369 completes after question 15
             if (currentRound === 'Round369' && questionIndex > 15) {
                 setRole(null, 'None');
             }
+            onContextUpdated();
         });
 
-        connection.on('TileMarked', (tileIndex, _round) => {
+        connection.on('TileMarked', (tileIndex, _round, revealed) => {
             if (currentContext?.answerTiles) currentContext.answerTiles[tileIndex] = true;
+            if (currentContext && revealed) {
+                if (!Array.isArray(currentContext.revealedAnswers)) currentContext.revealedAnswers = [];
+                currentContext.revealedAnswers[tileIndex] = revealed;
+            }
+            onContextUpdated();
             const btn = document.querySelector(`.ingelijst-tile[data-tile="${tileIndex}"]`);
             if (btn) { btn.classList.add('correct'); btn.disabled = true; }
         });
@@ -627,6 +755,7 @@
                     if (sessData.roundContext.round === 'Ingelijst') {
                         syncIngelijstTiles(sessData.roundContext.answerTiles);
                     }
+                    onContextUpdated();
                 }
                 showView(gameView);
             } else {

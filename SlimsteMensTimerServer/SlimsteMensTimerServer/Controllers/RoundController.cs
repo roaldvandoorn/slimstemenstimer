@@ -60,7 +60,8 @@ public class RoundController : ControllerBase
         }
 
         RoundService.NextQuestion(session);
-        await _hub.Clients.Group(sessionId).SendAsync("QuestionAdvanced", session.Round.QuestionIndex);
+        await _hub.Clients.Group(sessionId)
+            .SendAsync("QuestionAdvanced", session.Round.QuestionIndex, session.Round.Question?.Text);
         return Ok(new { questionIndex = session.Round.QuestionIndex });
     }
 
@@ -88,7 +89,13 @@ public class RoundController : ControllerBase
 
         RoundService.MarkTile(session, tileIndex);
         await _hub.Clients.Group(sessionId)
-            .SendAsync("TileMarked", tileIndex, session.Round.Round.ToString());
+            .SendAsync("TileMarked", tileIndex, session.Round.Round.ToString(),
+                       session.Round.RevealedAnswers.ElementAtOrDefault(tileIndex));
+
+        // Puzzel (internal mode): the marked keyword's concepts light up on the boards. Same
+        // candidate and question, so running clocks are not affected by this RoundChanged.
+        if (session.Round.Round == RoundState.Puzzel && session.Round.Question is not null)
+            await BroadcastRoundChanged(sessionId, session);
 
         if (finale)
         {
@@ -100,6 +107,15 @@ public class RoundController : ControllerBase
                 _rounds.NextTurn(session);   // all answers given -> next question
                 await BroadcastRoundChanged(sessionId, session);
             }
+        }
+
+        // OpenDeur / Puzzel / Ingelijst: all answers given -> the question ends at once
+        if (RoundService.IsQuestionRound(session.Round.Round)
+            && !session.Round.RoundComplete
+            && session.Round.AnswerTiles.All(t => t))
+        {
+            RoundService.EndQuestion(session);
+            await BroadcastRoundChanged(sessionId, session);
         }
 
         return Ok(new { tileIndex, marked = true });
@@ -121,12 +137,13 @@ public class RoundController : ControllerBase
 
         var tileIndex = session.Round.QuestionIndex - 1;  // 0-based
         RoundService.MarkTile(session, tileIndex);
+        var revealed = session.Round.RevealedAnswers.ElementAtOrDefault(tileIndex);
         RoundService.NextQuestion(session);
 
         await _hub.Clients.Group(sessionId)
-            .SendAsync("TileMarked", tileIndex, RoundState.Round369.ToString());
+            .SendAsync("TileMarked", tileIndex, RoundState.Round369.ToString(), revealed);
         await _hub.Clients.Group(sessionId)
-            .SendAsync("QuestionAdvanced", session.Round.QuestionIndex);
+            .SendAsync("QuestionAdvanced", session.Round.QuestionIndex, session.Round.Question?.Text);
         await _hub.Clients.Group(sessionId)
             .SendAsync("AnswerSound", "correct");
 
@@ -177,7 +194,7 @@ public class RoundController : ControllerBase
 
         if (questionAdvanced)
             await _hub.Clients.Group(sessionId)
-                .SendAsync("QuestionAdvanced", session.Round.QuestionIndex);
+                .SendAsync("QuestionAdvanced", session.Round.QuestionIndex, session.Round.Question?.Text);
 
         return Ok(new
         {
@@ -185,6 +202,33 @@ public class RoundController : ControllerBase
             quizmasterId     = session.Round.QuizmasterId,
             questionIndex    = session.Round.QuestionIndex,
             questionAdvanced
+        });
+    }
+
+    // GET /api/sessions/{sessionId}/rounds/answers?playerId=...
+    // Internal question mode: the full answers of the current question, for the current quizmaster
+    // only (403 for anyone else). Everybody else only ever sees answers that were marked correct
+    // (RoundChanged / TileMarked). The player id is not a secret — fine for a house game.
+    [HttpGet("answers")]
+    public IActionResult GetAnswers(string sessionId, [FromQuery] string? playerId)
+    {
+        var session = _store.GetSession(sessionId);
+        if (session is null) return NotFound();
+        if (session.State != SessionState.Active)
+            return Conflict(new { error = "Session is not Active." });
+        if (string.IsNullOrEmpty(playerId) || playerId != session.Round.QuizmasterId)
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = "Only the quizmaster may see the answers." });
+
+        var q = session.Round.Question;
+        if (q is null)
+            return Ok(new { questionIndex = session.Round.QuestionIndex, questionText = (string?)null, answers = Array.Empty<string>() });
+
+        return Ok(new
+        {
+            questionIndex = session.Round.QuestionIndex,
+            questionText  = q.Text,
+            answers       = q.Answers,
+            conceptGroups = q.ConceptGroups   // Puzzel: keyword index per concept (quizmaster sees the solution)
         });
     }
 

@@ -6,7 +6,7 @@
 
 ## Phase 10c — Round logic rework (OpenDeur / Puzzel / Ingelijst) ✅ Implemented (2026-11-30), browser test pending
 
-Agreed rules (developer): N questions for N players; every player is quizmaster once; candidate order by score (lowest first, frozen at round start) decides only the *first* candidate of each question; quizmaster = seat before that candidate; candidates follow seat order; tiles persist within a question; a question ends by the last candidate's Klaar or the quizmaster's manual Volgende; round ends after question N.
+Agreed rules (developer): N questions for N players; every player is quizmaster once; the first candidate of each question is the lowest-scoring player who has not yet started a question (re-evaluated per question, seat order breaks ties); quizmaster = seat before that candidate; candidates follow seat order; tiles persist within a question; a question ends when all answers are marked, by the last candidate's Klaar, or the quizmaster's manual Volgende; round ends after question N.
 
 | # | Description | Status |
 |---|-------------|--------|
@@ -57,7 +57,7 @@ up for review before Phase 11 (developer suspects a logic error there).
 | # | Description | Status |
 |---|-------------|--------|
 | Q1 | Pilot batch: 5 questions per round type, in the CSV import format of `PLAN_item1_puzzle_database.md` | ✅ Done — approved; fact-check recommendations applied (2026-12-01) |
-| Q2 | Full set: 120 × 3-6-9, 40 × Open Deur, 30 × Puzzel, 40 × Ingelijst, 60 × Finale (incl. pilot) | 🔨 In progress (2026-12-01) — see Q2 sub-steps below |
+| Q2 | Full set: 120 × 3-6-9, 40 × Open Deur, 30 × Puzzel, 40 × Ingelijst, 60 × Finale (incl. pilot) | ✅ Done — merged and committed `08d6451` (2026-12-01); validator 0/0/0 |
 
 Q2 sub-steps (developer-approved plan, 2026-12-01):
 
@@ -82,7 +82,36 @@ Decisions (developer, 2026-12-01):
 
 ---
 
-## Phase 11 (original) — Puzzle-card Database
+## Phase 11a — Questions in play: MVP straight from the CSVs 🔨 Implemented 2026-12-01 — awaiting developer browser test, commit
+
+Developer decision (2026-12-01): first make the game actually *ask* questions; database/admin/import (Phase 11b = the original S1–S9 below) comes later. Questions are read from `questions/seed/*.csv`.
+
+Behaviour (developer):
+- **Quizmaster phone:** sees the question text and, instead of numbered tiles, the actual answers on the tiles (3-6-9: the single correct answer; Open Deur 4, Puzzel 3 keywords, Ingelijst 10, Finale 5). Marking a tile correct works as today.
+- **Scoreboard:** shows the question text and numbered tiles. When the quizmaster marks a tile correct, that answer becomes visible on the scoreboard (in the tile). Unmarked answers are never sent to the scoreboard.
+- **Candidates / other players' phones:** see the question text (Puzzel: the 12 concepts) but never the answers.
+
+Design:
+| # | Step | Notes |
+|---|------|-------|
+| M1 | `Question` model + `IQuestionSource` + `CsvQuestionSource` (singleton; reads CSVs once at start, UTF-8, quoted fields; files copied to output as `Content`, installer/zip include `questions/seed/`; path configurable in `appsettings.json` `GameSettings:QuestionsPath`) | per session, remembers used questions (no repeats within a game); random draw; Puzzel: 12 concepts shuffled, 3 keywords as answers; ` / ` alternatives kept: quizmaster sees all, scoreboard reveals the first one |
+| M2 | `RoundService`: draw the next question at every question start (`StartQuestion`; 3-6-9 and Finale: on each advance) → `RoundContext.Question` (text, answers, concepts); answers-count replaces fixed tile counts where relevant; Finale: 5, 3-6-9: 1 | lazy drawing removes the 9N/9 inconsistency from the old plan; pool exhausted → clear used-set and continue (log warning) |
+| M3 | API/payload: public round payload (`BuildRoundPayload`) gets `questionText`, `concepts`, `answerCount`, `revealedAnswers[]` (only marked tiles); **no** answers. New `GET /api/sessions/{id}/rounds/answers?playerId=` returns full answers only when `playerId` is the current quizmaster. `TileMarked` broadcast carries the revealed answer text | house-game security level: playerId is not a secret; acceptable, noted |
+| M4 | Clients: `player.js` quizmaster view shows answers on tiles (fetch after `RoundChanged`/`QuestionAdvanced`), others see question text; `scoreboard.js` shows question text + numbered tiles, fills the tile on `TileMarked`; Puzzel grid of 12 concepts on scoreboard and phones | CSS for long Ingelijst/Finale answer text |
+| M5 | Tests: `CsvQuestionSource` (all seed files load, counts 120/40/30/40/60, no repeats within a session, alternatives), RoundService question draw, payload never contains unmarked answers; Postman: new request for `rounds/answers`; REST smoke test | xUnit |
+| M6 | Docs (CLAUDE.md REST list, SETUP/RELEASING if installer layout changes), browser test by developer | ✅ Docs done; ⏳ developer browser test |
+
+Added by developer (2026-12-01):
+- **M0 — Question-mode switch in the lobby.** `Session.QuestionMode` = `PhysicalCards` (current behaviour, default) | `Internal`. Chosen in the lobby before the game starts, applies to the whole game; `PUT /api/sessions/{id}/questionmode` (Lobby state only, else 409), included in `GET session`, `SessionChanged`-style broadcast so the lobby stays in sync. `PhysicalCards`: everything works exactly as today (numbered tiles, no questions, no `answers` endpoint). `Internal`: M2–M4 behaviour. The switch is disabled (with a hint) when the question files cannot be loaded. Tests: mode default, 409 after start, payload/behaviour per mode; Postman request.
+- **Fresh set every game (no persistence needed).** Draws are random; in addition `CsvQuestionSource` keeps one **server-wide, in-memory** used-set per round type (not per session): it draws unused questions first and only resets a round's set when the pool is exhausted. Consecutive games on the same server run therefore get different questions (3-6-9 120, so ~13 games before a repeat), and after a server restart the order is random anyway. Not covered: after a restart the same question may reappear in the very next game (chance small); a `used.json` file could remove that — left to Phase 11b.
+
+Out of scope for 11a: persistence of used questions across sessions, admin UI, import, lobby pool warning (→ 11b: `SqliteQuestionSource` replaces `CsvQuestionSource` via the same interface).
+
+Open point for the developer: Puzzel — when a keyword is marked correct, should its 4 concepts also be highlighted/greyed in the 12-concept grid on the scoreboard? (default proposed: yes, simple highlight).
+
+---
+
+## Phase 11b (original) — Puzzle-card Database
 
 Round/quizmaster review settled by the developer (2026-12-01); implementation S1–S9 follows after the seed questions.
 Known plan corrections still to make: success criteria wrongly ticked; Round369 threshold 9N vs 9 inconsistent (S2 vs S7);
