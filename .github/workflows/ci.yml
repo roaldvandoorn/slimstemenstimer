@@ -6,6 +6,7 @@ on:
     tags: [ 'v*.*.*' ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:      # manual run: builds and smoke-tests the macOS packages (artifacts, no release)
 
 jobs:
   build-and-test:
@@ -28,9 +29,84 @@ jobs:
       - name: Test
         run: dotnet test SlimsteMensTimerServer/SlimsteMensTimerServer.sln --no-build -c Release
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
+  package-macos:
+    # macOS packages (self-contained, single file). Runs on release tags and on manual runs.
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     needs: build-and-test
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [ osx-arm64, osx-x64 ]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish (self-contained ${{ matrix.rid }})
+        run: >
+          dotnet publish
+          SlimsteMensTimerServer/SlimsteMensTimerServer/SlimsteMensTimerServer.csproj
+          -c Release -r ${{ matrix.rid }} --self-contained true
+          -p:PublishSingleFile=true
+          -p:InformationalVersion="${{ github.ref_name }}"
+          -o publish/${{ matrix.rid }}
+
+      - name: Prepare package (port 5001, start script)
+        run: |
+          cd publish/${{ matrix.rid }}
+          # macOS 12+ uses port 5000 for AirPlay Receiver
+          sed -i '' 's#http://0.0.0.0:5000#http://0.0.0.0:5001#' appsettings.json
+          grep '"Urls"' appsettings.json
+          cp "$GITHUB_WORKSPACE/installer/macos/start.command" .
+          chmod +x start.command SlimsteMensTimerServer
+          # ad-hoc signature (required to run on Apple Silicon); no-op error is tolerated
+          codesign --force --sign - SlimsteMensTimerServer || echo "codesign failed (continuing)"
+          codesign -dv SlimsteMensTimerServer 2>&1 || true
+
+      - name: Smoke test (server starts, status + question bank)
+        run: |
+          cd publish/${{ matrix.rid }}
+          RUN=./SlimsteMensTimerServer
+          # the osx-x64 build runs on the arm64 runner through Rosetta
+          if [ "${{ matrix.rid }}" = "osx-x64" ]; then
+            if ! arch -x86_64 /usr/bin/true 2>/dev/null; then echo "Rosetta not available on this runner: smoke test skipped"; exit 0; fi
+            RUN="arch -x86_64 ./SlimsteMensTimerServer"
+          fi
+          $RUN > ../server.log 2>&1 &
+          PID=$!
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:5001/api/status > ../status.json; then ok=1; break; fi
+            sleep 1
+          done
+          cat ../status.json || true
+          if [ "$ok" != "1" ]; then echo "server did not start"; cat ../server.log; kill $PID 2>/dev/null; exit 1; fi
+          SID=$(curl -sf -X POST http://localhost:5001/api/sessions | grep -o '"sessionId":"[^"]*"' | cut -d'"' -f4)
+          curl -sf http://localhost:5001/api/sessions/$SID | tee ../session.json
+          echo
+          kill $PID
+          grep -q '"questionsAvailable":true' ../session.json
+
+      - name: Zip package
+        run: |
+          cd publish
+          mv ${{ matrix.rid }} SlimsteMensTimerServer
+          zip -r -y "../SlimsteMensTimerServer-${{ github.ref_name }}-${{ matrix.rid }}.zip" SlimsteMensTimerServer
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: macos-${{ matrix.rid }}
+          path: SlimsteMensTimerServer-${{ github.ref_name }}-${{ matrix.rid }}.zip
+
+  release:
+    # The Windows release must not be blocked by a failing macOS job
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.build-and-test.result == 'success' }}
+    needs: [ build-and-test, package-macos ]
     runs-on: windows-latest
 
     permissions:
@@ -71,9 +147,18 @@ jobs:
             /DMyAppVersion="${{ github.ref_name }}" `
             /O"installer"
 
+      - name: Download macOS packages
+        continue-on-error: true
+        uses: actions/download-artifact@v5
+        with:
+          pattern: macos-*
+          path: macos-packages
+          merge-multiple: true
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           files: |
             SlimsteMensTimerServer-${{ github.ref_name }}-win-x64.zip
             installer/SlimsteMensTimerServer-${{ github.ref_name }}-Setup.exe
+            macos-packages/*.zip

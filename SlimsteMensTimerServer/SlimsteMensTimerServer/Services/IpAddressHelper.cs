@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 
 namespace SlimsteMensTimerServer.Services;
@@ -23,11 +24,7 @@ public class IpAddressHelper
     /// </summary>
     public string GetLanIpAddress()
     {
-        var host = Dns.GetHostEntry(Dns.GetHostName());
-        var candidates = host.AddressList
-            .Where(ip => ip.AddressFamily == AddressFamily.InterNetwork
-                      && !IPAddress.IsLoopback(ip))
-            .ToList();
+        var candidates = GetIpv4Candidates();
 
         // 192.168.x.x — typical home/office LAN
         var preferred = candidates.FirstOrDefault(ip => ip.ToString().StartsWith("192.168."));
@@ -50,6 +47,43 @@ public class IpAddressHelper
         if (fallback10 != null) return fallback10.ToString();
 
         return candidates.FirstOrDefault()?.ToString() ?? "localhost";
+    }
+
+    // Enumerates the network adapters that are up (works on Windows, macOS and Linux). Resolving
+    // the host name via DNS is unreliable on macOS (".local" names, often only loopback), so it is
+    // only used as a fallback.
+    private static List<IPAddress> GetIpv4Candidates()
+    {
+        var result = new List<IPAddress>();
+        try
+        {
+            foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (nic.OperationalStatus != OperationalStatus.Up
+                    || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback)
+                    continue;
+
+                foreach (var ua in nic.GetIPProperties().UnicastAddresses)
+                {
+                    var ip = ua.Address;
+                    if (ip.AddressFamily == AddressFamily.InterNetwork
+                        && !IPAddress.IsLoopback(ip)
+                        && !ip.ToString().StartsWith("169.254."))   // link-local, no DHCP
+                        result.Add(ip);
+                }
+            }
+        }
+        catch { /* fall through to DNS */ }
+
+        if (result.Count > 0) return result;
+
+        try
+        {
+            return Dns.GetHostEntry(Dns.GetHostName()).AddressList
+                .Where(ip => ip.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ip))
+                .ToList();
+        }
+        catch { return result; }
     }
 
     /// <summary>

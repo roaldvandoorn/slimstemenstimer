@@ -21,6 +21,9 @@ It is intended for the developer — not end users (see `SETUP.md` for the user-
    - Builds and tests the server
    - Publishes the self-contained win-x64 server executable (version embedded via `InformationalVersion`)
    - Creates the portable zip and the Inno Setup installer
-   - Attaches both to a new GitHub Release named `v1.2.3`
+   - Before the Windows release job (`package-macos`, macOS runner; the release waits for it but does not fail with it): publishes self-contained `osx-arm64` and `osx-x64` builds, sets port 5001 in `appsettings.json`, adds `installer/macos/start.command`, ad-hoc signs, smoke-tests the server (`/api/status`, question bank) and zips them
+   - Attaches everything to a new GitHub Release named `v1.2.3`. A failing macOS job does **not** block the Windows release (the Mac zips are then simply missing).
+
+To try the macOS packages without a release: GitHub → Actions → CI → **Run workflow** (`workflow_dispatch`); the zips appear as run artifacts (`macos-osx-x64`, `macos-osx-arm64`).
 
 No further action needed. `status.html` on existing installations will show an update banner once the new release is live.

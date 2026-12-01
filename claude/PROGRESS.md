@@ -121,3 +121,9 @@
 - Symptom (v0.2.0 install): no questions anywhere; the running game was in `PhysicalCards` because the lobby switch was never saved (stale cached `lobby.js` without the new handler; server verified fine: bank available, Internal flow works via REST and via the real lobby UI).
 - Cause: static files were served without `Cache-Control`, so browsers applied heuristic caching on old `Last-Modified`.
 - Fix: `UseStaticFiles` with `Cache-Control: no-cache` (revalidate via ETag, 304 when unchanged). Verified on a dev server. Not released/committed yet.
+
+### macOS build (2026-12-01)
+- `IpAddressHelper` now enumerates network interfaces (DNS only as fallback; unreliable on macOS). `installer/macos/start.command` (+ `.gitattributes` forcing LF). `ci.yml`: job `package-macos` (matrix osx-arm64/osx-x64 on `macos-latest`: publish single-file, port 5001, ad-hoc codesign, smoke test of /api/status + question bank, zip, upload artifact), `release` now waits for it but is not blocked by its failure and attaches `macos-packages/*.zip`; `workflow_dispatch` to try the Mac zips without a release.
+- Docs: README (download table + "Running on macOS"), SETUP.md (Dutch Mac section), RELEASING.md, CLAUDE.md.
+- Verified locally: build + 47 tests (Windows). NOT verified: the workflow itself (YAML only reviewed by eye), Rosetta smoke test for x64, Gatekeeper/AirPlay behaviour — developer tests on a 2017 MacBook Pro (Intel, macOS 13.7.8 → `osx-x64`).
+- Not committed.

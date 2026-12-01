@@ -52,6 +52,24 @@ Tip: zet het scorebord op een groot scherm of tv, zodat iedereen de scores ziet.
 
 ---
 
+## Server op een Mac (in plaats van Windows)
+
+Het kan ook met een Mac (macOS 12 Monterey of nieuwer). Er is geen installer; je start de server met een dubbelklik.
+
+1. Download op de [GitHub Releases-pagina](../../releases/latest) het zip-bestand voor jouw Mac:
+   - **`…-osx-arm64.zip`** voor een Mac met Apple-chip (M1 of nieuwer),
+   - **`…-osx-x64.zip`** voor een oudere Mac met Intel-processor.
+   (Apple-menu → *Over deze Mac* laat zien welke je hebt.)
+2. Pak het zip-bestand uit en open de map **SlimsteMensTimerServer**.
+3. **Rechtsklik** op `start.command` en kies **Open**. De eerste keer vraagt macOS om bevestiging omdat de app geen Apple-handtekening heeft: kies nogmaals **Open**.
+4. Er opent een Terminal-venster en daarna de lobby in je browser op **`http://localhost:5001/lobby.html`**. Gebruik op de Mac dus poort **5001** (niet 5000).
+5. Vraagt macOS of de server inkomende verbindingen mag accepteren? Kies **Sta toe**, anders kunnen de telefoons niet verbinden.
+6. De server draait zolang het Terminal-venster openstaat. Sluit het venster om te stoppen.
+
+Verder werkt alles hetzelfde als hierboven beschreven.
+
+---
+
 ## Tijdens het spel
 
 Op je telefoon zie je je eigen score en de scores van de anderen. Welke knoppen actief zijn, hangt af van je rol in de ronde:

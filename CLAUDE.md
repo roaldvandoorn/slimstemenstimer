@@ -65,7 +65,7 @@ installer/
   lobby.url                     ← Internet Shortcut bundled into installer (Start Menu)
 postman/                        ← Postman collection for REST integration testing
 .github/workflows/
-  ci.yml                        ← build-and-test on every push/PR; release job on v*.*.* tags
+  ci.yml                        ← build-and-test on every push/PR; release + package-macos (osx-arm64/osx-x64 zips) on v*.*.* tags; package-macos also via workflow_dispatch
 SETUP.md                        ← Dutch non-technical setup guide (server → join via browser)
 RELEASING.md                    ← developer release guide
 archive/android-app/            ← discontinued Delphi/FMX Android app (reference only)
@@ -93,6 +93,7 @@ claude/
 - CI builds a self-contained win-x64 single-file exe, creates a portable zip and an Inno Setup installer
 - Both artefacts are attached to the GitHub Release automatically
 - Inno Setup script: `installer/SlimsteMensTimerServer.iss`; version passed via `/DMyAppVersion` using `#ifndef` guard
+- macOS packages (job `package-macos`): self-contained single-file `osx-arm64` + `osx-x64`, port 5001 (AirPlay uses 5000), `installer/macos/start.command`, ad-hoc `codesign`, CI smoke test; no installer/service. `IpAddressHelper` enumerates NICs (cross-platform), DNS only as fallback
 
 ## Server Architecture
 

@@ -70,12 +70,25 @@ The latest server release is available on the [GitHub Releases page](../../relea
 |------|-----|
 | `SlimsteMensTimerServer-vX.X.X-Setup.exe` | **Recommended.** One-click Windows installer — registers the server as a Windows Service (auto-start on boot), opens firewall port 5000, and adds Start Menu shortcuts to open the lobby and start/stop the service. |
 | `SlimsteMensTimerServer-vX.X.X-win-x64.zip` | Portable zip — extract and run `SlimsteMensTimerServer.exe` directly. No installation required. |
+| `SlimsteMensTimerServer-vX.X.X-osx-x64.zip` | macOS, Intel Macs — see [Running on macOS](#running-on-macos). |
+| `SlimsteMensTimerServer-vX.X.X-osx-arm64.zip` | macOS, Apple Silicon (M1 and newer) — see [Running on macOS](#running-on-macos). |
 
 No .NET runtime installation is needed — both artefacts are self-contained.
 
 ### Windows warning: "Unknown publisher" / SmartScreen
 
 The installer and the exe are **not code-signed** (a certificate costs money), so Windows shows *Unknown publisher* in the UAC prompt and may show a blue SmartScreen window ("Windows protected your PC"). This is expected. To continue: click **More info** → **Run anyway**. The portable zip may need the same step on first start (or right-click the file → Properties → **Unblock**).
+
+### Running on macOS
+
+Requires macOS 12 (Monterey) or newer. Pick `osx-arm64` for Apple Silicon (M1 and newer) or `osx-x64` for Intel Macs (*About this Mac* shows which one you have).
+
+1. Download and unzip the matching zip; you get a folder `SlimsteMensTimerServer`.
+2. Open the folder and **right-click `start.command` → Open** (the first time only; macOS asks for confirmation because the app is not notarized — *Gatekeeper*). If macOS still refuses, run once in Terminal: `xattr -dr com.apple.quarantine <folder>`.
+3. A Terminal window opens, the server starts and the lobby opens at `http://localhost:5001/lobby.html`. Close the window (or press Ctrl+C) to stop the server.
+4. macOS may ask whether `SlimsteMensTimerServer` may accept incoming network connections — choose **Allow**, otherwise the phones cannot connect.
+
+Differences with Windows: there is no installer and no background service (the server runs while the Terminal window is open), and the port is **5001** instead of 5000, because macOS 12+ uses port 5000 for *AirPlay Receiver*. The port is set in `appsettings.json` (`Urls`).
 
 ---
 
