@@ -81,7 +81,7 @@ The installer and the exe are **not code-signed** (a certificate costs money), s
 
 ### Running on macOS
 
-Requires macOS 12 (Monterey) or newer. Pick `osx-arm64` for Apple Silicon (M1 and newer) or `osx-x64` for Intel Macs (*About this Mac* shows which one you have).
+Requires macOS 12 (Monterey) or newer. The Intel build is tested on a real Mac (macOS 13); the Apple Silicon build is only smoke-tested in CI. Pick `osx-arm64` for Apple Silicon (M1 and newer) or `osx-x64` for Intel Macs (*About this Mac* shows which one you have).
 
 1. Download and unzip the matching zip; you get a folder `SlimsteMensTimerServer`.
 2. Open the folder and **right-click `start.command` → Open** (the first time only; macOS asks for confirmation because the app is not notarized — *Gatekeeper*). If macOS still refuses, run once in Terminal: `xattr -dr com.apple.quarantine <folder>`.

@@ -127,3 +127,7 @@
 - Docs: README (download table + "Running on macOS"), SETUP.md (Dutch Mac section), RELEASING.md, CLAUDE.md.
 - Verified locally: build + 47 tests (Windows). NOT verified: the workflow itself (YAML only reviewed by eye), Rosetta smoke test for x64, Gatekeeper/AirPlay behaviour — developer tests on a 2017 MacBook Pro (Intel, macOS 13.7.8 → `osx-x64`).
 - Not committed.
+
+### macOS build — developer test (2026-12-01)
+- `osx-x64` zip from the manual CI run tested on a 2017 MacBook Pro (macOS 13.7.8): server starts, reachable locally and from other computers, QR code shows the correct LAN address, question 1 of round 1 reached the player browsers.
+- `osx-arm64` untested on real hardware (CI smoke test only). Released as v0.3.0 (new platform).

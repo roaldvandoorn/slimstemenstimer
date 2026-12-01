@@ -82,7 +82,7 @@ Decisions (developer, 2026-12-01):
 
 ---
 
-## Phase 11a — Questions in play: MVP straight from the CSVs 🔨 Implemented 2026-12-01 — awaiting developer browser test, commit
+## Phase 11a — Questions in play: MVP straight from the CSVs ✅ Released in v0.2.0 (fixes v0.2.1); macOS build v0.3.0
 
 Developer decision (2026-12-01): first make the game actually *ask* questions; database/admin/import (Phase 11b = the original S1–S9 below) comes later. Questions are read from `questions/seed/*.csv`.
 
