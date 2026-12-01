@@ -24,6 +24,9 @@
     const qmRadios      = document.querySelectorAll('input[name="questionMode"]');
     const qmInternal    = document.getElementById('qmInternal');
     const qmHint        = document.getElementById('qmHint');
+    const qmPool        = document.getElementById('qmPool');
+    const qmReset       = document.getElementById('qmReset');
+    let   questionMode  = 'PhysicalCards';
 
     // ── Landing → Create session ─────────────────────────────────────────────
 
@@ -79,6 +82,7 @@
             renderPlayerList();
             updateStartButton();
             applyQuestionMode(data.questionMode, data.questionsAvailable);
+            loadPoolStatus();
         } catch { /* ignore — SignalR will keep it up to date */ }
     }
 
@@ -89,8 +93,41 @@
             qmInternal.disabled = !available;
             qmHint.textContent  = available ? '' : 'Interne vragenlijst niet beschikbaar (vragenbestanden niet gevonden).';
         }
-        if (mode) qmRadios.forEach(r => { r.checked = r.value === mode; });
+        if (mode) {
+            qmRadios.forEach(r => { r.checked = r.value === mode; });
+            questionMode = mode;
+            loadPoolStatus();
+        }
     }
+
+    // Hint: rounds with fewer unused questions than one game needs (information only)
+    async function loadPoolStatus() {
+        if (questionMode !== 'Internal') {
+            qmPool.style.display = 'none';
+            qmReset.style.display = 'none';
+            return;
+        }
+        try {
+            const resp = await fetch(`/api/questions/status?players=${Math.max(3, playerOrder.length)}`);
+            if (!resp.ok) return;
+            const st = await resp.json();
+            const low = st.rounds.filter(r => r.low);
+            qmPool.textContent = low.length
+                ? low.map(r => `${r.name}: nog ${r.unused} nieuwe vragen — daarna herhalingen`).join(' · ')
+                : '';
+            qmPool.style.display = low.length ? 'block' : 'none';
+            qmReset.style.display = st.isLocal ? 'inline-block' : 'none';
+        } catch { /* ignore: hint only */ }
+    }
+
+    qmReset.addEventListener('click', async () => {
+        if (!confirm('Alle vragen weer als nieuw beschouwen?')) return;
+        try {
+            const resp = await fetch('/api/questions/reset', { method: 'POST' });
+            qmHint.textContent = resp.ok ? 'Gebruikte vragen gewist.' : 'Wissen is alleen mogelijk vanaf de hostcomputer.';
+        } catch { qmHint.textContent = 'Wissen mislukt.'; }
+        loadPoolStatus();
+    });
 
     qmRadios.forEach(r => r.addEventListener('change', async () => {
         if (!r.checked || !sessionId) return;
@@ -243,6 +280,7 @@
                 playerOrder.push({ playerId, playerName });
                 renderPlayerList();
                 updateStartButton();
+                loadPoolStatus();
                 // Persist the new join-order addition to the server
                 putPlayerOrder();
             }

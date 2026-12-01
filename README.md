@@ -116,6 +116,7 @@ Open `http://<lan-ip>:5000` in a browser to reach the lobby.
 - The server machine and all phones must be on the **same local network** (Wi-Fi).
 - The server uses plain HTTP (not HTTPS).
 - **Browser extensions on the host machine:** ad and privacy blockers (e.g. uBlock Origin Lite, Privacy Badger) can silently block requests of the lobby and scoreboard. Known symptom: the *Vragen* switch in the lobby (physical cards / internal question list) does not stick, so the game starts without questions. If something does not work in the host's browser, try an incognito window, or allow-list the server address (`localhost:5000` or the LAN IP) in the extension. Phones are normally not affected.
+- **Which questions were already asked** is remembered in `used.json` in the data folder (`%ProgramData%\SlimsteMensTimer` on Windows, `~/.local/share/SlimsteMensTimer` on macOS/Linux; configurable with `GameSettings:DataPath`), so consecutive games and restarts do not repeat questions. The lobby shows a hint when a round is running out of new questions and has a *Gebruikte vragen wissen* link (host machine only) to start over; deleting `used.json` does the same. The folder is kept when you uninstall.
 - If the server machine has a **VPN active**, it may advertise the wrong IP in the QR code. `IpAddressHelper` prefers `192.168.x.x`, but if the QR code is unreachable, disable the VPN before starting the server.
 
 ## How to play

@@ -3,6 +3,9 @@ using SlimsteMensTimerServer.Models;
 
 namespace SlimsteMensTimerServer.Services;
 
+/// <summary>How many questions of a round exist and how many have not been used yet.</summary>
+public record QuestionPool(int Total, int Unused);
+
 /// <summary>Source of questions for the internal question mode.</summary>
 public interface IQuestionSource
 {
@@ -10,16 +13,27 @@ public interface IQuestionSource
     bool IsAvailable { get; }
 
     /// <summary>
-    /// Draws a random question for the round. Unused questions come first; the used-set of a
-    /// round is reset only when its pool is exhausted. Null when the round has no questions.
+    /// Draws a random question for the round. Questions never used (server-wide, also across
+    /// restarts) and not yet asked in this game come first. When those run out, the used-set of
+    /// the round is reset; questions already asked in this game are only repeated as a last resort.
+    /// Null when the round has no questions.
     /// </summary>
-    Question? Draw(RoundState round);
+    Question? Draw(RoundState round, ISet<string>? askedThisGame = null);
+
+    /// <summary>Pool size and number of unused questions of a round.</summary>
+    QuestionPool GetPool(RoundState round);
+
+    /// <summary>Forgets which questions have been used (also on disk).</summary>
+    void ResetUsed();
+
+    /// <summary>True when the used-set is stored on disk (survives restarts).</summary>
+    bool IsPersistent { get; }
 }
 
 /// <summary>
 /// Reads questions/seed-style CSV files (round369.csv, opendeur.csv, puzzel.csv, ingelijst.csv,
-/// finale.csv) once at startup. The used-set is server-wide and in memory, so consecutive games
-/// on the same server run get different questions.
+/// finale.csv) once at startup. The used-set is server-wide; with a data directory it is kept in
+/// used.json so consecutive games differ even after a restart.
 /// </summary>
 public class CsvQuestionSource : IQuestionSource
 {
@@ -32,14 +46,21 @@ public class CsvQuestionSource : IQuestionSource
         (RoundState.Finale,    "finale.csv"),
     ];
 
-    private readonly Dictionary<RoundState, List<Question>> _pools = new();
-    private readonly Dictionary<RoundState, HashSet<int>> _used = new();
-    private readonly Random _random;
-    private readonly object _lock = new();
+    private const string UsedFileName = "used.json";
 
-    public CsvQuestionSource(string directory, ILogger<CsvQuestionSource>? logger = null, Random? random = null)
+    private readonly Dictionary<RoundState, List<Question>> _pools = new();
+    private readonly Dictionary<RoundState, Dictionary<string, DateTime>> _used = new();
+    private readonly Random _random;
+    private readonly ILogger<CsvQuestionSource>? _logger;
+    private readonly string? _usedPath;
+    private readonly object _lock = new();
+    private bool _persistFailed;
+
+    public CsvQuestionSource(string directory, ILogger<CsvQuestionSource>? logger = null,
+                             Random? random = null, string? dataDirectory = null)
     {
         _random = random ?? Random.Shared;
+        _logger = logger;
 
         foreach (var (round, file) in Files)
         {
@@ -57,29 +78,78 @@ public class CsvQuestionSource : IQuestionSource
                 logger?.LogError(ex, "Could not read question file {Path}", path);
             }
             _pools[round] = pool;
-            _used[round]  = new HashSet<int>();
+            _used[round]  = new Dictionary<string, DateTime>();
         }
 
         logger?.LogInformation("Question bank: {Counts}",
             string.Join(", ", _pools.Select(p => $"{p.Key}={p.Value.Count}")));
+
+        if (!string.IsNullOrWhiteSpace(dataDirectory))
+        {
+            _usedPath = Path.Combine(dataDirectory, UsedFileName);
+            try
+            {
+                Directory.CreateDirectory(dataDirectory);
+                LoadUsed();
+            }
+            catch (Exception ex)
+            {
+                _persistFailed = true;
+                logger?.LogWarning(ex, "Data directory {Dir} is not usable; used questions are kept in memory only", dataDirectory);
+            }
+        }
     }
 
     public bool IsAvailable => _pools.Values.All(p => p.Count > 0);
 
+    public bool IsPersistent => _usedPath is not null && !_persistFailed;
+
     public int Count(RoundState round) => _pools.TryGetValue(round, out var p) ? p.Count : 0;
 
-    public Question? Draw(RoundState round)
+    public QuestionPool GetPool(RoundState round)
+    {
+        lock (_lock)
+        {
+            if (!_pools.TryGetValue(round, out var pool)) return new QuestionPool(0, 0);
+            return new QuestionPool(pool.Count, pool.Count(q => !_used[round].ContainsKey(q.Key)));
+        }
+    }
+
+    public Question? Draw(RoundState round, ISet<string>? askedThisGame = null)
     {
         lock (_lock)
         {
             if (!_pools.TryGetValue(round, out var pool) || pool.Count == 0) return null;
             var used = _used[round];
-            if (used.Count >= pool.Count) used.Clear();   // pool exhausted: start over
 
-            var free = Enumerable.Range(0, pool.Count).Where(i => !used.Contains(i)).ToList();
-            var pick = free[_random.Next(free.Count)];
-            used.Add(pick);
-            return Shuffled(round, pool[pick]);
+            List<int> Free() => Enumerable.Range(0, pool.Count)
+                .Where(i => !used.ContainsKey(pool[i].Key)
+                            && (askedThisGame is null || !askedThisGame.Contains(pool[i].Key)))
+                .ToList();
+
+            var free = Free();
+            if (free.Count == 0)
+            {
+                // Pool exhausted: start over, but not with a question of this very game
+                used.Clear();
+                _logger?.LogInformation("Question pool of {Round} exhausted, used-set reset", round);
+                free = Free();
+                if (free.Count == 0) free = Enumerable.Range(0, pool.Count).ToList();
+            }
+
+            var pick = pool[free[_random.Next(free.Count)]];
+            used[pick.Key] = DateTime.UtcNow;
+            SaveUsed();
+            return Shuffled(round, pick);
+        }
+    }
+
+    public void ResetUsed()
+    {
+        lock (_lock)
+        {
+            foreach (var u in _used.Values) u.Clear();
+            SaveUsed();
         }
     }
 
@@ -95,6 +165,59 @@ public class CsvQuestionSource : IQuestionSource
         };
     }
 
+    // ── used.json ────────────────────────────────────────────────────────────
+
+    // { "OpenDeur": { "<question key>": "<last used, UTC>" }, ... }
+    private void LoadUsed()
+    {
+        if (_usedPath is null || !File.Exists(_usedPath)) return;
+        try
+        {
+            var data = System.Text.Json.JsonSerializer
+                .Deserialize<Dictionary<string, Dictionary<string, DateTime>>>(File.ReadAllText(_usedPath));
+            if (data is null) return;
+            foreach (var (name, keys) in data)
+            {
+                if (!Enum.TryParse<RoundState>(name, out var round) || !_pools.TryGetValue(round, out var pool))
+                    continue;
+                var existing = pool.Select(q => q.Key).ToHashSet();
+                foreach (var (key, at) in keys)
+                    if (existing.Contains(key)) _used[round][key] = at;   // drop questions that no longer exist
+            }
+            _logger?.LogInformation("Used questions restored: {Counts}",
+                string.Join(", ", _used.Select(u => $"{u.Key}={u.Value.Count}")));
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Could not read {Path}; starting with an empty used-set", _usedPath);
+        }
+    }
+
+    // Atomic: write a temp file, then replace. Failure is logged once and never breaks the game.
+    private void SaveUsed()
+    {
+        if (_usedPath is null || _persistFailed) return;
+        try
+        {
+            var data = _used.ToDictionary(u => u.Key.ToString(), u => u.Value);
+            var tmp = _usedPath + ".tmp";
+            File.WriteAllText(tmp, System.Text.Json.JsonSerializer.Serialize(data));
+            File.Move(tmp, _usedPath, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            _persistFailed = true;
+            _logger?.LogWarning(ex, "Could not write {Path}; used questions are kept in memory only", _usedPath);
+        }
+    }
+
+    /// <summary>Stable identity of a question: hash of round, text, answers and concepts.</summary>
+    public static string MakeKey(RoundState round, string text, IEnumerable<string> answers, IEnumerable<string> concepts)
+    {
+        var raw = string.Join("\u001f", new[] { round.ToString(), text }.Concat(answers).Append("|").Concat(concepts));
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(raw)))[..16];
+    }
+
     // ── CSV loading ──────────────────────────────────────────────────────────
 
     private static List<Question> Load(RoundState round, string path)
@@ -106,7 +229,7 @@ public class CsvQuestionSource : IQuestionSource
             switch (round)
             {
                 case RoundState.Round369:
-                    result.Add(new Question(r[0], [r[1]], [], []));
+                    result.Add(new Question(r[0], [r[1]], [], [], MakeKey(round, r[0], [r[1]], [])));
                     break;
                 case RoundState.Puzzel:
                 {
@@ -123,11 +246,12 @@ public class CsvQuestionSource : IQuestionSource
                             groups.Add(g);
                         }
                     }
-                    result.Add(new Question(r[0], answers, concepts, groups));
+                    result.Add(new Question(r[0], answers, concepts, groups, MakeKey(round, r[0], answers, concepts)));
                     break;
                 }
                 default:
-                    result.Add(new Question(r[0], r.Skip(1).ToList(), [], []));
+                    var list = r.Skip(1).ToList();
+                    result.Add(new Question(r[0], list, [], [], MakeKey(round, r[0], list, [])));
                     break;
             }
         }

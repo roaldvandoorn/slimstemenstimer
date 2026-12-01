@@ -44,6 +44,15 @@ Tip: zet het scorebord op een groot scherm of tv, zodat iedereen de scores ziet.
 2. Open de link die verschijnt.
 3. Vul je naam in en tik op **Meedoen**.
 
+### Vragen: fysieke kaartjes of interne vragenlijst
+
+In de lobby kies je onder **Vragen** hoe je speelt (vóór je op Start drukt; de keuze geldt voor het hele spel):
+
+- **Fysieke kaartjes** — zoals je gewend bent: de quizmaster leest de vragen van de kaartjes.
+- **Interne vragenlijst** — de server stelt zelf de vragen. De quizmaster ziet de antwoorden op zijn telefoon; het scorebord toont de vraag en onthult elk antwoord zodra het goed is gemarkeerd.
+
+De server onthoudt welke vragen al zijn gesteld, ook als je hem herstart, zodat je niet steeds dezelfde vragen krijgt. Raakt een ronde bijna door de nieuwe vragen heen, dan staat er een melding onder de keuze (bijvoorbeeld *Open Deur: nog 3 nieuwe vragen — daarna herhalingen*). Wil je opnieuw beginnen, klik dan op de pc van de gastheer op **Gebruikte vragen wissen**. Dat kan alleen vanaf de server-pc zelf.
+
 ### Spel starten
 
 1. Zodra alle spelers zijn aangemeld (minimaal 3), kan de gastheer de volgorde van de spelers aanpassen door de namen te slepen. De onderste speler in de lijst krijgt het label *Quizmaster*.

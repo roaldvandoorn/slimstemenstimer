@@ -16,6 +16,9 @@ public class Session
     /// <summary>Set at game start when QuestionMode is Internal; null otherwise.</summary>
     public Services.IQuestionSource? QuestionSource { get; set; }
 
+    /// <summary>Keys of the questions already asked in this game (no repeats within one game).</summary>
+    public HashSet<string> AskedKeys { get; } = new();
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime LastActivity { get; set; } = DateTime.UtcNow;
 }

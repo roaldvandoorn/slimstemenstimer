@@ -718,3 +718,8 @@ body {
 /* Ingelijst in internal mode: wider grid so the revealed answers fit */
 .tile-grid-2x5.internal { max-width: 900px; }
 .tile-grid-2x5.internal .round-tile { width: auto; height: auto; min-height: 48px; padding: 0.4rem 0.4rem; font-size: 1rem; text-align: center; }
+
+/* Pool hint + reset (lobby, internal question mode) */
+.question-mode .qm-pool  { font-size: 0.85rem; color: #ffcc80; margin-top: 0.3rem; }
+.question-mode .qm-reset { margin-top: 0.4rem; background: none; border: 1px solid rgba(255,255,255,.35);
+                           color: inherit; border-radius: 6px; padding: 0.15rem 0.7rem; font-size: 0.8rem; cursor: pointer; }

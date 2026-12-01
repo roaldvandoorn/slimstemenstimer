@@ -11,7 +11,8 @@ public record Question(
     string Text,
     IReadOnlyList<string> Answers,
     IReadOnlyList<string> Concepts,
-    IReadOnlyList<int> ConceptGroups);
+    IReadOnlyList<int> ConceptGroups,
+    string Key = "");   // stable content hash; identifies the question in used.json and per game
 
 /// <summary>Whether a game uses the physical question cards or the internal question bank.</summary>
 public enum QuestionMode

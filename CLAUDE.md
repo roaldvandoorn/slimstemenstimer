@@ -114,6 +114,8 @@ claude/
 - `POST /api/sessions/{id}/rounds/nextquestion` → OpenDeur/Puzzel/Ingelijst: quizmaster's "Volgende" finishes the question (next question, or `roundComplete` after the last); other rounds: advance question index without role change
 - `POST /api/sessions/{id}/rounds/marktile/{i}` → mark answer tile i correct (0-based)
 - `PUT /api/sessions/{id}/questionmode` (`{"mode":"PhysicalCards"|"Internal"}`, Lobby only, else 409; Internal needs the question bank) → chosen in the lobby, applies to the whole game; `GET session` returns `questionMode` + `questionsAvailable`; broadcast `QuestionModeChanged`
+- `GET /api/questions/status?players=n` → per round `total`, `unused`, `needed` (3-6-9 15, Open Deur/Puzzel/Ingelijst = players, Finale 5), `low`; plus `persistent`, `isLocal` (lobby pool hint)
+- `POST /api/questions/reset` → forget used questions (also `used.json`); host machine only (loopback or the machine's own address), else 403
 - `GET /api/sessions/{id}/rounds/answers?playerId=` → Internal mode: full answers of the current question, only for the current quizmaster (403 otherwise)
 
 ### Round system (`Services/RoundService.cs`, `Models/RoundContext.cs`)
@@ -125,7 +127,7 @@ claude/
 
 ### Internal question bank (`Services/QuestionSource.cs`, Phase 11a)
 - `QuestionMode`: `PhysicalCards` (default: numbered tiles, no questions) or `Internal` (questions from `questions/seed/*.csv`, copied next to the exe as `questions/`; path via `GameSettings:QuestionsPath`)
-- `CsvQuestionSource` (singleton, `IQuestionSource`): loads the CSVs once; random draw with a server-wide in-memory used-set per round (resets only when a round's pool is exhausted); Puzzel concepts are shuffled. A new question is drawn at every question start (3-6-9 per index, Finale per question, question rounds per question)
+- `CsvQuestionSource` (singleton, `IQuestionSource`): loads the CSVs once; random draw with a server-wide used-set per round, **persisted in `<data dir>/used.json`** (`DataDirectory.Resolve`: `GameSettings:DataPath`, else `%ProgramData%\SlimsteMensTimer` on Windows / `~/.local/share/SlimsteMensTimer` elsewhere; unwritable → memory only); questions are identified by `Question.Key` (hash of round + text + answers + concepts); the used-set resets only when a round's pool is exhausted, then never with a question already asked in the same game (`Session.AskedKeys`); Puzzel concepts are shuffled. A new question is drawn at every question start (3-6-9 per index, Finale per question, question rounds per question)
 - The public round payload carries `questionMode`, `questionText`, `concepts`, `conceptGroups` (-1 until the keyword is marked), `revealedAnswers` — **never unmarked answers**; marking a tile (`TileMarked(tileIndex, round, revealedAnswer)`) makes its answer public (first ` / ` alternative). The quizmaster fetches the real answers via `GET rounds/answers`. `QuestionAdvanced(questionIndex, questionText)` in 3-6-9/Finale
 - Quizmaster phone (Internal): real answers as tiles (tap = `marktile`), 3-6-9 shows the answer; scoreboard shows question text + numbered tiles that fill with the answer when marked
 

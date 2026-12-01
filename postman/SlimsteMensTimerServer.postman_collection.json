@@ -2001,6 +2001,74 @@
               ]
             }
           }
+        },
+        {
+          "name": "Pool status (per round)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('5 rounds', () => pm.expect(j.rounds.length).to.eql(5));",
+                  "pm.test('Open Deur needs 4', () => pm.expect(j.rounds.find(r => r.round === 'OpenDeur').needed).to.eql(4));",
+                  "pm.test('isLocal from the host machine', () => pm.expect(j.isLocal).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/questions/status?players=4",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "questions",
+                "status"
+              ],
+              "query": [
+                {
+                  "key": "players",
+                  "value": "4"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reset used questions (host only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 from the host machine (403 from another computer)', () => pm.expect([200, 403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/questions/reset",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "questions",
+                "reset"
+              ]
+            }
+          }
         }
       ]
     }

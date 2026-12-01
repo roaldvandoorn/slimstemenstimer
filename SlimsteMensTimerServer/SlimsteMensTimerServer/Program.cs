@@ -29,7 +29,8 @@ builder.Services.AddSingleton<IQuestionSource>(sp =>
     var dir = string.IsNullOrWhiteSpace(configured)
         ? Path.Combine(AppContext.BaseDirectory, "questions")
         : Path.GetFullPath(configured, AppContext.BaseDirectory);
-    return new CsvQuestionSource(dir, sp.GetRequiredService<ILogger<CsvQuestionSource>>());
+    return new CsvQuestionSource(dir, sp.GetRequiredService<ILogger<CsvQuestionSource>>(),
+                                 dataDirectory: DataDirectory.Resolve(builder.Configuration));
 });
 builder.Services.AddHostedService<HeartbeatMonitor>();
 builder.Services.AddSingleton(new StartupInfo(DateTimeOffset.UtcNow));

@@ -287,8 +287,9 @@ public class RoundService
         ctx.Question = session.QuestionMode == QuestionMode.Internal
                        && session.QuestionSource is not null
                        && !(ctx.Round == RoundState.Round369 && ctx.QuestionIndex > 15)
-            ? session.QuestionSource.Draw(ctx.Round)
+            ? session.QuestionSource.Draw(ctx.Round, session.AskedKeys)
             : null;
+        if (ctx.Question is { Key.Length: > 0 } q) session.AskedKeys.Add(q.Key);
     }
 
     // Marking a tile makes its answer public (scoreboard + all phones).

@@ -23,6 +23,10 @@ ArchitecturesInstallIn64BitMode=x64compatible
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[Dirs]
+; Writable data folder (used questions, later user question lists); kept on uninstall
+Name: "{commonappdata}\SlimsteMensTimer"; Permissions: users-modify; Flags: uninsneveruninstall
+
 [Files]
 Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "lobby.url";   DestDir: "{app}"; Flags: ignoreversion
