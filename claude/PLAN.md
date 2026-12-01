@@ -1,6 +1,56 @@
 # De Slimste Mens Timer — Plan
 
-## Status: Phase 10c implemented — awaiting browser smoke test, commit and `v0.1.4` tag; Phase 11 on hold
+## Status: v0.3.0 released (internal questions + macOS). Next: Phase 11b (persist used questions; patch release v0.3.1), then Phase 12 (question management incl. format documentation and duplicate check; release v0.4.0). Plan revised 2026-12-01 — awaiting the developer's approval of the revision.
+
+---
+
+## Phase 11b — Don't repeat questions across restarts 📋 Approved — release as patch v0.3.1
+
+Goal: consecutive games never start with questions you have already had, also after a server restart or reinstall, without a database. Builds on `CsvQuestionSource` (Phase 11a); no new packages.
+
+| # | Step | Notes |
+|---|------|-------|
+| N1 | **Data directory** `GameSettings:DataPath`. Default: Windows `%ProgramData%\SlimsteMensTimer`, macOS/Linux `~/.local/share/SlimsteMensTimer` (`Environment.SpecialFolder.LocalApplicationData`). Created on demand; if it cannot be written the server logs a warning and keeps working in memory only | Must be outside the install folder (Program Files is read-only for normal use; the Windows service runs as LocalSystem, so ProgramData works). Installer/uninstaller leave the folder alone. Foundation for Phase 12 |
+| N2 | **`used.json`**: `{ "<round>": { "<question key>": "<last used, UTC>" } }`. Question key = stable hash of round + text + answers (so editing the CSVs does not mix questions up; Puzzel text "Puzzel N" alone is not unique enough). Load at startup, drop keys of questions that no longer exist; save after each draw (write temp file + rename); a corrupt/missing file = start empty | Keeps the "last used" timestamp so Phase 12 can apply the original "unless older than a year" idea |
+| N3 | **No repeats inside one game when the pool wraps.** Today an exhausted pool clears the used-set, so the question just asked could come straight back. Draw takes the session's own asked-set into account (`Session.AskedKeys`); only if even that leaves nothing, repeat | Practically only relevant for small pools (Finale is unlimited) |
+| N4 | **Lobby pool status.** `GET /api/questions/status` (counts per round: total, still unused, needed per game: 3-6-9 15, Open Deur/Puzzel/Ingelijst = number of players, Finale at least 5) and a hint under the "Vragen" switch when a round has fewer unused questions than needed ("Open Deur: nog 3 nieuwe vragen — daarna herhalingen") | Information only, never blocks the start |
+| N5 | **Reset button** (host only, localhost-only check): `POST /api/questions/reset` clears `used.json`; lobby link "Gebruikte vragen wissen" | Only when asked to start over |
+| N6 | Tests (key stability, load/save, corrupt file, per-session asked-set, pool-needed calculation), Postman, docs (README/SETUP: where the data lives, how to reset), release | xUnit; check the Windows service can write to ProgramData; mac smoke test unchanged |
+
+Decisions (developer, 2026-12-01): small phase, released as patch **v0.3.1** (v0.4.0 is reserved for Phase 12); the pool-status hint is shown in the lobby only. Order of work: N1 → N6, then release. Question-format documentation and duplicate detection are **not** part of this phase: there are no user-supplied question lists yet, so they belong to Phase 12.
+
+---
+
+## Phase 12 — Question management (admin UI, import, edit) 📋 Approved (2026-12-01), starts after 11b — release target v0.4.0
+
+Replaces the original "Phase 11b — Puzzle-card Database" (SQLite, 9 steps; kept in `PLAN_item1_puzzle_database.md` for reference, now **superseded**). The original plan's open corrections are resolved: the wrongly ticked success criteria are gone with the rewrite; the 9N-vs-9 threshold disappeared with lazy drawing (11a); Finale draws a question per question without limit; the CSV examples are replaced by the real seed files; the server test project exists.
+
+### Storage decision — is SQLite still the right choice?
+
+New facts since the original plan: (1) the product now ships for **Windows and macOS** (osx-x64, osx-arm64) and possibly Linux; (2) the question bank is **small** (about 290 now, a few thousand at most) and **document-shaped** (arrays of answers/concepts); (3) a CSV pipeline, validator and seed files already exist and are human-editable; (4) a single host edits, no concurrent users.
+
+| Option | For | Against |
+|--------|-----|---------|
+| **A. CSV files stay the store** (built-in `questions/seed/` read-only + user questions/overrides as CSV in the data dir; `used.json` from 11b for usage) | No new package, no native code; identical on Windows/macOS; Excel/git friendly; the validator rules port 1:1; backup = copy a folder; fits `IQuestionSource` | No ad-hoc queries; rewriting a CSV per edit (fine at this size); needs own ids (content hash) |
+| **B. SQLite** (`Microsoft.Data.Sqlite`, no EF) | Standard, queryable, transactions | **Native library per platform** (win-x64, osx-x64, osx-arm64): single-file publish leaves it next to the exe, macOS needs the dylib signed too, CI/installer/smoke tests grow; EF Core + migrations would be heavy for about 1000 rows; data no longer human-editable |
+| **C. LiteDB** | Pure managed, one file, documents fit | New dependency with slow maintenance; not human-editable; little gain over A at this size |
+
+**Recommendation: A.** SQLite was a good default for a Windows-only server; with a Mac build and such a small, document-shaped data set its main cost (native binaries per platform) outweighs the benefit. `IQuestionSource` stays the seam: if the bank ever outgrows files (tens of thousands of questions, several editors) a `SqliteQuestionSource` can replace it without touching the game logic. **A database is therefore better treated as an optional later phase (13), not as part of this one.** Adding any package needs the developer's explicit permission.
+
+### Steps (proposal)
+
+| # | Step | Notes |
+|---|------|-------|
+| P1 | **Question format documentation** `questions/FORMAT.md` (English, own file in the repo; linked from `README.md` and `questions/README.md`). Contents: (1) general CSV rules (UTF-8 without BOM, comma separated, RFC 4180 quoting, exact header row, no empty fields, no leading/trailing or double spaces, ` / ` for accepted alternatives, one question per row); (2) **one section per round type with a column table** (name, meaning, example, rules) and a real example row: 3-6-9 `questionText,correctAnswer`; Open Deur `questionText,answer1..answer4`; Puzzel `questionText` = "Puzzel N" (continuous numbering) + 3 groups of `answerG,conceptG-1..4` (12 concepts unique over the whole file/bank, the sought word must not be part of a concept — show only the rest, e.g. klier/pad for "Schild"; grid order is shuffled by the server); Ingelijst `questionText,answer1..answer10` (exactly 10, alphabetical, exclusions stated in the question text); Finale `questionText,answer1..answer5`; (3) the optional topic file / `topics` column (the 15 topics with definitions, balancing targets); (4) the house style rules already decided (own original questions, never copied from the physical cards; general knowledge in the broadest sense; no time-bound facts; facts must be checkable); (5) the duplicate rules of P2 and how to validate; (6) **example prompts** for Claude or other AI models: a generation prompt with placeholders (`{ROUND}`, `{COUNT}`, `{TOPICS}`, the exact header, the rules above, "output only the CSV, no commentary") for each round type, plus a second *review prompt* (fact-check, duplicate and style pass) and a warning that AI output must be fact-checked before use | Documentation only; the examples use rows from the existing seed files. Written first so the rules are defined once and the validator/import follow them |
+| P2 | **Duplicate detection for newly supplied CSV files** — extend `questions/validate_questions.py` with `--check <file> [--round <name>]`: validates the new file's format and reports duplicates **inside the new file** and **against the existing bank** (`questions/seed/*.csv`), per row with the matching existing question. Rules (documented in `FORMAT.md`): exact duplicate = same normalized `questionText` (casefold, accents/punctuation/extra spaces removed) *or* same normalized answer set (order-independent); Puzzel = same normalized `questionText` is **not** a duplicate (always "Puzzel N") — compare keywords and concepts instead (any shared concept or keyword is an error, as today); *near-duplicate* warning = at least 70% overlap of the normalized answers (list rounds) or the same normalized answer with at least 60% shared question words (3-6-9). Exit code 1 on exact duplicates, warnings do not fail. Tested with small fixture files; no new packages (Python 3 standard library) | Simple on purpose. The same rules are ported to C# in P4 as the import dry-run, so the host does not need Python |
+| P3 | `QuestionStore`: built-in seed (read-only) + user CSVs in `<DataPath>/questions/`; stable id = content hash; built-in questions can be *disabled* (`disabled.json`) but not deleted; implements `IQuestionSource` | Uses the data dir from 11b N1 |
+| P4 | Validation + import service in C# (port of `validate_questions.py` and of the P2 duplicate rules: column counts, whitespace, Ingelijst exactly 10 answers + alphabetical, Puzzel 3x4 unique concepts and *sought word not part of a concept*, duplicates and near-duplicates against the bank and within the file) with a **dry-run** report per row | Original rule kept: invalid rows skipped and reported, never half-imported |
+| P5 | REST: list/filter per round, create/update/disable, import (dry-run + commit), export CSV, stats | Localhost-only for writes (`RemoteIpAddress` is loopback), same as the reset endpoint |
+| P6 | Admin page `/admin/questions.html` (list per round, edit form per question type, import with report, export; link to `FORMAT.md`) | Same look as lobby; Dutch UI |
+| P7 | Optional: use the topic tags (`*.topics.csv`) so a game does not draw the same topic twice in a round | Only if wanted; tags would live in the user CSV format |
+| P8 | Tests (store, import validation, duplicate rules, disable), Postman, docs, check Windows + macOS packages (data dir, permissions), release | |
+
+Decisions (developer, 2026-12-01): storage option A (CSV files; a database only as optional Phase 13), user questions use the same CSV format as the seed (one extra optional column `topics`), localhost-only admin page is enough. The import format and duplicate rules are the ones documented in `questions/FORMAT.md` (P1/P2).
 
 ---
 
@@ -84,7 +134,7 @@ Decisions (developer, 2026-12-01):
 
 ## Phase 11a — Questions in play: MVP straight from the CSVs ✅ Released in v0.2.0 (fixes v0.2.1); macOS build v0.3.0
 
-Developer decision (2026-12-01): first make the game actually *ask* questions; database/admin/import (Phase 11b = the original S1–S9 below) comes later. Questions are read from `questions/seed/*.csv`.
+Developer decision (2026-12-01): first make the game actually *ask* questions; persistence (Phase 11b) and admin/import (Phase 12) come later. Questions are read from `questions/seed/*.csv`.
 
 Behaviour (developer):
 - **Quizmaster phone:** sees the question text and, instead of numbered tiles, the actual answers on the tiles (3-6-9: the single correct answer; Open Deur 4, Puzzel 3 keywords, Ingelijst 10, Finale 5). Marking a tile correct works as today.
@@ -105,34 +155,9 @@ Added by developer (2026-12-01):
 - **M0 — Question-mode switch in the lobby.** `Session.QuestionMode` = `PhysicalCards` (current behaviour, default) | `Internal`. Chosen in the lobby before the game starts, applies to the whole game; `PUT /api/sessions/{id}/questionmode` (Lobby state only, else 409), included in `GET session`, `SessionChanged`-style broadcast so the lobby stays in sync. `PhysicalCards`: everything works exactly as today (numbered tiles, no questions, no `answers` endpoint). `Internal`: M2–M4 behaviour. The switch is disabled (with a hint) when the question files cannot be loaded. Tests: mode default, 409 after start, payload/behaviour per mode; Postman request.
 - **Fresh set every game (no persistence needed).** Draws are random; in addition `CsvQuestionSource` keeps one **server-wide, in-memory** used-set per round type (not per session): it draws unused questions first and only resets a round's set when the pool is exhausted. Consecutive games on the same server run therefore get different questions (3-6-9 120, so ~13 games before a repeat), and after a server restart the order is random anyway. Not covered: after a restart the same question may reappear in the very next game (chance small); a `used.json` file could remove that — left to Phase 11b.
 
-Out of scope for 11a: persistence of used questions across sessions, admin UI, import, lobby pool warning (→ 11b: `SqliteQuestionSource` replaces `CsvQuestionSource` via the same interface).
+Out of scope for 11a: persistence of used questions across sessions, lobby pool warning (→ Phase 11b), admin UI and import (→ Phase 12).
 
 Open point for the developer: Puzzel — when a keyword is marked correct, should its 4 concepts also be highlighted/greyed in the 12-concept grid on the scoreboard? (default proposed: yes, simple highlight).
-
----
-
-## Phase 11b (original) — Puzzle-card Database
-
-Round/quizmaster review settled by the developer (2026-12-01); implementation S1–S9 follows after the seed questions.
-Known plan corrections still to make: success criteria wrongly ticked; Round369 threshold 9N vs 9 inconsistent (S2 vs S7);
-Finale question count undefined; CSV examples contain invented data; server test project must be created first.
-
-SQLite question database: 5 question types, admin UI for management, CSV import with validation, "no repeat" heuristic.
-
-See full plan: `PLAN_item1_puzzle_database.md`
-
-### Steps (TBD — approval pending)
-| # | Description | Status |
-|---|-------------|--------|
-| S1 | Database setup (SQLite, EF Core models) | Pending approval |
-| S2 | Question service (CRUD, heuristic) | Pending approval |
-| S3 | CSV import service (validation, dedup) | Pending approval |
-| S4 | API endpoints (QuestionController) | Pending approval |
-| S5 | Admin web UI (`/admin/questions`) | Pending approval |
-| S6 | Lobby warning (pool status) | Pending approval |
-| S7 | Round service integration | Pending approval |
-| S8 | SignalR broadcast (questions on-screen) | Pending approval |
-| S9 | Unit tests | Pending approval |
 
 ---
 

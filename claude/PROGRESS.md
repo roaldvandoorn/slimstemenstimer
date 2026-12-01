@@ -131,3 +131,9 @@
 ### macOS build — developer test (2026-12-01)
 - `osx-x64` zip from the manual CI run tested on a 2017 MacBook Pro (macOS 13.7.8): server starts, reachable locally and from other computers, QR code shows the correct LAN address, question 1 of round 1 reached the player browsers.
 - `osx-arm64` untested on real hardware (CI smoke test only). Released as v0.3.0 (new platform).
+
+### Plan update (2026-12-01)
+- `PLAN.md`: status refreshed (v0.3.0). The old "Phase 11b (original)" is replaced by **Phase 11b** (small: data dir, `used.json`, per-game asked-set, lobby pool status, reset) and **Phase 12** (question management; storage re-evaluated: CSV store recommended over SQLite now that macOS is supported; database only as optional Phase 13). `PLAN_item1_puzzle_database.md` marked superseded. Awaiting developer approval of both.
+
+### Plan revision (2026-12-01)
+- Developer: 11b (steps N1-N6 only) is released as patch v0.3.1; **v0.4.0 belongs to Phase 12**; remaining open points of 11b/12 accepted (lobby-only hint, CSV storage, localhost admin). The question-format documentation (`questions/FORMAT.md`: general CSV rules, column tables per round type, topic file, house style, example generation + review prompts for Claude/other AI models) and the duplicate check for new CSV files (`validate_questions.py --check`, normalized exact + near-duplicate rules, ported to C# in P4) belong to **Phase 12** (steps P1/P2), because there are no user-supplied question lists before that. Plan awaits the developer's approval; nothing implemented.

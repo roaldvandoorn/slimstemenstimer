@@ -1,6 +1,6 @@
 # De Slimste Mens Timer — Plan Item #1: Puzzle-card Database
 
-**Status:** Ready for implementation  
+**Status:** SUPERSEDED (2026-12-01) — see `PLAN.md`: Phase 11a (done), 11b (persist used questions) and Phase 12 (question management). The SQLite/EF Core design below is kept for reference only; storage is re-evaluated in Phase 12.  
 **Branch:** `feature/puzzle-database` (create & work in this branch)
 
 ---
