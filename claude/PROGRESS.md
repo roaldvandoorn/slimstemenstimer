@@ -52,6 +52,14 @@
 - Note: `.claude/settings.local.json` is tracked in git and contains stale local paths; proposal pending (untrack + gitignore).
 - Not committed.
 
+### Phase 11 step 0 — question set (2026-12-01, Claude Code)
+
+- Plan approved by the developer: 15 topics with definitions (README), pilot tags, per-round tag targets with tolerance max(1, 20%), 6 parallel draft subagents, then reviewer, validator, developer review, merge.
+- Done: topic definitions + pilot topic files (`questions/seed/*.topics.csv`; Puzzel 2/4 re-tagged so groups of a puzzle have different main topics), `questions/validate_questions.py` (tested on the pilot: 8 expected deviations/5 count errors because only 5 items per round exist).
+- Drafts done (6 subagents). Validator on seed+drafts: counts match targets (120/40/30/40/60); 5 errors = duplicate question texts (Waddeneiland in 3-6-9 A+B; Deltawerken, Eiffeltoren, Marie Curie, Sherlock Holmes in Open Deur + Finale); 8 warnings (Puzzel groups sharing main topic: 13, 14, 20, 22, 25, 26, 27, 28); tag deviations only in Open Deur (4) and Ingelijst (8: eten 1, NL/BE 2, kunst 2 below; geschiedenis, aardrijkskunde, wetenschap, taal, religie 5 above); Finale 86 tags (budget 83+), 3-6-9 and Puzzel exactly on target.
+- Reviewer subagent running → `questions/seed/draft/REVIEW.md`.
+- Web search for fact checks verified working before launch.
+
 ### Open items / next session (handoff from claude.ai chat, 2026-11-30)
 
 1. **Smoke test** (not yet done): `dotnet build` the solution; run the server; play a session with 3 browser tabs. Check specifically:

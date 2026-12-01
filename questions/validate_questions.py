@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""Validates the seed question sets (questions/seed/*.csv) and their topic overviews.
+
+Default: validates seed/ plus every draft in seed/draft/ (seed/draft/<round>*.csv, topics in
+<same name>.topics.csv). With --seed-only only questions/seed/ is checked (use after merging).
+
+Checks per round:
+  - header and number of columns, empty fields, stray whitespace
+  - Ingelijst: exactly 10 answers, alphabetical (case-insensitive, character order, on the first
+    alternative before " / ")
+  - Puzzel: continuous numbering "Puzzel N", a concept belongs to one group only
+  - duplicate questions / answer sets across ALL files and rounds
+  - every question (Puzzel: every group) is in the topic overview, with valid topics
+Then prints a topic count per round (Puzzel: per group) and flags topics that deviate from the
+average by more than max(1, 20% of the average).
+
+Exit code 1 when there are errors; deviations are only reported (use --strict to fail on them).
+"""
+import csv
+import statistics
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+SEED = ROOT / "seed"
+DRAFT = SEED / "draft"
+
+TOPICS = [
+    "geschiedenis", "aardrijkskunde", "natuur", "wetenschap", "techniek", "taal", "sport",
+    "muziek", "film/tv", "literatuur", "kunst", "religie/mythologie", "eten en drinken",
+    "Nederland en België", "wereld",
+]
+
+# round -> (file stem, expected header, target number of questions (Puzzel: puzzles))
+ROUNDS = {
+    "3-6-9":     ("round369", ["questionText", "correctAnswer"], 120),
+    "Open Deur": ("opendeur", ["questionText"] + [f"answer{i}" for i in range(1, 5)], 40),
+    "Puzzel":    ("puzzel", ["questionText"] + [c for g in (1, 2, 3)
+                              for c in [f"answer{g}"] + [f"concept{g}-{i}" for i in range(1, 5)]], 30),
+    "Ingelijst": ("ingelijst", ["questionText"] + [f"answer{i}" for i in range(1, 11)], 40),
+    "Finale":    ("finale", ["questionText"] + [f"answer{i}" for i in range(1, 6)], 60),
+}
+
+errors: list[str] = []
+warnings: list[str] = []
+
+
+def err(msg):
+    errors.append(msg)
+
+
+def warn(msg):
+    warnings.append(msg)
+
+
+def read_csv(path: Path):
+    with path.open(encoding="utf-8", newline="") as f:
+        raw = f.read()
+    if raw.startswith("﻿"):
+        err(f"{path.name}: BOM at start of file")
+        raw = raw.lstrip("﻿")
+    rows = list(csv.reader(raw.splitlines()))
+    return rows
+
+
+def files_for(stem: str, seed_only: bool):
+    """Question files (seed first, then drafts) for a round."""
+    files = [SEED / f"{stem}.csv"]
+    if not seed_only and DRAFT.exists():
+        files += sorted(p for p in DRAFT.glob(f"{stem}*.csv") if not p.name.endswith(".topics.csv"))
+    return [p for p in files if p.exists()]
+
+
+def sort_key(answer: str) -> str:
+    return answer.split(" / ")[0].casefold()
+
+
+def check_fields(path, rows, header):
+    if not rows:
+        err(f"{path.name}: empty file")
+        return []
+    if rows[0] != header:
+        err(f"{path.name}: header differs from expected ({len(rows[0])} vs {len(header)} columns)")
+    data = []
+    for n, row in enumerate(rows[1:], start=2):
+        if len(row) != len(header):
+            err(f"{path.name} line {n}: {len(row)} columns, expected {len(header)}")
+            continue
+        for col, val in zip(header, row):
+            if val.strip() == "":
+                err(f"{path.name} line {n}: empty field {col}")
+            elif val != val.strip():
+                err(f"{path.name} line {n}: leading/trailing whitespace in {col}: {val!r}")
+            elif "  " in val:
+                warn(f"{path.name} line {n}: double space in {col}: {val!r}")
+            if "/" in val and " / " not in val and col != "questionText" and "film/tv" not in val:
+                warn(f"{path.name} line {n}: '/' without spaces in {col}: {val!r} (alternatives use ' / ')")
+        data.append((n, row))
+    return data
+
+
+def load_topics(path: Path, puzzel: bool):
+    """Returns {key: set(topics)}; key = questionText, or (questionText, group) for Puzzel."""
+    header = ["questionText", "group", "topics"] if puzzel else ["questionText", "topics"]
+    if not path.exists():
+        return None
+    rows = read_csv(path)
+    if not rows or rows[0] != header:
+        err(f"{path.name}: header must be {','.join(header)}")
+        return {}
+    out = {}
+    for n, row in enumerate(rows[1:], start=2):
+        if len(row) != len(header):
+            err(f"{path.name} line {n}: {len(row)} columns, expected {len(header)}")
+            continue
+        key = (row[0], row[1]) if puzzel else row[0]
+        tags = [t.strip() for t in row[-1].split(";") if t.strip()]
+        if not tags:
+            err(f"{path.name} line {n}: no topics")
+        if len(tags) > 3:
+            warn(f"{path.name} line {n}: {len(tags)} topics (1-2 expected, 3 rare)")
+        if len(set(tags)) != len(tags):
+            err(f"{path.name} line {n}: duplicate topic in {tags}")
+        for t in tags:
+            if t not in TOPICS:
+                err(f"{path.name} line {n}: unknown topic {t!r}")
+        if key in out:
+            err(f"{path.name} line {n}: duplicate topic row for {key}")
+        out[key] = tags
+    return out
+
+
+def main():
+    seed_only = "--seed-only" in sys.argv
+    strict = "--strict" in sys.argv
+    global_questions = defaultdict(list)    # normalised question text -> [(round, file)]
+    global_answersets = defaultdict(list)   # frozenset of answers -> [(round, file, line)]
+    global_concepts = defaultdict(list)     # puzzel concept/keyword -> [(file, line)]
+    deviations = []
+    summaries = []
+
+    for rnd, (stem, header, target) in ROUNDS.items():
+        puzzel = rnd == "Puzzel"
+        counts = Counter()
+        n_items = 0          # questions (Puzzel: puzzles)
+        n_units = 0          # tag units (questions; Puzzel: groups)
+        puzzel_numbers = []
+        for path in files_for(stem, seed_only):
+            data = check_fields(path, read_csv(path), header)
+            topics_path = path.with_name(path.stem + ".topics.csv")
+            tmap = load_topics(topics_path, puzzel)
+            if tmap is None:
+                err(f"{path.name}: topic overview {topics_path.name} is missing")
+                tmap = {}
+            seen_keys = set()
+            for n, row in data:
+                n_items += 1
+                q, rest = row[0], row[1:]
+                global_questions[q.casefold()].append((rnd, path.name))
+
+                if rnd == "Ingelijst":
+                    keys = [sort_key(a) for a in rest]
+                    if keys != sorted(keys):
+                        err(f"{path.name} line {n}: Ingelijst answers not alphabetical")
+                    if len({k for k in keys}) != len(keys):
+                        err(f"{path.name} line {n}: duplicate answers in list")
+                if rnd in ("Open Deur", "Finale") and len({a.casefold() for a in rest}) != len(rest):
+                    err(f"{path.name} line {n}: duplicate answers in row")
+                if rnd in ("Open Deur", "Ingelijst", "Finale"):
+                    global_answersets[frozenset(a.casefold() for a in rest)].append((rnd, path.name, n))
+
+                if puzzel:
+                    if not q.startswith("Puzzel ") or not q[7:].isdigit():
+                        err(f"{path.name} line {n}: questionText must be 'Puzzel N', got {q!r}")
+                    else:
+                        puzzel_numbers.append(int(q[7:]))
+                    groups = {}
+                    for g in (0, 1, 2):
+                        block = rest[g * 5: g * 5 + 5]
+                        keyword, concepts = block[0], block[1:]
+                        groups[keyword] = concepts
+                        for c in [keyword] + concepts:
+                            global_concepts[c.casefold()].append((path.name, n))
+                    all_concepts = [c.casefold() for cs in groups.values() for c in cs]
+                    if len(set(all_concepts)) != len(all_concepts):
+                        err(f"{path.name} line {n}: a concept occurs in more than one group")
+                    # topic rows: exactly the three groups of this puzzle
+                    primaries = []
+                    for keyword in groups:
+                        key = (q, keyword)
+                        seen_keys.add(key)
+                        if key not in tmap:
+                            err(f"{path.name} line {n}: group {keyword!r} missing in {topics_path.name}")
+                        else:
+                            counts.update(tmap[key])
+                            primaries.append(tmap[key][0])
+                            n_units += 1
+                    if len(set(primaries)) != len(primaries):
+                        warn(f"{path.name} line {n}: groups of {q} share their main topic {primaries}")
+                else:
+                    seen_keys.add(q)
+                    if q not in tmap:
+                        err(f"{path.name} line {n}: question not in {topics_path.name}: {q[:60]!r}")
+                    else:
+                        counts.update(tmap[q])
+                        n_units += 1
+            for key in tmap:
+                if key not in seen_keys:
+                    err(f"{topics_path.name}: topic row without question: {key}")
+
+        if puzzel and puzzel_numbers != list(range(1, len(puzzel_numbers) + 1)):
+            err(f"Puzzel: numbering not continuous from 1: {puzzel_numbers}")
+
+        total_tags = sum(counts.values())
+        mean = total_tags / len(TOPICS) if total_tags else 0
+        tol = max(1.0, 0.2 * mean)
+        flagged = {t: counts[t] for t in TOPICS if abs(counts[t] - mean) > tol}
+        for t, c in flagged.items():
+            deviations.append(f"{rnd}: {t} = {c} (average {mean:.1f}, tolerance ±{tol:.1f})")
+        summaries.append((rnd, n_items, target, n_units, total_tags, mean, tol, counts))
+        if n_items != target:
+            msg = f"{rnd}: {n_items} {'puzzles' if puzzel else 'questions'}, target {target}"
+            err(msg)
+
+    # duplicates across all files and rounds
+    for q, where in global_questions.items():
+        if len(where) > 1 and not q.startswith("puzzel "):
+            err(f"duplicate question {q[:70]!r} in {where}")
+    for aset, where in global_answersets.items():
+        if len(where) > 1:
+            err(f"duplicate answer set {sorted(aset)[:3]}... in {where}")
+    for c, where in global_concepts.items():
+        if len(where) > 1:
+            err(f"Puzzel concept/keyword {c!r} used more than once: {where}")
+
+    # ---- report ----
+    print("=== Topic counts per round (tags; Puzzel per group) ===")
+    width = max(len(t) for t in TOPICS)
+    header = "topic".ljust(width) + "".join(f"  {r[:9]:>9}" for r in ROUNDS)
+    print(header)
+    for t in TOPICS:
+        cells = []
+        for rnd, n_items, target, n_units, total, mean, tol, counts in summaries:
+            c = counts[t]
+            mark = "*" if abs(c - mean) > tol else " "
+            cells.append(f"{c:>8}{mark}")
+        print(t.ljust(width) + "".join(f"  {c:>9}" for c in cells))
+    print("-" * len(header))
+    for label, idx in (("items", 1), ("target", 2), ("tag units", 3), ("tags", 4)):
+        print(label.ljust(width) + "".join(f"  {s[idx]:>9}" for s in summaries))
+    print("avg/topic".ljust(width) + "".join(f"  {s[5]:>9.1f}" for s in summaries))
+    print("(* = deviates more than max(1, 20% of the average) from the round average)\n")
+
+    if deviations:
+        print(f"DEVIATIONS ({len(deviations)}):")
+        for d in deviations:
+            print("  - " + d)
+        print()
+    if warnings:
+        print(f"WARNINGS ({len(warnings)}):")
+        for w in warnings:
+            print("  - " + w)
+        print()
+    if errors:
+        print(f"ERRORS ({len(errors)}):")
+        for e in errors:
+            print("  - " + e)
+        print()
+    print(f"Result: {len(errors)} errors, {len(warnings)} warnings, {len(deviations)} deviations")
+    sys.exit(1 if errors or (strict and deviations) else 0)
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    main()

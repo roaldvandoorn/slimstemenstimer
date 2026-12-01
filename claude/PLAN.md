@@ -50,9 +50,40 @@ up for review before Phase 11 (developer suspects a logic error there).
 
 ---
 
-## Phase 11 — Puzzle-card Database ⏸ On hold
+## Phase 11 — Puzzle-card Database 🔨 Started (2026-12-01) — step 0: seed questions
 
-On hold until the round / quizmaster structure has been reviewed with the developer.
+### Step 0 — Seed question sets (`questions/seed/*.csv`)
+
+| # | Description | Status |
+|---|-------------|--------|
+| Q1 | Pilot batch: 5 questions per round type, in the CSV import format of `PLAN_item1_puzzle_database.md` | ✅ Done — approved; fact-check recommendations applied (2026-12-01) |
+| Q2 | Full set: 120 × 3-6-9, 40 × Open Deur, 30 × Puzzel, 40 × Ingelijst, 60 × Finale (incl. pilot) | 🔨 In progress (2026-12-01) — see Q2 sub-steps below |
+
+Q2 sub-steps (developer-approved plan, 2026-12-01):
+
+| # | Description | Status |
+|---|-------------|--------|
+| Q2.1 | Topic list (15) with definitions in `questions/README.md`; pilot tagged (`questions/seed/<round>.topics.csv`); tag targets per round: 3-6-9 11 / Open Deur 4 / Puzzel 10 (per group) / Ingelijst 4 / Finale 6 per topic, tolerance ±max(1, 20%) | ✅ Done |
+| Q2.2 | Drafts by 6 parallel subagents → `questions/seed/draft/` (3-6-9 split A/B by main topic; 54 + 61 questions) | ✅ Done (2026-12-01) — validator: 5 duplicate-question errors, Ingelijst tags below budget (eten 1, NL/BE 2, kunst 2) |
+| Q2.3 | Reviewer subagent → `questions/seed/draft/REVIEW.md` | 🔨 Running |
+| Q2.4 | `questions/validate_questions.py` (checks + topic counts + deviation flags) | ✅ Written, tested on the pilot; to run on the drafts |
+| Q2.5 | Developer reviews REVIEW.md + validator output; after approval merge drafts into `questions/seed/*.csv` and `*.topics.csv`, delete `draft/` | ⏳ |
+
+Decisions (developer, 2026-12-01):
+- Own, original questions in the board game's style — never copied from the physical cards.
+- General knowledge in the broadest sense; no time-bound questions (current office holders etc.); major historical events are fine.
+- Puzzel `questionText` = "Puzzel 1", "Puzzel 2", … — never a hint towards the solution. Numbering is continuous across batches.
+- Ingelijst answers sorted alphabetically (as on the physical cards).
+- Exclusions are stated in the question text (e.g. "Australië en Antarctica tellen niet mee"); non-obvious facts are verified with a web search.
+- Accepted alternative answers go in the same field, separated by ` / ` (e.g. `Muggen / Luizen`). Open point for S3/S8: import keeps the field as-is; display shows it as-is.
+- Open point for S3 (CSV import): dedup on `questionText` is unsafe for Puzzel ("Puzzel 1" from a later file would overwrite) — dedup Puzzel on concepts instead.
+- Open point for S3: grid order of the 12 Puzzel concepts is not in the CSV — import/display must shuffle.
+
+---
+
+## Phase 11 (original) — Puzzle-card Database
+
+Round/quizmaster review settled by the developer (2026-12-01); implementation S1–S9 follows after the seed questions.
 Known plan corrections still to make: success criteria wrongly ticked; Round369 threshold 9N vs 9 inconsistent (S2 vs S7);
 Finale question count undefined; CSV examples contain invented data; server test project must be created first.
 
