@@ -65,7 +65,8 @@ Q2 sub-steps (developer-approved plan, 2026-12-01):
 |---|-------------|--------|
 | Q2.1 | Topic list (15) with definitions in `questions/README.md`; pilot tagged (`questions/seed/<round>.topics.csv`); tag targets per round: 3-6-9 11 / Open Deur 4 / Puzzel 10 (per group) / Ingelijst 4 / Finale 6 per topic, tolerance ±max(1, 20%) | ✅ Done |
 | Q2.2 | Drafts by 6 parallel subagents → `questions/seed/draft/` (3-6-9 split A/B by main topic; 54 + 61 questions) | ✅ Done (2026-12-01) — validator: 5 duplicate-question errors, Ingelijst tags below budget (eten 1, NL/BE 2, kunst 2) |
-| Q2.3 | Reviewer subagent → `questions/seed/draft/REVIEW.md` | 🔨 Running |
+| Q2.3 | Reviewer subagent → `questions/seed/draft/REVIEW.md` | ✅ Done — 6 FOUT, 42 TWIJFEL, 12 TAG, 59 DUBBEL, 12 STIJL; many facts could not be web-verified (limit) |
+| Q2.3b | Apply review fixes (tag-neutral replacements), extra fact-check of the unverified list, re-validate | ✅ Done — validator 0 errors / 0 warnings / 0 deviations; awaiting developer approval to merge (Q2.4) |
 | Q2.4 | `questions/validate_questions.py` (checks + topic counts + deviation flags) | ✅ Written, tested on the pilot; to run on the drafts |
 | Q2.5 | Developer reviews REVIEW.md + validator output; after approval merge drafts into `questions/seed/*.csv` and `*.topics.csv`, delete `draft/` | ⏳ |
 

@@ -57,7 +57,7 @@
 - Plan approved by the developer: 15 topics with definitions (README), pilot tags, per-round tag targets with tolerance max(1, 20%), 6 parallel draft subagents, then reviewer, validator, developer review, merge.
 - Done: topic definitions + pilot topic files (`questions/seed/*.topics.csv`; Puzzel 2/4 re-tagged so groups of a puzzle have different main topics), `questions/validate_questions.py` (tested on the pilot: 8 expected deviations/5 count errors because only 5 items per round exist).
 - Drafts done (6 subagents). Validator on seed+drafts: counts match targets (120/40/30/40/60); 5 errors = duplicate question texts (Waddeneiland in 3-6-9 A+B; Deltawerken, Eiffeltoren, Marie Curie, Sherlock Holmes in Open Deur + Finale); 8 warnings (Puzzel groups sharing main topic: 13, 14, 20, 22, 25, 26, 27, 28); tag deviations only in Open Deur (4) and Ingelijst (8: eten 1, NL/BE 2, kunst 2 below; geschiedenis, aardrijkskunde, wetenschap, taal, religie 5 above); Finale 86 tags (budget 83+), 3-6-9 and Puzzel exactly on target.
-- Reviewer subagent running → `questions/seed/draft/REVIEW.md`.
+- Reviewer done → `questions/seed/draft/REVIEW.md` (6 FOUT, 42 TWIJFEL, 12 TAG, 59 DUBBEL, 12 STIJL). Biggest issues: ~20 subjects overlapping across 3-6-9/Open Deur/Finale, Finale context words colliding with Puzzel groups, Ingelijst sorting/ fixedness problems, factual errors (Sagrada Família, Rupsje Nooitgenoeg, Dolittle, 'jambe', Asclepias, Guggenheim answer in question). Only part of the facts was web-verified (rate limit); the rest is listed under 'Niet kunnen verifiëren'. Awaiting developer decision on fix round.
 - Web search for fact checks verified working before launch.
 
 ### Open items / next session (handoff from claude.ai chat, 2026-11-30)
@@ -94,3 +94,13 @@
 | Phase 9 | Rejoin / reconnect — localStorage resume + SignalR onreconnected | `archive/PROGRESS_phase9_rejoin.md` |
 | Phase 10 | Rounds system — full De Slimste Mens round structure (3-6-9, Open Deur, Puzzel, Ingelijst, Finale) | `archive/PROGRESS_phase10_rounds.md` |
 | Phase 10b | Codex review fixes + Android app cleanup (web-only) | this file (above) |
+
+### Phase 11 Q2.3b — review fixes applied (2026-12-01)
+- 4 subagents applied REVIEW.md advice to the drafts (3-6-9, Open Deur + Finale, Puzzel, Ingelijst), tag-neutral replacements, web-verified new facts.
+- Fixed: Sagrada Família, Rupsje Nooitgenoeg, Dolittle, Pied-à-terre, Guggenheim, monarchvlinder (zijdeplant), Ingelijst sorting/Christie/Ghiberti/Bordeaux 1855/Kuifje lists; all cross-round overlaps replaced in 3-6-9 / Finale.
+- `python -I questions/validate_questions.py`: 0 errors, 0 warnings, 0 deviations (120/40/30/40/60).
+- Not web-verified (own knowledge): several Ingelijst lists (Belgische provincies, Mohs, wolken, NAVO-alfabet, EK 1988, etc.), new Finale context words. Ingelijst eten/NL-BE/kunst at 2-3 (tolerance 2–4) instead of target 4.
+- Nothing merged into seed/ and nothing committed; awaiting developer approval.
+
+### Phase 11 Q2.4 — merged into seed (2026-12-01)
+- Drafts merged into `questions/seed/*.csv` + `*.topics.csv` (120/40/30/40/60); `questions/seed/draft/` deleted. `validate_questions.py` (full and --seed-only): 0 errors, 0 warnings, 0 deviations. Not committed.
