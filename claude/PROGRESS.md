@@ -116,3 +116,8 @@
 - Starter per question = lowest-scoring player who has not started yet (score at that moment); `CandidateOrder` now means "already started". Test `CandidateOrderIsFrozenAtRoundStart` replaced by `StarterIsLowestScoreAmongPlayersWhoHaveNotStarted_AtThatMoment`.
 - Puzzel data: sought word must not be part of a grid word. 9 words shortened to the remainder (klier, pad, Prikkel, …); 12 puzzles replaced entirely (6, 8, 9, 10, 11, 15, 16, 17, 18, 21, 24, 26) with new own puzzles (facts from own knowledge, not web-verified). `validate_questions.py` has a new check; 0 errors, 7 warnings (topic overlap within puzzles), 8 topic deviations.
 - Not committed.
+
+### Fix: stale browser cache after update (2026-12-01)
+- Symptom (v0.2.0 install): no questions anywhere; the running game was in `PhysicalCards` because the lobby switch was never saved (stale cached `lobby.js` without the new handler; server verified fine: bank available, Internal flow works via REST and via the real lobby UI).
+- Cause: static files were served without `Cache-Control`, so browsers applied heuristic caching on old `Last-Modified`.
+- Fix: `UseStaticFiles` with `Cache-Control: no-cache` (revalidate via ETag, 304 when unchanged). Verified on a dev server. Not released/committed yet.

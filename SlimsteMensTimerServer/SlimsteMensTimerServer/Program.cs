@@ -59,7 +59,13 @@ if (app.Environment.IsDevelopment())
 
 // Static files (lobby.html, scoreboard.html, JS, CSS) served from wwwroot/
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// No heuristic caching: browsers must revalidate (ETag) so that phones and the scoreboard
+// never run an old player.js / lobby.js after the server has been updated.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+        ctx.Context.Response.Headers.CacheControl = "no-cache"
+});
 
 app.UseCors();
 
