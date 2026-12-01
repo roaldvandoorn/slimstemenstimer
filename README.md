@@ -73,6 +73,10 @@ The latest server release is available on the [GitHub Releases page](../../relea
 
 No .NET runtime installation is needed — both artefacts are self-contained.
 
+### Windows warning: "Unknown publisher" / SmartScreen
+
+The installer and the exe are **not code-signed** (a certificate costs money), so Windows shows *Unknown publisher* in the UAC prompt and may show a blue SmartScreen window ("Windows protected your PC"). This is expected. To continue: click **More info** → **Run anyway**. The portable zip may need the same step on first start (or right-click the file → Properties → **Unblock**).
+
 ---
 
 ## Building and running
@@ -98,6 +102,7 @@ Open `http://<lan-ip>:5000` in a browser to reach the lobby.
 
 - The server machine and all phones must be on the **same local network** (Wi-Fi).
 - The server uses plain HTTP (not HTTPS).
+- **Browser extensions on the host machine:** ad and privacy blockers (e.g. uBlock Origin Lite, Privacy Badger) can silently block requests of the lobby and scoreboard. Known symptom: the *Vragen* switch in the lobby (physical cards / internal question list) does not stick, so the game starts without questions. If something does not work in the host's browser, try an incognito window, or allow-list the server address (`localhost:5000` or the LAN IP) in the extension. Phones are normally not affected.
 - If the server machine has a **VPN active**, it may advertise the wrong IP in the QR code. `IpAddressHelper` prefers `192.168.x.x`, but if the QR code is unreachable, disable the VPN before starting the server.
 
 ## How to play
