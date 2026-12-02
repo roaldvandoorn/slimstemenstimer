@@ -1,6 +1,6 @@
 # De Slimste Mens Timer — Plan
 
-## Status: v0.3.0 released (internal questions + macOS). Next: Phase 11b (persist used questions; patch release v0.3.1), then Phase 12 (question management incl. format documentation and duplicate check; release v0.4.0). Plan revised 2026-12-01 — awaiting the developer's approval of the revision.
+## Status: v0.3.1 released. Phase 12 (question management: format docs, duplicate check, user question files, import, admin page) implemented 2026-12-02, ready for release as v0.4.0 (P7 topic balancing not built; no per-question edit form).
 
 ---
 
@@ -21,7 +21,7 @@ Decisions (developer, 2026-12-01): small phase, released as patch **v0.3.1** (v0
 
 ---
 
-## Phase 12 — Question management (admin UI, import, edit) 📋 Approved (2026-12-01), starts after 11b — release target v0.4.0
+## Phase 12 — Question management (admin UI, import, edit) 🔨 Implemented 2026-12-02 (P1–P6, P8 docs/tests) — release target v0.4.0
 
 Replaces the original "Phase 11b — Puzzle-card Database" (SQLite, 9 steps; kept in `PLAN_item1_puzzle_database.md` for reference, now **superseded**). The original plan's open corrections are resolved: the wrongly ticked success criteria are gone with the rewrite; the 9N-vs-9 threshold disappeared with lazy drawing (11a); Finale draws a question per question without limit; the CSV examples are replaced by the real seed files; the server test project exists.
 

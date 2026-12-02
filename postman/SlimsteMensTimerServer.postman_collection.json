@@ -2071,6 +2071,153 @@
           }
         }
       ]
+    },
+    {
+      "name": "Question management (host only)",
+      "item": [
+        {
+          "name": "List questions of a round",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 from the host machine (403 from another computer)', () => pm.expect([200, 403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/questions/bank/opendeur",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "questions",
+                "bank",
+                "opendeur"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Import dry-run (nothing saved)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 from the host machine (403 from another computer)', () => pm.expect([200, 403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain; charset=utf-8"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/questions/bank/opendeur/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "questions",
+                "bank",
+                "opendeur",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "questionText,answer1,answer2,answer3,answer4\n\"Postman testvraag?\",\"a\",\"b\",\"c\",\"d\"\n"
+            }
+          }
+        },
+        {
+          "name": "Export round as CSV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 from the host machine (403 from another computer)', () => pm.expect([200, 403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/questions/bank/opendeur/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "questions",
+                "bank",
+                "opendeur",
+                "export"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Disable a question (set a real key first)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, 404 (unknown key) or 403', () => pm.expect([200, 403, 404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/questions/bank/opendeur/KEY/disabled",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "questions",
+                "bank",
+                "opendeur",
+                "KEY",
+                "disabled"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"disabled\":true}"
+            }
+          }
+        }
+      ]
     }
   ]
 }

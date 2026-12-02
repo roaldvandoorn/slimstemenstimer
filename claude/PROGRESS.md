@@ -157,3 +157,9 @@
 - P5 `Controllers/QuestionAdminController.cs` (`api/questions/bank/...`: list, disable, import dry-run/commit, export), all host-machine only (`QuestionsController.IsHostMachine` made internal static); `CsvQuestionSource` registered as concrete singleton + `IQuestionSource` forward.
 - P6 `wwwroot/admin/questions.html` + `js/admin-questions.js` (Dutch UI): tabs per round, filter, on/off checkbox, export link, CSV file/paste -> check -> import with per-row report. Verified in the browser against a dev server with a temp data dir (list, dry-run, commit 41 questions, disable persisted in disabled.json). 87 tests green.
 - Scope cut: no per-question create/edit form (import covers adding; edit = disable + re-import). Postman not extended yet. Not committed.
+
+### Phase 12 — documentation (2026-12-02)
+- SETUP.md (Dutch): section 'Eigen vragen toevoegen of vragen uitzetten' (admin page, check/import/export, data folder, pointer to `questions/FORMAT.md`). Postman: folder 'Question management (host only)' (list, import dry-run, export, disable). README/CLAUDE.md/FORMAT.md already done earlier. Not committed.
+
+### Phase 12 wrap-up (2026-12-02)
+- 87 tests green, docs complete. Open before release: install check of Windows service/Mac data dir (`questions/` and `disabled.json` writable), P7 and per-question edit form deferred (backlog).

@@ -53,6 +53,17 @@ In de lobby kies je onder **Vragen** hoe je speelt (vóór je op Start drukt; de
 
 De server onthoudt welke vragen al zijn gesteld, ook als je hem herstart, zodat je niet steeds dezelfde vragen krijgt. Raakt een ronde bijna door de nieuwe vragen heen, dan staat er een melding onder de keuze (bijvoorbeeld *Open Deur: nog 3 nieuwe vragen — daarna herhalingen*). Wil je opnieuw beginnen, klik dan op de pc van de gastheer op **Gebruikte vragen wissen**. Dat kan alleen vanaf de server-pc zelf.
 
+#### Eigen vragen toevoegen of vragen uitzetten
+
+Open op de server-pc `http://localhost:5000/admin/questions.html` (op de Mac: poort 5001). Deze pagina werkt alleen op de server-pc zelf, zodat de antwoorden nooit bij de spelers terechtkomen.
+
+- Kies bovenin de ronde. Je ziet alle vragen met hun antwoorden; met het vinkje zet je een vraag uit of weer aan (een uitgezette vraag wordt niet meer gesteld). Ingebouwde vragen kun je uitzetten, niet verwijderen.
+- **Importeren:** kies een CSV-bestand of plak de inhoud, klik op **Controleren** (er wordt dan niets opgeslagen) en daarna op **Importeren**. Rijen met fouten, zoals een dubbele vraag, worden overgeslagen en in het rapport getoond; de rest wordt toegevoegd.
+- **Exporteren:** met *Exporteer CSV* haal je alle vragen van een ronde op.
+- Je eigen vragen staan in de map `questions` in de datamap (`C:\ProgramData\SlimsteMensTimer` op Windows, `~/.local/share/SlimsteMensTimer` op de Mac) en blijven bij een update bewaard.
+
+Hoe een vragenbestand eruit moet zien, inclusief voorbeeldprompts om met Claude of een andere AI nieuwe vragen te laten maken, staat (in het Engels) in `questions/FORMAT.md`. Laat AI-vragen altijd op feiten controleren.
+
 ### Spel starten
 
 1. Zodra alle spelers zijn aangemeld (minimaal 3), kan de gastheer de volgorde van de spelers aanpassen door de namen te slepen. De onderste speler in de lijst krijgt het label *Quizmaster*.
