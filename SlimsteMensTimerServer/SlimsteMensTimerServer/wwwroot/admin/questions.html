@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>De Slimste Mens — Vragenbeheer</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/theme-toggle.css" />
+  <link rel="icon" type="image/png" href="/images/favicon.png" />
+  <script src="/js/theme.js"></script>
+  <style>
+    .adm { max-width: 1100px; margin: 0 auto; padding: 12px; }
+    .adm h1 { margin: 8px 0; }
+    .adm .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+    .adm .tabs button, .adm .btn-s { background: var(--card-bg); color: inherit; border: 1px solid rgba(255,255,255,.35);
+      border-radius: 6px; padding: 6px 14px; cursor: pointer; font: inherit; }
+    .adm .tabs button.active { background: var(--accent); color: #000; font-weight: 700; }
+    .adm .card { background: var(--card-bg); border-radius: 8px; padding: 12px; margin: 12px 0; }
+    .adm table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    .adm th, .adm td { text-align: left; padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,.15); vertical-align: top; }
+    .adm tr.off td { opacity: .45; text-decoration: line-through; }
+    .adm .err { color: #ffab91; } .adm .warn { color: #ffe082; } .adm .ok { color: #a5d6a7; }
+    .adm textarea { width: 100%; min-height: 140px; font-family: monospace; box-sizing: border-box; }
+    .adm input[type=search] { padding: 6px; width: 260px; max-width: 100%; }
+    .adm .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+    .adm .muted { opacity: .75; font-size: .85rem; }
+  </style>
+</head>
+<body>
+<div class="adm">
+  <h1>Vragenbeheer</h1>
+  <div class="muted">Alleen beschikbaar op de hostcomputer (de antwoorden mogen niet bij de spelers terechtkomen).
+    Formaat en voorbeeldprompts voor AI: <code>questions/FORMAT.md</code> in de repository.
+    <a href="/lobby.html">← Lobby</a></div>
+
+  <div id="denied" class="card err" style="display:none">Open deze pagina op de computer waarop de server draait (<code>http://localhost:5000/admin/questions.html</code>).</div>
+
+  <div id="main">
+    <div class="tabs" id="tabs"></div>
+
+    <div class="card">
+      <div class="row">
+        <strong id="summary"></strong>
+        <input type="search" id="filter" placeholder="Zoeken in vragen en antwoorden…" />
+        <a id="exportLink" class="btn-s" href="#" style="text-decoration:none">Exporteer CSV</a>
+      </div>
+      <table>
+        <thead><tr><th>Aan</th><th>Vraag</th><th>Antwoorden</th><th>Bron</th><th>Gebruikt</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Vragen importeren</h2>
+      <div class="muted">CSV in het formaat van deze ronde. Eerst controleren (er wordt niets opgeslagen), dan importeren: alleen rijen zonder fouten worden toegevoegd.</div>
+      <div class="row"><input type="file" id="file" accept=".csv,text/csv,text/plain" /></div>
+      <textarea id="csv" placeholder="…of plak hier de CSV (inclusief kopregel)"></textarea>
+      <div class="row">
+        <button class="btn-s" id="btnCheck">Controleren</button>
+        <button class="btn-s" id="btnImport" disabled>Importeren</button>
+        <span id="importMsg"></span>
+      </div>
+      <table id="report" style="display:none">
+        <thead><tr><th>Regel</th><th>Vraag</th><th>Resultaat</th></tr></thead>
+        <tbody id="reportRows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script src="/js/admin-questions.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+using System.Text;
+using Microsoft.AspNetCore.Mvc;
+using SlimsteMensTimerServer.Models;
+using SlimsteMensTimerServer.Services;
+
+namespace SlimsteMensTimerServer.Controllers;
+
+/// <summary>
+/// Question management (admin page). Host machine only — also for reads, because the answers
+/// must never reach the players' phones.
+/// </summary>
+[ApiController]
+[Route("api/questions/bank")]
+public class QuestionAdminController : ControllerBase
+{
+    private readonly CsvQuestionSource _source;
+
+    public QuestionAdminController(CsvQuestionSource source) => _source = source;
+
+    private static RoundState? ParseRound(string name) => name.ToLowerInvariant() switch
+    {
+        "round369" or "3-6-9" => RoundState.Round369,
+        "opendeur" => RoundState.OpenDeur,
+        "puzzel" => RoundState.Puzzel,
+        "ingelijst" => RoundState.Ingelijst,
+        "finale" => RoundState.Finale,
+        _ => null,
+    };
+
+    private IActionResult? Guard(string round, out RoundState parsed)
+    {
+        parsed = default;
+        if (!QuestionsController.IsHostMachine(HttpContext))
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = "Alleen vanaf de hostcomputer." });
+        var r = ParseRound(round);
+        if (r is null) return NotFound(new { error = "Onbekende ronde." });
+        parsed = r.Value;
+        return null;
+    }
+
+    // GET /api/questions/bank/{round} — all questions of a round, with answers
+    [HttpGet("{round}")]
+    public IActionResult List(string round)
+    {
+        if (Guard(round, out var r) is { } denied) return denied;
+        var pool = _source.GetPool(r);
+        return Ok(new { round = r.ToString(), total = pool.Total, unused = pool.Unused, questions = _source.List(r) });
+    }
+
+    public record DisableRequest(bool Disabled);
+
+    // PUT /api/questions/bank/{round}/{key}/disabled
+    [HttpPut("{round}/{key}/disabled")]
+    public IActionResult SetDisabled(string round, string key, [FromBody] DisableRequest body)
+    {
+        if (Guard(round, out var r) is { } denied) return denied;
+        return _source.SetDisabled(r, key, body.Disabled) ? Ok(new { key, disabled = body.Disabled }) : NotFound();
+    }
+
+    // POST /api/questions/bank/{round}/import?commit=false — body: CSV text (dry-run unless commit=true)
+    [HttpPost("{round}/import")]
+    [Consumes("text/plain", "text/csv", "application/octet-stream")]
+    public async Task<IActionResult> Import(string round, [FromQuery] bool commit = false)
+    {
+        if (Guard(round, out var r) is { } denied) return denied;
+        string csv;
+        using (var reader = new StreamReader(Request.Body, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false))
+            csv = await reader.ReadToEndAsync();
+        if (csv.Length > 2_000_000) return StatusCode(StatusCodes.Status413PayloadTooLarge);
+
+        string? file = null;
+        ImportReport report;
+        if (commit) (report, file) = _source.CommitImport(r, csv);
+        else report = _source.PreviewImport(r, csv);
+
+        return Ok(new
+        {
+            round = r.ToString(),
+            committed = file is not null,
+            file,
+            accepted = report.Accepted,
+            rejected = report.Rejected,
+            fileErrors = report.FileErrors,
+            rows = report.Rows.Select(x => new { line = x.Line, text = x.Text, ok = x.Ok, errors = x.Errors, warnings = x.Warnings }),
+        });
+    }
+
+    // GET /api/questions/bank/{round}/export — CSV of all questions (seed + user), same format as the import
+    [HttpGet("{round}/export")]
+    public IActionResult Export(string round)
+    {
+        if (Guard(round, out var r) is { } denied) return denied;
+        static string Esc(string f) => "\"" + f.Replace("\"", "\"\"") + "\"";
+        var sb = new StringBuilder();
+        sb.AppendLine(string.Join(",", QuestionValidator.Header(r).Select(Esc)));
+        foreach (var q in _source.List(r))
+        {
+            var fields = new List<string> { q.Text };
+            if (r == RoundState.Puzzel)
+                for (int g = 0; g < 3; g++) { fields.Add(q.Answers[g]); fields.AddRange(q.Concepts.Skip(g * 4).Take(4)); }
+            else fields.AddRange(q.Answers);
+            sb.AppendLine(string.Join(",", fields.Select(Esc)));
+        }
+        return File(new UTF8Encoding(false).GetBytes(sb.ToString()), "text/csv; charset=utf-8",
+                    $"{QuestionValidator.FileStem(r)}.csv");
+    }
+}

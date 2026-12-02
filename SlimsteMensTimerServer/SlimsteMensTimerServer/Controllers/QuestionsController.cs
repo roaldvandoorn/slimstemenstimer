@@ -36,7 +36,7 @@ public class QuestionsController : ControllerBase
         {
             available  = _questions.IsAvailable,
             persistent = _questions.IsPersistent,
-            isLocal    = IsHostMachine(),
+            isLocal    = IsHostMachine(HttpContext),
             rounds = rounds.Select(r =>
             {
                 var pool = _questions.GetPool(r.Round);
@@ -57,7 +57,7 @@ public class QuestionsController : ControllerBase
     [HttpPost("reset")]
     public IActionResult Reset()
     {
-        if (!IsHostMachine())
+        if (!IsHostMachine(HttpContext))
             return StatusCode(StatusCodes.Status403Forbidden,
                 new { error = "Alleen vanaf de hostcomputer." });
 
@@ -66,14 +66,14 @@ public class QuestionsController : ControllerBase
     }
 
     // The request comes from this machine itself (localhost or the machine's own LAN address)
-    private bool IsHostMachine()
+    internal static bool IsHostMachine(HttpContext http)
     {
-        var remote = HttpContext.Connection.RemoteIpAddress;
+        var remote = http.Connection.RemoteIpAddress;
         if (remote is null) return false;
         if (remote.IsIPv4MappedToIPv6) remote = remote.MapToIPv4();
         if (IPAddress.IsLoopback(remote)) return true;
 
-        var local = HttpContext.Connection.LocalIpAddress;
+        var local = http.Connection.LocalIpAddress;
         if (local is null) return false;
         if (local.IsIPv4MappedToIPv6) local = local.MapToIPv4();
         return remote.Equals(local);

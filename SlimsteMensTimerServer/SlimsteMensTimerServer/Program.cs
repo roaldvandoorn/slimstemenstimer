@@ -23,7 +23,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<IpAddressHelper>();
 builder.Services.AddSingleton<RoundService>();
-builder.Services.AddSingleton<IQuestionSource>(sp =>
+builder.Services.AddSingleton<CsvQuestionSource>(sp =>
 {
     var configured = builder.Configuration["GameSettings:QuestionsPath"];
     var dir = string.IsNullOrWhiteSpace(configured)
@@ -32,6 +32,7 @@ builder.Services.AddSingleton<IQuestionSource>(sp =>
     return new CsvQuestionSource(dir, sp.GetRequiredService<ILogger<CsvQuestionSource>>(),
                                  dataDirectory: DataDirectory.Resolve(builder.Configuration));
 });
+builder.Services.AddSingleton<IQuestionSource>(sp => sp.GetRequiredService<CsvQuestionSource>());
 builder.Services.AddHostedService<HeartbeatMonitor>();
 builder.Services.AddSingleton(new StartupInfo(DateTimeOffset.UtcNow));
 

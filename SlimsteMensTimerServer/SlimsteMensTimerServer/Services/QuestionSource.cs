@@ -3,6 +3,10 @@ using SlimsteMensTimerServer.Models;
 
 namespace SlimsteMensTimerServer.Services;
 
+/// <summary>One question in the admin list.</summary>
+public record QuestionListItem(string Key, string Text, IReadOnlyList<string> Answers,
+    IReadOnlyList<string> Concepts, string Origin, bool Disabled, bool Used);
+
 /// <summary>How many questions of a round exist and how many have not been used yet.</summary>
 public record QuestionPool(int Total, int Unused);
 
@@ -47,6 +51,13 @@ public class CsvQuestionSource : IQuestionSource
     ];
 
     private const string UsedFileName = "used.json";
+    private const string DisabledFileName = "disabled.json";
+
+    private readonly string _directory;
+    private readonly string? _userDir;
+    private readonly string? _disabledPath;
+    private readonly HashSet<string> _disabled = new();
+    private readonly Dictionary<string, string> _origin = new();   // question key -> "seed" or user file name
 
     private readonly Dictionary<RoundState, List<Question>> _pools = new();
     private readonly Dictionary<RoundState, Dictionary<string, DateTime>> _used = new();
@@ -62,27 +73,15 @@ public class CsvQuestionSource : IQuestionSource
         _random = random ?? Random.Shared;
         _logger = logger;
 
-        foreach (var (round, file) in Files)
+        _directory = directory;
+        if (!string.IsNullOrWhiteSpace(dataDirectory))
         {
-            var path = Path.Combine(directory, file);
-            var pool = new List<Question>();
-            try
-            {
-                if (File.Exists(path))
-                    pool = Load(round, path);
-                else
-                    logger?.LogWarning("Question file not found: {Path}", path);
-            }
-            catch (Exception ex)
-            {
-                logger?.LogError(ex, "Could not read question file {Path}", path);
-            }
-            _pools[round] = pool;
-            _used[round]  = new Dictionary<string, DateTime>();
+            _userDir = Path.Combine(dataDirectory, "questions");
+            _disabledPath = Path.Combine(dataDirectory, DisabledFileName);
         }
-
-        logger?.LogInformation("Question bank: {Counts}",
-            string.Join(", ", _pools.Select(p => $"{p.Key}={p.Value.Count}")));
+        foreach (var (round, _) in Files) _used[round] = new Dictionary<string, DateTime>();
+        LoadPools();
+        LoadDisabled();
 
         if (!string.IsNullOrWhiteSpace(dataDirectory))
         {
@@ -100,7 +99,7 @@ public class CsvQuestionSource : IQuestionSource
         }
     }
 
-    public bool IsAvailable => _pools.Values.All(p => p.Count > 0);
+    public bool IsAvailable => _pools.Values.All(p => p.Any(q => !_disabled.Contains(q.Key)));
 
     public bool IsPersistent => _usedPath is not null && !_persistFailed;
 
@@ -111,7 +110,8 @@ public class CsvQuestionSource : IQuestionSource
         lock (_lock)
         {
             if (!_pools.TryGetValue(round, out var pool)) return new QuestionPool(0, 0);
-            return new QuestionPool(pool.Count, pool.Count(q => !_used[round].ContainsKey(q.Key)));
+            var active = pool.Where(q => !_disabled.Contains(q.Key)).ToList();
+            return new QuestionPool(active.Count, active.Count(q => !_used[round].ContainsKey(q.Key)));
         }
     }
 
@@ -119,7 +119,9 @@ public class CsvQuestionSource : IQuestionSource
     {
         lock (_lock)
         {
-            if (!_pools.TryGetValue(round, out var pool) || pool.Count == 0) return null;
+            if (!_pools.TryGetValue(round, out var all)) return null;
+            var pool = all.Where(q => !_disabled.Contains(q.Key)).ToList();
+            if (pool.Count == 0) return null;
             var used = _used[round];
 
             List<int> Free() => Enumerable.Range(0, pool.Count)
@@ -163,6 +165,163 @@ public class CsvQuestionSource : IQuestionSource
             Concepts      = idx.Select(i => q.Concepts[i]).ToList(),
             ConceptGroups = idx.Select(i => q.ConceptGroups[i]).ToList(),
         };
+    }
+
+    // ── pools: built-in seed + user files in <data dir>/questions ─────────────
+
+    private void LoadPools()
+    {
+        lock (_lock)
+        {
+            _origin.Clear();
+            foreach (var (round, file) in Files)
+            {
+                var pool = new List<Question>();
+                var path = Path.Combine(_directory, file);
+                try
+                {
+                    if (File.Exists(path)) pool = Load(round, path);
+                    else _logger?.LogWarning("Question file not found: {Path}", path);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogError(ex, "Could not read question file {Path}", path);
+                }
+                foreach (var q in pool) _origin[q.Key] = "seed";
+
+                if (_userDir is not null && Directory.Exists(_userDir))
+                {
+                    var stem = QuestionValidator.FileStem(round);
+                    foreach (var userFile in Directory.GetFiles(_userDir, stem + "*.csv").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+                    {
+                        if (userFile.EndsWith(".topics.csv", StringComparison.OrdinalIgnoreCase)) continue;
+                        try
+                        {
+                            var report = QuestionValidator.Validate(round, File.ReadAllText(userFile, Encoding.UTF8), pool);
+                            if (report.FileErrors.Count > 0)
+                                _logger?.LogWarning("User question file {File} skipped: {Errors}", userFile, string.Join("; ", report.FileErrors));
+                            foreach (var row in report.Rows)
+                            {
+                                if (!row.Ok)
+                                {
+                                    _logger?.LogWarning("{File} line {Line} skipped: {Errors}", Path.GetFileName(userFile), row.Line, string.Join("; ", row.Errors));
+                                    continue;
+                                }
+                                if (report.FileErrors.Count > 0) continue;
+                                var q = ToQuestion(round, row.Fields);
+                                pool.Add(q);
+                                _origin[q.Key] = Path.GetFileName(userFile);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger?.LogError(ex, "Could not read user question file {File}", userFile);
+                        }
+                    }
+                }
+                _pools[round] = pool;
+            }
+        }
+        _logger?.LogInformation("Question bank: {Counts}",
+            string.Join(", ", _pools.Select(p => $"{p.Key}={p.Value.Count}")));
+    }
+
+    /// <summary>Questions of a round as listed in the admin UI.</summary>
+    public IReadOnlyList<QuestionListItem> List(RoundState round)
+    {
+        lock (_lock)
+        {
+            if (!_pools.TryGetValue(round, out var pool)) return [];
+            return pool.Select(q => new QuestionListItem(q.Key, q.Text, q.Answers, q.Concepts,
+                _origin.GetValueOrDefault(q.Key, "seed"), _disabled.Contains(q.Key),
+                _used[round].ContainsKey(q.Key))).ToList();
+        }
+    }
+
+    /// <summary>Disables (or enables) a question. Built-in questions can be disabled, never deleted.</summary>
+    public bool SetDisabled(RoundState round, string key, bool disabled)
+    {
+        lock (_lock)
+        {
+            if (!_pools.TryGetValue(round, out var pool) || pool.All(q => q.Key != key)) return false;
+            if (disabled) _disabled.Add(key); else _disabled.Remove(key);
+            SaveDisabled();
+            return true;
+        }
+    }
+
+    /// <summary>Validates a CSV file against the current bank without changing anything.</summary>
+    public ImportReport PreviewImport(RoundState round, string csvText)
+    {
+        lock (_lock)
+            return QuestionValidator.Validate(round, csvText, _pools.GetValueOrDefault(round) ?? []);
+    }
+
+    /// <summary>
+    /// Imports the valid rows of a CSV file as a new user file (<c>&lt;data dir&gt;/questions/&lt;round&gt;_import_&lt;time&gt;.csv</c>).
+    /// A file with file-level errors (bad header) imports nothing; rows with errors are skipped and reported.
+    /// Puzzel numbers are renumbered to continue after the existing puzzles.
+    /// </summary>
+    public (ImportReport Report, string? File) CommitImport(RoundState round, string csvText)
+    {
+        if (_userDir is null) throw new InvalidOperationException("No data directory configured");
+        lock (_lock)
+        {
+            var report = QuestionValidator.Validate(round, csvText, _pools.GetValueOrDefault(round) ?? []);
+            var good = report.FileErrors.Count == 0 ? report.Rows.Where(r => r.Ok).ToList() : [];
+            if (good.Count == 0) return (report, null);
+
+            var rows = good.Select(r => r.Fields.ToList()).ToList();
+            if (round == RoundState.Puzzel)
+            {
+                int next = (_pools[round].Select(q => int.TryParse(q.Text.Replace("Puzzel ", ""), out var n) ? n : 0)
+                                          .DefaultIfEmpty(0).Max()) + 1;
+                foreach (var r in rows) r[0] = $"Puzzel {next++}";
+            }
+
+            Directory.CreateDirectory(_userDir);
+            var name = $"{QuestionValidator.FileStem(round)}_import_{DateTime.UtcNow:yyyyMMddHHmmssfff}.csv";
+            var sb = new StringBuilder();
+            sb.AppendLine(string.Join(",", QuestionValidator.Header(round).Select(CsvEscape)));
+            foreach (var r in rows) sb.AppendLine(string.Join(",", r.Select(CsvEscape)));
+            File.WriteAllText(Path.Combine(_userDir, name), sb.ToString(), new UTF8Encoding(false));
+            LoadPoolsUnlocked();
+            return (report, name);
+        }
+    }
+
+    private void LoadPoolsUnlocked() => LoadPools();   // Monitor is re-entrant
+
+    private static string CsvEscape(string f) => "\"" + f.Replace("\"", "\"\"") + "\"";
+
+    private void LoadDisabled()
+    {
+        if (_disabledPath is null || !File.Exists(_disabledPath)) return;
+        try
+        {
+            var keys = System.Text.Json.JsonSerializer.Deserialize<List<string>>(File.ReadAllText(_disabledPath));
+            if (keys is not null) foreach (var k in keys) _disabled.Add(k);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Could not read {Path}; no questions are disabled", _disabledPath);
+        }
+    }
+
+    private void SaveDisabled()
+    {
+        if (_disabledPath is null) return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_disabledPath)!);
+            var tmp = _disabledPath + ".tmp";
+            File.WriteAllText(tmp, System.Text.Json.JsonSerializer.Serialize(_disabled.Order().ToList()));
+            File.Move(tmp, _disabledPath, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Could not write {Path}", _disabledPath);
+        }
     }
 
     // ── used.json ────────────────────────────────────────────────────────────
@@ -221,41 +380,36 @@ public class CsvQuestionSource : IQuestionSource
     // ── CSV loading ──────────────────────────────────────────────────────────
 
     private static List<Question> Load(RoundState round, string path)
+        => ParseCsv(File.ReadAllText(path, Encoding.UTF8)).Skip(1).Where(r => r.Count > 1)
+            .Select(r => ToQuestion(round, r)).ToList();
+
+    private static Question ToQuestion(RoundState round, IReadOnlyList<string> r)
     {
-        var rows = ParseCsv(File.ReadAllText(path, Encoding.UTF8)).Skip(1).Where(r => r.Count > 1).ToList();
-        var result = new List<Question>();
-        foreach (var r in rows)
+        switch (round)
         {
-            switch (round)
+            case RoundState.Round369:
+                return new Question(r[0], [r[1]], [], [], MakeKey(round, r[0], [r[1]], []));
+            case RoundState.Puzzel:
             {
-                case RoundState.Round369:
-                    result.Add(new Question(r[0], [r[1]], [], [], MakeKey(round, r[0], [r[1]], [])));
-                    break;
-                case RoundState.Puzzel:
+                // questionText, then 3 × [keyword, concept1..4]
+                var answers = new List<string>();
+                var concepts = new List<string>();
+                var groups = new List<int>();
+                for (int g = 0; g < 3; g++)
                 {
-                    // questionText, then 3 × [keyword, concept1..4]
-                    var answers = new List<string>();
-                    var concepts = new List<string>();
-                    var groups = new List<int>();
-                    for (int g = 0; g < 3; g++)
+                    answers.Add(r[1 + g * 5]);
+                    for (int c = 1; c <= 4; c++)
                     {
-                        answers.Add(r[1 + g * 5]);
-                        for (int c = 1; c <= 4; c++)
-                        {
-                            concepts.Add(r[1 + g * 5 + c]);
-                            groups.Add(g);
-                        }
+                        concepts.Add(r[1 + g * 5 + c]);
+                        groups.Add(g);
                     }
-                    result.Add(new Question(r[0], answers, concepts, groups, MakeKey(round, r[0], answers, concepts)));
-                    break;
                 }
-                default:
-                    var list = r.Skip(1).ToList();
-                    result.Add(new Question(r[0], list, [], [], MakeKey(round, r[0], list, [])));
-                    break;
+                return new Question(r[0], answers, concepts, groups, MakeKey(round, r[0], answers, concepts));
             }
+            default:
+                var list = r.Skip(1).ToList();
+                return new Question(r[0], list, [], [], MakeKey(round, r[0], list, []));
         }
-        return result;
     }
 
     /// <summary>Minimal RFC 4180 parser: quoted fields, "" escapes, commas and newlines in quotes.</summary>

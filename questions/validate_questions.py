@@ -16,8 +16,16 @@ Then prints a topic count per round (Puzzel: per group) and flags topics that de
 average by more than max(1, 20% of the average).
 
 Exit code 1 when there are errors; deviations are only reported (use --strict to fail on them).
+
+Checking a NEW question file before adding it (see FORMAT.md):
+    python validate_questions.py --check my_questions.csv [--round opendeur]
+Validates the format (an optional trailing "topics" column is allowed) and reports duplicates
+inside the file and against the existing bank (seed/*.csv). Exit code 1 on format errors or exact
+duplicates; near-duplicates are warnings.
 """
 import csv
+import re
+import unicodedata
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -132,7 +140,160 @@ def load_topics(path: Path, puzzel: bool):
     return out
 
 
+# ---- checking a new file -------------------------------------------------------------------
+
+STEM_TO_ROUND = {stem: rnd for rnd, (stem, _h, _t) in ROUNDS.items()}
+NEAR_ANSWER_OVERLAP = 0.7   # list rounds: shared answers / answers of the smaller list
+NEAR_WORD_OVERLAP = 0.6     # 3-6-9: shared question words / words of the shorter question
+
+
+def norm(text: str) -> str:
+    """casefold, accents/punctuation/extra spaces removed"""
+    t = unicodedata.normalize("NFKD", text.casefold())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^0-9a-z]+", " ", t).split())
+
+
+def norm_answers(answers) -> frozenset:
+    return frozenset(norm(a.split(" / ")[0]) for a in answers)
+
+
+def words(text: str) -> set:
+    return {w for w in norm(text).split() if len(w) > 2}
+
+
+def read_bank_rows(rnd: str):
+    """[(file, line, row)] of the existing bank for a round (seed only)."""
+    stem, header, _ = ROUNDS[rnd]
+    path = SEED / f"{stem}.csv"
+    out = []
+    if path.exists():
+        for n, row in enumerate(read_csv(path)[1:], start=2):
+            if len(row) == len(header):
+                out.append((path.name, n, row))
+    return out
+
+
+def resolve_round(path: Path, rnd):
+    if rnd is None:
+        for stem, name in STEM_TO_ROUND.items():
+            if path.stem.lower().startswith(stem):
+                return name
+        print(f"Cannot tell the round from {path.name}; use --round "
+              f"({', '.join(s for s, _, _ in ROUNDS.values())})")
+        sys.exit(2)
+    for r, (stem, _h, _t) in ROUNDS.items():
+        if rnd.lower() in (stem, r.lower()):
+            return r
+    print("Unknown --round")
+    sys.exit(2)
+
+
+def check_new_file(path: Path, rnd_arg):
+    rnd = resolve_round(path, rnd_arg)
+    stem, header, _ = ROUNDS[rnd]
+    rows = read_csv(path)
+    if rows and rows[0] == header + ["topics"]:
+        # optional topics column: validate it, then treat the rest as a normal file
+        for n, row in enumerate(rows[1:], start=2):
+            if len(row) == len(header) + 1:
+                tags = [t.strip() for t in row[-1].split(";") if t.strip()]
+                if not tags:
+                    err(f"{path.name} line {n}: no topics")
+                for t in tags:
+                    if t not in TOPICS:
+                        err(f"{path.name} line {n}: unknown topic {t!r}")
+        rows = [r[:-1] if len(r) == len(header) + 1 else r for r in rows]
+    data = check_fields(path, rows, header)
+    puzzel = rnd == "Puzzel"
+    bank = read_bank_rows(rnd)
+
+    bank_q = {}          # normalised question -> (file, line)
+    bank_sets = []       # (answer set, file, line, question)
+    bank_concepts = {}   # normalised concept/keyword -> (file, line)
+    for f, n, row in bank:
+        if puzzel:
+            for g in range(3):
+                for c in row[1 + g * 5: 6 + g * 5]:
+                    bank_concepts.setdefault(norm(c), (f, n))
+        else:
+            bank_q.setdefault(norm(row[0]), (f, n))
+            bank_sets.append((norm_answers(row[1:]), f, n, row[0]))
+
+    seen_q, seen_sets, seen_concepts = {}, [], {}
+    near = 0
+    for n, row in data:
+        q, rest = row[0], row[1:]
+        where = f"{path.name} line {n}"
+        if rnd == "Ingelijst":
+            keys = [sort_key(a) for a in rest]
+            if keys != sorted(keys):
+                err(f"{where}: Ingelijst answers not alphabetical")
+        if puzzel:
+            if not q.startswith("Puzzel ") or not q[7:].isdigit():
+                err(f"{where}: questionText must be 'Puzzel N', got {q!r}")
+            row_concepts = []
+            for g in range(3):
+                block = rest[g * 5: g * 5 + 5]
+                keyword, concepts = block[0], block[1:]
+                for alt in keyword.split(" / "):
+                    for c in concepts:
+                        if alt.strip().casefold() in c.casefold():
+                            err(f"{where}: concept {c!r} contains the sought word {alt!r}")
+                for c in [keyword] + concepts:
+                    k = norm(c)
+                    if k in bank_concepts:
+                        f, bn = bank_concepts[k]
+                        err(f"{where}: Puzzel concept/keyword {c!r} already in the bank ({f} line {bn})")
+                    elif k in seen_concepts:
+                        err(f"{where}: Puzzel concept/keyword {c!r} also on line {seen_concepts[k]} of this file")
+                    seen_concepts.setdefault(k, n)
+                    row_concepts.append(k)
+            if len(set(row_concepts)) != len(row_concepts):
+                err(f"{where}: a concept/keyword occurs twice in this puzzle")
+            continue
+
+        nq = norm(q)
+        if nq in bank_q:
+            err(f"{where}: duplicate question, already in the bank ({bank_q[nq][0]} line {bank_q[nq][1]})")
+        elif nq in seen_q:
+            err(f"{where}: duplicate question, also on line {seen_q[nq]} of this file")
+        seen_q.setdefault(nq, n)
+
+        aset = norm_answers(rest)
+        if rnd != "3-6-9" and len(aset) != len(rest):
+            err(f"{where}: duplicate answers in this row")
+        candidates = list(bank_sets) + [(s2, path.name, sn, sq) for s2, sn, sq in seen_sets]
+        for s2, f, bn, bq in candidates:
+            ref = f"{f} line {bn}" if f != path.name else f"line {bn} of this file"
+            if aset == s2:
+                if rnd == "3-6-9":
+                    a, b = words(q), words(bq)
+                    if a and b and len(a & b) / min(len(a), len(b)) >= NEAR_WORD_OVERLAP:
+                        warn(f"{where}: near-duplicate of {ref}: same answer and similar question ({bq[:50]!r})")
+                        near += 1
+                elif norm(bq) != nq:
+                    err(f"{where}: same answer set as {ref} ({bq[:50]!r})")
+            elif rnd != "3-6-9" and len(aset & s2) / min(len(aset), len(s2)) >= NEAR_ANSWER_OVERLAP:
+                warn(f"{where}: near-duplicate of {ref}: {len(aset & s2)} of {min(len(aset), len(s2))} answers shared ({bq[:50]!r})")
+                near += 1
+        seen_sets.append((aset, n, q))
+
+    print(f"Checked {path.name} as {rnd}: {len(data)} rows, bank has {len(bank)}")
+    for title, items in (("WARNINGS", warnings), ("ERRORS", errors)):
+        if items:
+            print(f"{title} ({len(items)}):")
+            for i in items:
+                print("  - " + i)
+    print(f"Result: {len(errors)} errors, {len(warnings)} warnings (near-duplicates: {near})")
+    sys.exit(1 if errors else 0)
+
+
 def main():
+    if "--check" in sys.argv:
+        i = sys.argv.index("--check")
+        rnd = sys.argv[sys.argv.index("--round") + 1] if "--round" in sys.argv else None
+        check_new_file(Path(sys.argv[i + 1]), rnd)
     seed_only = "--seed-only" in sys.argv
     strict = "--strict" in sys.argv
     global_questions = defaultdict(list)    # normalised question text -> [(round, file)]

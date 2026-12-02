@@ -116,6 +116,7 @@ claude/
 - `PUT /api/sessions/{id}/questionmode` (`{"mode":"PhysicalCards"|"Internal"}`, Lobby only, else 409; Internal needs the question bank) → chosen in the lobby, applies to the whole game; `GET session` returns `questionMode` + `questionsAvailable`; broadcast `QuestionModeChanged`
 - `GET /api/questions/status?players=n` → per round `total`, `unused`, `needed` (3-6-9 15, Open Deur/Puzzel/Ingelijst = players, Finale 5), `low`; plus `persistent`, `isLocal` (lobby pool hint)
 - `POST /api/questions/reset` → forget used questions (also `used.json`); host machine only (loopback or the machine's own address), else 403
+- `GET /api/questions/bank/{round}` (round369|opendeur|puzzel|ingelijst|finale) → all questions incl. answers; `PUT .../{round}/{key}/disabled` (`{"disabled":bool}`); `POST .../{round}/import[?commit=true]` (body = CSV text; dry-run unless commit; invalid rows skipped, Puzzel renumbered); `GET .../{round}/export` → CSV. **All host machine only (403 otherwise)**; admin page `/admin/questions.html`. User CSVs live in `<data dir>/questions/`, disabled keys in `<data dir>/disabled.json`; format rules in `questions/FORMAT.md`
 - `GET /api/sessions/{id}/rounds/answers?playerId=` → Internal mode: full answers of the current question, only for the current quizmaster (403 otherwise)
 
 ### Round system (`Services/RoundService.cs`, `Models/RoundContext.cs`)

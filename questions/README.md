@@ -1,5 +1,7 @@
 # Vragenbank — stijlgids
 
+> Formaat per ronde, duplicatenregels en voorbeeldprompts voor AI-modellen (Engels): [`FORMAT.md`](FORMAT.md).
+
 Regels voor alle vragen in `questions/seed/*.csv`. Deze set wordt via de CSV-import (fase 11, S3) in de SQLite-database geladen.
 
 ## Algemeen
