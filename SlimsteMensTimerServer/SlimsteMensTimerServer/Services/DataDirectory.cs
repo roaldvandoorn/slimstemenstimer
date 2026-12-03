@@ -3,7 +3,7 @@ namespace SlimsteMensTimerServer.Services;
 /// <summary>
 /// Writable per-machine data folder (used.json today, user question lists later). Lives outside
 /// the install folder: GameSettings:DataPath, else %ProgramData%\SlimsteMensTimer on Windows
-/// (the service runs as LocalSystem) and ~/.local/share/SlimsteMensTimer on macOS/Linux.
+/// (the service runs as LocalSystem) and ~/Library/Application Support/SlimsteMensTimer on macOS, ~/.local/share/SlimsteMensTimer on Linux.
 /// </summary>
 public static class DataDirectory
 {

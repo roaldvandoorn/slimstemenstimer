@@ -60,7 +60,7 @@ Open op de server-pc `http://localhost:5000/admin/questions.html` (op de Mac: po
 - Kies bovenin de ronde. Je ziet alle vragen met hun antwoorden; met het vinkje zet je een vraag uit of weer aan (een uitgezette vraag wordt niet meer gesteld). Ingebouwde vragen kun je uitzetten, niet verwijderen.
 - **Importeren:** kies een CSV-bestand of plak de inhoud, klik op **Controleren** (er wordt dan niets opgeslagen) en daarna op **Importeren**. Rijen met fouten, zoals een dubbele vraag, worden overgeslagen en in het rapport getoond; de rest wordt toegevoegd.
 - **Exporteren:** met *Exporteer CSV* haal je alle vragen van een ronde op.
-- Je eigen vragen staan in de map `questions` in de datamap (`C:\ProgramData\SlimsteMensTimer` op Windows, `~/.local/share/SlimsteMensTimer` op de Mac) en blijven bij een update bewaard.
+- Je eigen vragen staan in de map `questions` in de datamap (`C:\ProgramData\SlimsteMensTimer` op Windows, `~/Library/Application Support/SlimsteMensTimer` op de Mac (in Finder: Ga → Ga naar map…, ⇧⌘G)) en blijven bij een update bewaard.
 
 Hoe een vragenbestand eruit moet zien, inclusief voorbeeldprompts om met Claude of een andere AI nieuwe vragen te laten maken, staat (in het Engels) in `questions/FORMAT.md`. Laat AI-vragen altijd op feiten controleren.
 

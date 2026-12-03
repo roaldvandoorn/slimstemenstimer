@@ -163,3 +163,10 @@
 
 ### Phase 12 wrap-up (2026-12-02)
 - 87 tests green, docs complete. Open before release: install check of Windows service/Mac data dir (`questions/` and `disabled.json` writable), P7 and per-question edit form deferred (backlog).
+
+### v0.4.0 verification (2026-12-03)
+- Windows (installed service): import, disable and storage in the ProgramData folder confirmed working by the developer. macOS data dir (`~/.local/share/SlimsteMensTimer`, port 5001) still to be tested.
+
+### macOS data dir verified (2026-12-03)
+- On macOS .NET resolves LocalApplicationData to `~/Library/Application Support`, so the data folder is `/Users/<user>/Library/Application Support/SlimsteMensTimer` (used.json found there on the osx-x64 v0.4.0 build). Earlier docs said `~/.local/share` (wrong for macOS; correct for Linux). No code change needed; docs/comments corrected.
+- Import and disable confirmed working on the Intel Mac (osx-x64 v0.4.0) by the developer. Phase 12 verified on Windows and macOS x64; osx-arm64 still untested on real hardware.
