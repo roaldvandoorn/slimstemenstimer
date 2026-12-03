@@ -33,7 +33,7 @@ public static class QuestionValidator
     [
         "geschiedenis", "aardrijkskunde", "natuur", "wetenschap", "techniek", "taal", "sport",
         "muziek", "film/tv", "literatuur", "kunst", "religie/mythologie", "eten en drinken",
-        "Nederland en België", "wereld",
+        "cultuur", "Nederland en België", "wereld",
     ];
 
     public static string[] Header(RoundState round) => round switch

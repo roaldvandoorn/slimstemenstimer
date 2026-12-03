@@ -103,6 +103,30 @@ public class SingleQuestionTests : IDisposable
     }
 
     [Fact]
+    public void Update_BuiltInQuestion_Unchanged_LeavesEverythingAsItWas()
+    {
+        var src = Source();
+        var original = src.List(RoundState.OpenDeur).First(q => q.Origin == "seed");
+        var before = src.GetPool(RoundState.OpenDeur).Total;
+
+        var res = src.Update(RoundState.OpenDeur, original.Key, Od(original.Text, original.Answers[0], original.Answers[1], original.Answers[2], original.Answers[3]),
+                             [new[] { "kunst" }]);
+
+        Assert.True(res.Saved);
+        Assert.Equal(original.Key, res.Key);
+        var after = Source().List(RoundState.OpenDeur);   // fresh instance: topics survive a restart
+        Assert.Equal(before, src.GetPool(RoundState.OpenDeur).Total);
+        Assert.Single(after, q => q.Key == original.Key);
+        var item = after.Single(q => q.Key == original.Key);
+        Assert.False(item.Disabled);
+        Assert.Equal("seed", item.Origin);
+        Assert.Equal(["kunst"], item.Topics[0]);
+
+        src.Update(RoundState.OpenDeur, original.Key, Od(original.Text, original.Answers[0], original.Answers[1], original.Answers[2], original.Answers[3]), null);
+        Assert.Empty(Source().List(RoundState.OpenDeur).Single(q => q.Key == original.Key).Topics);
+    }
+
+    [Fact]
     public void Update_UnknownKey_Throws()
         => Assert.Throws<KeyNotFoundException>(() => Source().Update(RoundState.OpenDeur, "nope", Od("x?", "a", "b", "c", "d"), null));
 

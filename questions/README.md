@@ -6,7 +6,7 @@ Regels voor alle vragen in `questions/seed/*.csv`. Deze set wordt via de CSV-imp
 
 ## Algemeen
 - **Eigen, originele vragen** in de stijl van het bordspel De Slimste Mens. Nooit vragen of antwoorden overnemen van de fysieke kaartjes of van andere quizzen.
-- **Algemene kennis in de breedste zin**: geschiedenis, aardrijkskunde, natuur, wetenschap, techniek, taal, sport, muziek, film/tv, literatuur, kunst, religie/mythologie, eten en drinken, Nederland en België, wereld.
+- **Algemene kennis in de breedste zin**: geschiedenis, aardrijkskunde, natuur, wetenschap, techniek, taal, sport, muziek, film/tv, literatuur, kunst, religie/mythologie, eten en drinken, cultuur, Nederland en België, wereld.
 - **Gelijke spreiding**: per ronde komt elk onderwerp ongeveer even vaak voor. Een vraag mag onder meerdere onderwerpen vallen (bijv. "Rembrandt" = kunst + Nederland) en telt dan mee voor elk van die onderwerpen. Leg per vraag de onderwerpen vast in een tag-overzicht (niet in de CSV — zie de importindeling). **Bij Puzzel** worden de onderwerpen per groep toegekend (3 groepen per puzzel) en telt de spreiding op groepsniveau.
 - **Niet tijdgebonden**: geen vragen waarvan het antwoord kan veranderen (huidige ministers, recordhouders, "de nieuwste…", bevolkingsranglijsten met kleine verschillen). Grote historische gebeurtenissen zijn prima.
 - **Uitzonderingen expliciet in de vraag**: als iets bewust niet meetelt, staat dat in de vraagtekst. Voorbeeld: "(Australië en Antarctica gelden als continent en tellen niet mee.)"
@@ -16,7 +16,7 @@ Regels voor alle vragen in `questions/seed/*.csv`. Deze set wordt via de CSV-imp
 
 ## Onderwerpen (tags)
 
-Vaste lijst van 15 onderwerpen, exact zo gespeld in de topic-overzichten (`<ronde>.topics.csv`, meerdere onderwerpen gescheiden door `;`):
+Vaste lijst van 16 onderwerpen, exact zo gespeld in de topic-overzichten (`<ronde>.topics.csv`, meerdere onderwerpen gescheiden door `;`):
 
 | Onderwerp | Valt hieronder |
 |---|---|
@@ -33,6 +33,7 @@ Vaste lijst van 15 onderwerpen, exact zo gespeld in de topic-overzichten (`<rond
 | kunst | schilder-, beeld- en bouwkunst, stromingen, musea, fotografie, design |
 | religie/mythologie | godsdiensten, bijbel, mythen en goden, religieuze feestdagen |
 | eten en drinken | gerechten, ingrediënten, dranken, keukens, kooktermen |
+| cultuur | gebruiken en tradities, theater en dans, erfgoed, cultuur van volken en tijdperken (geen losse kunst-, muziek- of literatuurvraag) |
 | Nederland en België | alles specifiek Nederlands of Belgisch: mensen, plaatsen, gebruiken, politiek, dialect |
 | wereld | landen, volken, steden, gebruiken, vlaggen en feesten buiten Nederland en België |
 

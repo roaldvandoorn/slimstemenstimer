@@ -61,6 +61,8 @@ public class CsvQuestionSource : IQuestionSource
     private readonly string? _userDir;
     private readonly string? _disabledPath;
     private readonly HashSet<string> _disabled = new();
+    private string? _topicOverridesPath;   // <data dir>/topics.json: topics of built-in questions (key -> tags)
+    private Dictionary<string, List<List<string>>> _topicOverrides = new();
     private readonly Dictionary<string, string> _origin = new();   // question key -> "seed" or user file name
     private readonly Dictionary<string, IReadOnlyList<IReadOnlyList<string>>> _topics = new();   // user questions: tags (Puzzel: per group)
 
@@ -83,6 +85,17 @@ public class CsvQuestionSource : IQuestionSource
         {
             _userDir = Path.Combine(dataDirectory, "questions");
             _disabledPath = Path.Combine(dataDirectory, DisabledFileName);
+            _topicOverridesPath = Path.Combine(dataDirectory, "topics.json");
+            try
+            {
+                if (File.Exists(_topicOverridesPath))
+                    _topicOverrides = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, List<List<string>>>>(
+                        File.ReadAllText(_topicOverridesPath)) ?? new();
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "Could not read {Path}; no topics for built-in questions", _topicOverridesPath);
+            }
         }
         foreach (var (round, _) in Files) _used[round] = new Dictionary<string, DateTime>();
         LoadDisabled();   // before the pools: disabled built-in questions do not count as duplicates of their edited copy
@@ -237,6 +250,9 @@ public class CsvQuestionSource : IQuestionSource
                 }
                 _pools[round] = pool;
             }
+            foreach (var (key, tags) in _topicOverrides)
+                if (_origin.GetValueOrDefault(key) == "seed")
+                    _topics[key] = tags.Select(g => (IReadOnlyList<string>)g).ToList();
         }
         _logger?.LogInformation("Question bank: {Counts}",
             string.Join(", ", _pools.Select(p => $"{p.Key}={p.Value.Count}")));
@@ -322,6 +338,23 @@ public class CsvQuestionSource : IQuestionSource
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Could not read {Path}; no questions are disabled", _disabledPath);
+        }
+    }
+
+    private void SaveTopicOverrides()
+    {
+        if (_topicOverridesPath is null) return;
+        try
+        {
+            if (_topicOverrides.Count == 0) { if (File.Exists(_topicOverridesPath)) File.Delete(_topicOverridesPath); return; }
+            Directory.CreateDirectory(Path.GetDirectoryName(_topicOverridesPath)!);
+            var tmp = _topicOverridesPath + ".tmp";
+            File.WriteAllText(tmp, System.Text.Json.JsonSerializer.Serialize(_topicOverrides));
+            File.Move(tmp, _topicOverridesPath, overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Could not write {Path}", _topicOverridesPath);
         }
     }
 
@@ -449,6 +482,16 @@ public class CsvQuestionSource : IQuestionSource
                 ? clean.Select(g => (IReadOnlyList<string>)g).ToList() : []);
 
             var seedEdit = editKey is not null && _origin[editKey] == "seed";
+            // Built-in question with unchanged text/answers (only topics edited): a copy would get the same key
+            // as the original, so the topics are stored as an override in topics.json instead.
+            if (seedEdit && q.Key == editKey)
+            {
+                if (tagList.Count > 0) _topicOverrides[editKey!] = tagList.Select(g => g.ToList()).ToList();
+                else _topicOverrides.Remove(editKey!);
+                SaveTopicOverrides();
+                LoadPools();
+                return new SaveResult(report, q.Key, true);
+            }
             var file = editKey is not null && !seedEdit ? _origin[editKey] : $"{QuestionValidator.FileStem(round)}_handmatig.csv";
 
             var rows = RowsOf(round, file);

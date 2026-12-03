@@ -37,7 +37,7 @@ DRAFT = SEED / "draft"
 
 TOPICS = [
     "geschiedenis", "aardrijkskunde", "natuur", "wetenschap", "techniek", "taal", "sport",
-    "muziek", "film/tv", "literatuur", "kunst", "religie/mythologie", "eten en drinken",
+    "muziek", "film/tv", "literatuur", "kunst", "religie/mythologie", "eten en drinken", "cultuur",
     "Nederland en België", "wereld",
 ]
 

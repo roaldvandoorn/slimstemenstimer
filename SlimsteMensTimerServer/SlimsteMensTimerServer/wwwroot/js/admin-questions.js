@@ -67,7 +67,7 @@
   // ── form (create / edit one question) ─────────────────────────────────────
   const TOPICS = ['geschiedenis', 'aardrijkskunde', 'natuur', 'wetenschap', 'techniek', 'taal', 'sport',
     'muziek', 'film/tv', 'literatuur', 'kunst', 'religie/mythologie', 'eten en drinken',
-    'Nederland en België', 'wereld'];
+    'cultuur', 'Nederland en België', 'wereld'];
   const ANSWERS = { round369: 1, opendeur: 4, finale: 5, ingelijst: 10 };
   let editing = null;         // the question being edited (null = new)
   let inputs = [];            // answer/concept inputs in column order (without the question text)

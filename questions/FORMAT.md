@@ -123,9 +123,9 @@ Warnings need a human look: sometimes two questions legitimately ask something s
 
 ## 4. Topics (optional)
 
-The built-in bank balances questions over 15 topics. Use exactly these spellings, 1–2 per question (3 is rare), separated by `;`:
+The built-in bank balances questions over 16 topics. Use exactly these spellings, 1–2 per question (3 is rare), separated by `;`:
 
-`geschiedenis`, `aardrijkskunde`, `natuur`, `wetenschap`, `techniek`, `taal`, `sport`, `muziek`, `film/tv`, `literatuur`, `kunst`, `religie/mythologie`, `eten en drinken`, `Nederland en België`, `wereld`
+`geschiedenis`, `aardrijkskunde`, `natuur`, `wetenschap`, `techniek`, `taal`, `sport`, `muziek`, `film/tv`, `literatuur`, `kunst`, `religie/mythologie`, `eten en drinken`, `cultuur`, `Nederland en België`, `wereld`
 
 Definitions per topic are in [`README.md`](README.md). Only tag the core subject of the question.
 
