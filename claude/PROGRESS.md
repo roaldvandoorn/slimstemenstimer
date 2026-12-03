@@ -170,3 +170,6 @@
 ### macOS data dir verified (2026-12-03)
 - On macOS .NET resolves LocalApplicationData to `~/Library/Application Support`, so the data folder is `/Users/<user>/Library/Application Support/SlimsteMensTimer` (used.json found there on the osx-x64 v0.4.0 build). Earlier docs said `~/.local/share` (wrong for macOS; correct for Linux). No code change needed; docs/comments corrected.
 - Import and disable confirmed working on the Intel Mac (osx-x64 v0.4.0) by the developer. Phase 12 verified on Windows and macOS x64; osx-arm64 still untested on real hardware.
+
+### Play-test confirmation (2026-12-03)
+- Developer confirmed: 3-6-9 blue outline and the Finale seen working in play; round logic (Open Deur/Puzzel/Ingelijst/Finale) judged correct. Phases 10c, 10c-2 and the 11a browser test marked complete in PLAN.md; status line updated to v0.4.0.

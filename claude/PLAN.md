@@ -1,6 +1,6 @@
 # De Slimste Mens Timer — Plan
 
-## Status: v0.3.1 released. Phase 12 (question management: format docs, duplicate check, user question files, import, admin page) implemented 2026-12-02, ready for release as v0.4.0 (P7 topic balancing not built; no per-question edit form).
+## Status: v0.4.0 released (question management, verified on Windows and Intel Mac). Open: P7 topic balancing and a per-question edit form (optional), osx-arm64 untested on hardware, Windows code signing postponed.
 
 ---
 
@@ -54,7 +54,7 @@ Decisions (developer, 2026-12-01): storage option A (CSV files; a database only 
 
 ---
 
-## Phase 10c — Round logic rework (OpenDeur / Puzzel / Ingelijst) ✅ Implemented (2026-11-30), browser test pending
+## Phase 10c — Round logic rework (OpenDeur / Puzzel / Ingelijst) ✅ Complete (implemented 2026-11-30, verified in play-tests by the developer)
 
 Agreed rules (developer): N questions for N players; every player is quizmaster once; the first candidate of each question is the lowest-scoring player who has not yet started a question (re-evaluated per question, seat order breaks ties); quizmaster = seat before that candidate; candidates follow seat order; tiles persist within a question; a question ends when all answers are marked, by the last candidate's Klaar, or the quizmaster's manual Volgende; round ends after question N.
 
@@ -64,9 +64,9 @@ Agreed rules (developer): N questions for N players; every player is quizmaster 
 | R2 | `RoundController`: nextturn/nextquestion broadcast `RoundChanged` for the three rounds; 409 on Ingelijst removed; `nextquizmaster` removed; shared `BuildRoundPayload` | ✅ Done |
 | R3 | Player page: Klaar back for Ingelijst candidate; Volgende panel for quizmaster in all three rounds; `roundComplete` → no role. Scoreboard: Volgende in all three rounds, "afgelopen" header | ✅ Done |
 | R4 | xUnit project `SlimsteMensTimerServer.Tests` (23 tests, all green) | ✅ Done |
-| R5 | Browser smoke test of OpenDeur / Puzzel / Ingelijst | ⏳ Developer |
+| R5 | Browser smoke test of OpenDeur / Puzzel / Ingelijst | ✅ Done (play-tests; start-player fix in v0.2.0) |
 
-### Phase 10c-2 — Finale rules ✅ Implemented (2026-12-01), browser test pending
+### Phase 10c-2 — Finale rules ✅ Complete (implemented 2026-12-01, Finale and 3-6-9 blue outline seen in play-tests)
 
 Rules (developer): top-2 finalists; fixed random non-finalist quizmaster; lowest score starts each question; all 5 answers → next question; other finalist may give the remaining answers; both done → next question; correct answer = opponent −20, never any point gain; game ends when a finalist hits 0 (stalling by start/stop or letting the clock run is deliberate tactics, no question limit). Also: active 3-6-9 question gets the light-blue (#4DD0E1) outline.
 
@@ -149,7 +149,7 @@ Design:
 | M3 | API/payload: public round payload (`BuildRoundPayload`) gets `questionText`, `concepts`, `answerCount`, `revealedAnswers[]` (only marked tiles); **no** answers. New `GET /api/sessions/{id}/rounds/answers?playerId=` returns full answers only when `playerId` is the current quizmaster. `TileMarked` broadcast carries the revealed answer text | house-game security level: playerId is not a secret; acceptable, noted |
 | M4 | Clients: `player.js` quizmaster view shows answers on tiles (fetch after `RoundChanged`/`QuestionAdvanced`), others see question text; `scoreboard.js` shows question text + numbered tiles, fills the tile on `TileMarked`; Puzzel grid of 12 concepts on scoreboard and phones | CSS for long Ingelijst/Finale answer text |
 | M5 | Tests: `CsvQuestionSource` (all seed files load, counts 120/40/30/40/60, no repeats within a session, alternatives), RoundService question draw, payload never contains unmarked answers; Postman: new request for `rounds/answers`; REST smoke test | xUnit |
-| M6 | Docs (CLAUDE.md REST list, SETUP/RELEASING if installer layout changes), browser test by developer | ✅ Docs done; ⏳ developer browser test |
+| M6 | Docs (CLAUDE.md REST list, SETUP/RELEASING if installer layout changes), browser test by developer | ✅ Done (play-tests) |
 
 Added by developer (2026-12-01):
 - **M0 — Question-mode switch in the lobby.** `Session.QuestionMode` = `PhysicalCards` (current behaviour, default) | `Internal`. Chosen in the lobby before the game starts, applies to the whole game; `PUT /api/sessions/{id}/questionmode` (Lobby state only, else 409), included in `GET session`, `SessionChanged`-style broadcast so the lobby stays in sync. `PhysicalCards`: everything works exactly as today (numbered tiles, no questions, no `answers` endpoint). `Internal`: M2–M4 behaviour. The switch is disabled (with a hint) when the question files cannot be loaded. Tests: mode default, 409 after start, payload/behaviour per mode; Postman request.
