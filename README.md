@@ -72,6 +72,8 @@ The latest server release is available on the [GitHub Releases page](../../relea
 | `SlimsteMensTimerServer-vX.X.X-win-x64.zip` | Portable zip — extract and run `SlimsteMensTimerServer.exe` directly. No installation required. |
 | `SlimsteMensTimerServer-vX.X.X-osx-x64.zip` | macOS, Intel Macs — see [Running on macOS](#running-on-macos). |
 | `SlimsteMensTimerServer-vX.X.X-osx-arm64.zip` | macOS, Apple Silicon (M1 and newer) — see [Running on macOS](#running-on-macos). |
+| `SlimsteMensTimerServer-vX.X.X-linux-x64.tar.gz` | Linux, 64-bit PC/laptop — see [Running on Linux](#running-on-linux). |
+| `SlimsteMensTimerServer-vX.X.X-linux-arm64.tar.gz` | Linux, ARM64 (e.g. Raspberry Pi 4/5 with a 64-bit OS) — see [Running on Linux](#running-on-linux). |
 
 No .NET runtime installation is needed — both artefacts are self-contained.
 
@@ -89,6 +91,22 @@ Requires macOS 12 (Monterey) or newer. The Intel build is tested on a real Mac (
 4. macOS may ask whether `SlimsteMensTimerServer` may accept incoming network connections — choose **Allow**, otherwise the phones cannot connect.
 
 Differences with Windows: there is no installer and no background service (the server runs while the Terminal window is open), and the port is **5001** instead of 5000, because macOS 12+ uses port 5000 for *AirPlay Receiver*. The port is set in `appsettings.json` (`Urls`).
+
+### Running on Linux
+
+The Linux builds (`linux-x64`, `linux-arm64`) are self-contained single files, smoke-tested in CI on a native x64 and a native ARM64 runner; they have not been tried on real hardware yet. Unpack with `tar -xzf SlimsteMensTimerServer-vX.X.X-linux-x64.tar.gz`, then run `./SlimsteMensTimerServer/start.sh` (or the `SlimsteMensTimerServer` binary directly). The port is **5000** (`appsettings.json`, `Urls`); open the lobby at `http://<ip>:5000/lobby.html` and allow the port in your firewall if needed (e.g. `sudo ufw allow 5000/tcp`). Data (used questions, your own questions) lives in `~/.local/share/SlimsteMensTimer`. There is no installer; to run it as a service, use a systemd unit such as:
+
+```ini
+[Service]
+ExecStart=/opt/slimstemens/SlimsteMensTimerServer
+WorkingDirectory=/opt/slimstemens
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+If the binary complains about ICU libraries on a minimal system, install `libicu` or set `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`.
 
 ---
 

@@ -92,6 +92,12 @@ Verder werkt alles hetzelfde als hierboven beschreven.
 
 ---
 
+## Server op Linux (voor gevorderden)
+
+Download bij de release **`…-linux-x64.tar.gz`** (gewone pc/laptop) of **`…-linux-arm64.tar.gz`** (bijvoorbeeld een Raspberry Pi met 64-bit besturingssysteem). Pak uit met `tar -xzf <bestand>` en start met `./SlimsteMensTimerServer/start.sh`. De lobby staat op **`http://localhost:5000/lobby.html`** (poort 5000). Laat poort 5000 toe in de firewall zodat de telefoons kunnen verbinden. Je eigen vragen en de gebruikt-markeringen staan in `~/.local/share/SlimsteMensTimer`. Deze versie is in CI getest maar nog niet op echte Linux-hardware.
+
+---
+
 ## Tijdens het spel
 
 Op je telefoon zie je je eigen score en de scores van de anderen. Welke knoppen actief zijn, hangt af van je rol in de ronde:

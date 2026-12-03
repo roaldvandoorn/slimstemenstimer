@@ -6,7 +6,7 @@ on:
     tags: [ 'v*.*.*' ]
   pull_request:
     branches: [ main ]
-  workflow_dispatch:      # manual run: builds and smoke-tests the macOS packages (artifacts, no release)
+  workflow_dispatch:      # manual run: builds and smoke-tests the macOS and Linux packages (artifacts, no release)
 
 jobs:
   build-and-test:
@@ -98,15 +98,82 @@ jobs:
           mv ${{ matrix.rid }} SlimsteMensTimerServer
           zip -r -y "../SlimsteMensTimerServer-${{ github.ref_name }}-${{ matrix.rid }}.zip" SlimsteMensTimerServer
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-${{ matrix.rid }}
           path: SlimsteMensTimerServer-${{ github.ref_name }}-${{ matrix.rid }}.zip
 
+  package-linux:
+    # Linux packages (self-contained, single file, tar.gz keeps the executable bit). Runs on release tags and manual runs.
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: build-and-test
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            runner: ubuntu-latest
+          - rid: linux-arm64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish (self-contained ${{ matrix.rid }})
+        run: >
+          dotnet publish
+          SlimsteMensTimerServer/SlimsteMensTimerServer/SlimsteMensTimerServer.csproj
+          -c Release -r ${{ matrix.rid }} --self-contained true
+          -p:PublishSingleFile=true
+          -p:InformationalVersion="${{ github.ref_name }}"
+          -o publish/${{ matrix.rid }}
+
+      - name: Prepare package (start script)
+        run: |
+          cd publish/${{ matrix.rid }}
+          grep '"Urls"' appsettings.json
+          cp "$GITHUB_WORKSPACE/installer/linux/start.sh" .
+          chmod +x start.sh SlimsteMensTimerServer
+
+      - name: Smoke test (server starts, status + question bank)
+        run: |
+          cd publish/${{ matrix.rid }}
+          ./SlimsteMensTimerServer > ../server.log 2>&1 &
+          PID=$!
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:5000/api/status > ../status.json; then ok=1; break; fi
+            sleep 1
+          done
+          cat ../status.json || true
+          if [ "$ok" != "1" ]; then echo "server did not start"; cat ../server.log; kill $PID 2>/dev/null; exit 1; fi
+          SID=$(curl -sf -X POST http://localhost:5000/api/sessions | grep -o '"sessionId":"[^"]*"' | cut -d'"' -f4)
+          curl -sf http://localhost:5000/api/sessions/$SID | tee ../session.json
+          echo
+          kill $PID
+          grep -q '"questionsAvailable":true' ../session.json
+
+      - name: Pack
+        run: |
+          cd publish
+          mv ${{ matrix.rid }} SlimsteMensTimerServer
+          tar -czf "../SlimsteMensTimerServer-${{ github.ref_name }}-${{ matrix.rid }}.tar.gz" SlimsteMensTimerServer
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.rid }}
+          path: SlimsteMensTimerServer-${{ github.ref_name }}-${{ matrix.rid }}.tar.gz
+
   release:
     # The Windows release must not be blocked by a failing macOS job
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.build-and-test.result == 'success' }}
-    needs: [ build-and-test, package-macos ]
+    needs: [ build-and-test, package-macos, package-linux ]
     runs-on: windows-latest
 
     permissions:
@@ -149,10 +216,18 @@ jobs:
 
       - name: Download macOS packages
         continue-on-error: true
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           pattern: macos-*
           path: macos-packages
+          merge-multiple: true
+
+      - name: Download Linux packages
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: linux-*
+          path: linux-packages
           merge-multiple: true
 
       - name: Create GitHub Release
@@ -162,3 +237,4 @@ jobs:
             SlimsteMensTimerServer-${{ github.ref_name }}-win-x64.zip
             installer/SlimsteMensTimerServer-${{ github.ref_name }}-Setup.exe
             macos-packages/*.zip
+            linux-packages/*.tar.gz

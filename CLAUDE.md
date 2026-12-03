@@ -93,7 +93,7 @@ claude/
 - CI builds a self-contained win-x64 single-file exe, creates a portable zip and an Inno Setup installer
 - Both artefacts are attached to the GitHub Release automatically
 - Inno Setup script: `installer/SlimsteMensTimerServer.iss`; version passed via `/DMyAppVersion` using `#ifndef` guard
-- macOS packages (job `package-macos`): self-contained single-file `osx-arm64` + `osx-x64`, port 5001 (AirPlay uses 5000), `installer/macos/start.command`, ad-hoc `codesign`, CI smoke test; no installer/service. `IpAddressHelper` enumerates NICs (cross-platform), DNS only as fallback
+- macOS packages (job `package-macos`): self-contained single-file `osx-arm64` + `osx-x64`, port 5001 (AirPlay uses 5000), `installer/macos/start.command`, ad-hoc `codesign`, CI smoke test; no installer/service. Linux packages (job `package-linux`, runners `ubuntu-latest` + `ubuntu-24.04-arm`): self-contained single-file `linux-x64` + `linux-arm64` as `.tar.gz`, port 5000, `installer/linux/start.sh`, native CI smoke test, no installer/service. `IpAddressHelper` enumerates NICs (cross-platform), DNS only as fallback
 
 ## Server Architecture
 

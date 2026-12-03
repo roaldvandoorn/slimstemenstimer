@@ -1,6 +1,6 @@
 # De Slimste Mens Timer — Plan
 
-## Status: v0.4.0 released (question management, verified on Windows and Intel Mac). v0.5.0 released (Phase 12b: single-question entry/edit, admin link, per-round reset of used); then Phase 13 (topic weighting). Open: osx-arm64 untested on hardware, Windows code signing postponed.
+## Status: v0.4.0 released (question management, verified on Windows and Intel Mac). v0.5.0 released (Phase 12b: single-question entry/edit, admin link, per-round reset of used); Phase 12c (Linux builds, Node 24 action versions) in progress, target v0.5.1; then Phase 13 (topic weighting). Open: osx-arm64 untested on hardware, Windows code signing postponed.
 
 ---
 
