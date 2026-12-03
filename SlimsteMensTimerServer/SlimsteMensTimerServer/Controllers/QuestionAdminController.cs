@@ -85,6 +85,62 @@ public class QuestionAdminController : ControllerBase
         });
     }
 
+    public record QuestionBody(List<string>? Fields, List<List<string>>? Topics, string? Key);
+
+    private static object ReportJson(RowReport r) =>
+        new { ok = r.Ok, errors = r.Errors, warnings = r.Warnings };
+
+    // POST /api/questions/bank/{round}/validate — live check of one question ({fields, topics, key?}); key = the question being edited
+    [HttpPost("{round}/validate")]
+    public IActionResult Validate(string round, [FromBody] QuestionBody body)
+    {
+        if (Guard(round, out var r) is { } denied) return denied;
+        return Ok(ReportJson(_source.ValidateOne(r, body.Fields ?? [], body.Topics?.Cast<IReadOnlyList<string>>().ToList(), body.Key)));
+    }
+
+    // POST /api/questions/bank/{round} — create one question
+    [HttpPost("{round}")]
+    public IActionResult Create(string round, [FromBody] QuestionBody body)
+    {
+        if (Guard(round, out var r) is { } denied) return denied;
+        var res = _source.Create(r, body.Fields ?? [], body.Topics?.Cast<IReadOnlyList<string>>().ToList());
+        return res.Saved ? Ok(new { key = res.Key, report = ReportJson(res.Report) })
+                         : UnprocessableEntity(new { report = ReportJson(res.Report) });
+    }
+
+    // PUT /api/questions/bank/{round}/{key} — replace one question (built-in: modified copy + original disabled)
+    [HttpPut("{round}/{key}")]
+    public IActionResult Update(string round, string key, [FromBody] QuestionBody body)
+    {
+        if (Guard(round, out var r) is { } denied) return denied;
+        try
+        {
+            var res = _source.Update(r, key, body.Fields ?? [], body.Topics?.Cast<IReadOnlyList<string>>().ToList());
+            return res.Saved ? Ok(new { key = res.Key, report = ReportJson(res.Report) })
+                             : UnprocessableEntity(new { report = ReportJson(res.Report) });
+        }
+        catch (KeyNotFoundException) { return NotFound(); }
+    }
+
+    // DELETE /api/questions/bank/{round}/{key} — user questions only
+    [HttpDelete("{round}/{key}")]
+    public IActionResult Delete(string round, string key)
+    {
+        if (Guard(round, out var r) is { } denied) return denied;
+        return _source.Delete(r, key) ? Ok(new { deleted = true })
+                                      : Conflict(new { error = "Alleen eigen vragen kunnen worden verwijderd (ingebouwde vragen kun je uitzetten)." });
+    }
+
+    // POST /api/questions/bank/{round}/reset-used — forget the "used" marks of this round
+    [HttpPost("{round}/reset-used")]
+    public IActionResult ResetUsed(string round)
+    {
+        if (Guard(round, out var r) is { } denied) return denied;
+        _source.ResetUsed(r);
+        var pool = _source.GetPool(r);
+        return Ok(new { reset = true, total = pool.Total, unused = pool.Unused });
+    }
+
     // GET /api/questions/bank/{round}/export — CSV of all questions (seed + user), same format as the import
     [HttpGet("{round}/export")]
     public IActionResult Export(string round)

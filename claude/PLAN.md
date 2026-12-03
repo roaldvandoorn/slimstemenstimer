@@ -1,6 +1,26 @@
 # De Slimste Mens Timer — Plan
 
-## Status: v0.4.0 released (question management, verified on Windows and Intel Mac). Open: P7 topic balancing and a per-question edit form (optional), osx-arm64 untested on hardware, Windows code signing postponed.
+## Status: v0.4.0 released (question management, verified on Windows and Intel Mac). Phase 12b (single-question entry/edit, admin link, per-round reset of used) implemented, release v0.5.0 pending; then Phase 13 (topic weighting). Open: osx-arm64 untested on hardware, Windows code signing postponed.
+
+---
+
+## Phase 12b — Single-question entry/edit, admin conveniences 🔨 Implemented 2026-12-03 (E1–E7, browser-checked locally; not yet released) — release target v0.5.0
+
+Decisions (developer, 2026-12-03): **no database** (CSV is the store; the optional "Phase 13 database" is dropped now that macOS builds exist); **no code signing** (must stay free); admin link on the front page needs no protection; topic weighting follows as Phase 13.
+
+Design: a form in the existing admin page (`/admin/questions.html`), fields depend on the round type; live validation with the same rules as the import; user questions are stored as plain CSV in the data dir (no second storage format).
+
+| # | Step | Notes |
+|---|------|-------|
+| E1 | **Link to the admin page** in the lobby footer (next to *Serverstatus*), shown always, not protected (the API stays host-only; from another device the page shows its "open on the host" notice) | Lobby is the front page (`index.html` redirects to it) | ✅ Done 2026-12-03 |
+| E2 | **Reset "used" from the admin page**: per round and for all rounds, with confirmation, no lobby needed. Per-round reset is new on `IQuestionSource` (`ResetUsed(round?)`) + `POST /api/questions/bank/{round}/reset-used` (host only); the existing `POST /api/questions/reset` keeps working | Admin summary line refreshes after reset | ✅ Done 2026-12-03 |
+| E3 | **Single-question API** (host only): `POST /api/questions/bank/{round}` (create), `PUT /api/questions/bank/{round}/{key}` (replace), `DELETE /api/questions/bank/{round}/{key}` (user questions only), `POST /api/questions/bank/{round}/validate` (single row → `RowReport`, the edited question excluded from the duplicate check). Body = JSON `{ fields: [...], topics: [...] }` in column order | Reuses `QuestionValidator.Validate` (one-row CSV) | ✅ Done 2026-12-03 |
+| E4 | **Storage**: new questions append to `<data dir>/questions/<round>_manual.csv`; editing a user question rewrites its row in its own file (atomic temp + move); deleting removes the row; the optional `topics` column is kept in user files (Puzzel: per-group topics in a separate `<file>.topics.csv`, same format as the seed). `QuestionListItem` gains the file name and `Topics`. A changed question gets a new key, so its "used" mark disappears | Puzzel numbering: next free number; editing keeps its number | ✅ Done 2026-12-03 |
+| E5 | **Editing a built-in question** = create a modified copy in `_manual.csv` + disable the original (so updates never overwrite it and it can be undone by deleting the copy and enabling the original). The form says so | Seed files stay read-only | ✅ Done 2026-12-03 |
+| E6 | **Form UI** (admin page): *Nieuwe vraag* / *Bewerk* / *Verwijder* (confirm); fields per round (3-6-9 1 answer; Open Deur 4; Finale 5; Ingelijst 10 + *Sorteer alfabetisch*; Puzzel 3 × keyword + 4 concepts); live validation (errors block saving, near-duplicates warn); optional topic checkboxes (15 topics; Puzzel per group) | Dutch UI, same look as the rest | ✅ Done 2026-12-03 |
+| E7 | Tests (single-row validate incl. self-exclusion, create/edit/delete round trip + restart, built-in edit copy + disable, topics persisted, per-round reset, host-only guard), Postman, README/SETUP/FORMAT.md (the topics column in user files), check Windows + macOS, release | | ✅ Done 2026-12-03 |
+
+Open for later (not in 12b): **Phase 13 — topic weighting**: use the `topics` tags so a game does not draw the same topic twice in a round (balance per round); needs topics on all questions, which the seed already has and E6 makes possible for new ones.
 
 ---
 

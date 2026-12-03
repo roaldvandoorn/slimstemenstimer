@@ -20,7 +20,7 @@ Questions are written **in Dutch**; this document is in English.
 | Whitespace | no leading/trailing spaces, no double spaces |
 | Alternatives | accepted alternative answers in the **same field**, separated by ` / ` (space, slash, space): `Muggen / Luizen`. The first alternative is the one shown on the scoreboard. A `/` without spaces is not a separator (`film/tv`) |
 | Answers | short keywords or phrases, not sentences; correct Dutch spelling (Groene Boekje) |
-| Optional last column `topics` | one or more topics from the list in section 4, separated by `;` (e.g. `kunst;Nederland en België`). Allowed for every round except Puzzel (see there) |
+| Optional last column `topics` | zero or more topics from the list in section 4, separated by `;` (e.g. `kunst;Nederland en België`); the cell may be empty. Allowed for every round except Puzzel (see there) |
 
 File names: start with the round name so the checker can recognise the round — `round369…`, `opendeur…`, `puzzel…`, `ingelijst…`, `finale…` (e.g. `opendeur_dieren.csv`) — or pass `--round`.
 
@@ -72,7 +72,7 @@ Rules:
 - **The sought word must not be part of a concept.** If the connecting word is *Schild*, the concepts *Schildklier* and *Schildpad* are not allowed because the grid would give the answer away; use *klier* and *pad* instead. If no good Dutch word remains, replace the concept (or the whole puzzle).
 - Red herrings are welcome: concepts that seem to fit another group (but fit exactly one).
 - Wordplay and wide associations are fine; the connection must still be defensible.
-- **Topics for Puzzel** are given per group, so they cannot be a single extra column. Supply a separate file `<name>.topics.csv` with `questionText,group,topics` (3 rows per puzzle, `group` = the connecting word), or leave topics out.
+- **Topics for Puzzel** are given per group, so they cannot be a single extra column. Supply a separate file `<name>.topics.csv` with `questionText,group,topics` (3 rows per puzzle, `group` = the connecting word), or leave topics out. The import on the admin page reads one CSV only, so Puzzel topics are not imported from a file; set them per group in the question form instead.
 
 ```csv
 questionText,answer1,concept1-1,concept1-2,concept1-3,concept1-4,answer2,concept2-1,concept2-2,concept2-3,concept2-4,answer3,concept3-1,concept3-2,concept3-3,concept3-4

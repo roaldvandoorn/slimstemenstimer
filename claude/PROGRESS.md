@@ -173,3 +173,11 @@
 
 ### Play-test confirmation (2026-12-03)
 - Developer confirmed: 3-6-9 blue outline and the Finale seen working in play; round logic (Open Deur/Puzzel/Ingelijst/Finale) judged correct. Phases 10c, 10c-2 and the 11a browser test marked complete in PLAN.md; status line updated to v0.4.0.
+
+### Plan: Phase 12b (2026-12-03)
+- Developer decisions: no database, no code signing (stay free), admin link on the front page unprotected, per-round reset of 'used' on the admin page, single-question entry/edit with optional topics, built-in questions edited as copy + disable original; topic weighting = Phase 13. Phase 12b (E1-E7) written into PLAN.md, target v0.5.0; nothing implemented.
+
+### Phase 12b implemented (2026-12-03)
+- E1 lobby footer link *Vragenbeheer*. E2 `CsvQuestionSource.ResetUsed(round)` + `POST bank/{round}/reset-used`; admin buttons per round / all rounds. E3 `POST/PUT/DELETE bank/{round}[/{key}]` + `POST bank/{round}/validate`. E4 `Create/Update/Delete/ValidateOne` in `CsvQuestionSource`: user questions in `<round>_handmatig.csv` (+ optional `topics` column; Puzzel topics in `<file>.topics.csv`), atomic rewrite, empty file removed, Puzzel number automatic/kept, edited question gets a new key. E5 built-in edit = copy + original disabled (load-time duplicate check ignores disabled questions). E6 admin form (fields per round, live validation, topic chips, Sorteer alfabetisch, delete). E7 12 new tests (`SingleQuestionTests`), 99 total green; Postman + README/SETUP/FORMAT/CLAUDE docs.
+- Validator: empty `topics` cell now allowed (C# and Python). Fixed a flaky test (`Internal_Round369_...`: a 1-char answer like "4" can appear in any JSON) by only asserting on answers of 4+ chars.
+- Browser-checked on a dev server with a temp data dir: create (Open Deur + topic), edit prefill, Puzzel form (3 x 5 fields, live OK). Not verified: Windows/macOS installs, edit of a built-in question in the UI. Not committed.

@@ -55,10 +55,12 @@ De server onthoudt welke vragen al zijn gesteld, ook als je hem herstart, zodat 
 
 #### Eigen vragen toevoegen of vragen uitzetten
 
-Open op de server-pc `http://localhost:5000/admin/questions.html` (op de Mac: poort 5001). Deze pagina werkt alleen op de server-pc zelf, zodat de antwoorden nooit bij de spelers terechtkomen.
+Klik in de lobby onderaan op **Vragenbeheer**, of open op de server-pc `http://localhost:5000/admin/questions.html` (op de Mac: poort 5001). Deze pagina werkt alleen op de server-pc zelf, zodat de antwoorden nooit bij de spelers terechtkomen.
 
 - Kies bovenin de ronde. Je ziet alle vragen met hun antwoorden; met het vinkje zet je een vraag uit of weer aan (een uitgezette vraag wordt niet meer gesteld). Ingebouwde vragen kun je uitzetten, niet verwijderen.
 - **Importeren:** kies een CSV-bestand of plak de inhoud, klik op **Controleren** (er wordt dan niets opgeslagen) en daarna op **Importeren**. Rijen met fouten, zoals een dubbele vraag, worden overgeslagen en in het rapport getoond; de rest wordt toegevoegd.
+- **Eén vraag toevoegen of bewerken:** klik op **Nieuwe vraag** of op **Bewerk** bij een vraag. Je krijgt een formulier met de velden van die ronde (bij Ingelijst een knop *Sorteer alfabetisch*), en kunt er optioneel onderwerpen bij kiezen. De controle loopt live mee; opslaan kan pas als alles klopt. Bewerk je een ingebouwde vraag, dan wordt er een gewijzigde kopie gemaakt en het origineel uitgezet. Eigen vragen kun je verwijderen.
+- **Gebruikt wissen:** met de knoppen boven de lijst zet je de *gebruikt*-markering van één ronde of van alle rondes terug, zonder eerst een lobby te starten.
 - **Exporteren:** met *Exporteer CSV* haal je alle vragen van een ronde op.
 - Je eigen vragen staan in de map `questions` in de datamap (`C:\ProgramData\SlimsteMensTimer` op Windows, `~/Library/Application Support/SlimsteMensTimer` op de Mac (in Finder: Ga → Ga naar map…, ⇧⌘G)) en blijven bij een update bewaard.
 

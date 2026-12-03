@@ -5,7 +5,11 @@ namespace SlimsteMensTimerServer.Services;
 
 /// <summary>One question in the admin list.</summary>
 public record QuestionListItem(string Key, string Text, IReadOnlyList<string> Answers,
-    IReadOnlyList<string> Concepts, string Origin, bool Disabled, bool Used);
+    IReadOnlyList<string> Concepts, string Origin, bool Disabled, bool Used,
+    IReadOnlyList<IReadOnlyList<string>> Topics);
+
+/// <summary>Outcome of creating/updating a single question.</summary>
+public record SaveResult(RowReport Report, string? Key, bool Saved);
 
 /// <summary>How many questions of a round exist and how many have not been used yet.</summary>
 public record QuestionPool(int Total, int Unused);
@@ -58,6 +62,7 @@ public class CsvQuestionSource : IQuestionSource
     private readonly string? _disabledPath;
     private readonly HashSet<string> _disabled = new();
     private readonly Dictionary<string, string> _origin = new();   // question key -> "seed" or user file name
+    private readonly Dictionary<string, IReadOnlyList<IReadOnlyList<string>>> _topics = new();   // user questions: tags (Puzzel: per group)
 
     private readonly Dictionary<RoundState, List<Question>> _pools = new();
     private readonly Dictionary<RoundState, Dictionary<string, DateTime>> _used = new();
@@ -80,8 +85,8 @@ public class CsvQuestionSource : IQuestionSource
             _disabledPath = Path.Combine(dataDirectory, DisabledFileName);
         }
         foreach (var (round, _) in Files) _used[round] = new Dictionary<string, DateTime>();
+        LoadDisabled();   // before the pools: disabled built-in questions do not count as duplicates of their edited copy
         LoadPools();
-        LoadDisabled();
 
         if (!string.IsNullOrWhiteSpace(dataDirectory))
         {
@@ -174,6 +179,7 @@ public class CsvQuestionSource : IQuestionSource
         lock (_lock)
         {
             _origin.Clear();
+            _topics.Clear();
             foreach (var (round, file) in Files)
             {
                 var pool = new List<Question>();
@@ -197,7 +203,8 @@ public class CsvQuestionSource : IQuestionSource
                         if (userFile.EndsWith(".topics.csv", StringComparison.OrdinalIgnoreCase)) continue;
                         try
                         {
-                            var report = QuestionValidator.Validate(round, File.ReadAllText(userFile, Encoding.UTF8), pool);
+                            var puzzelTopics = round == RoundState.Puzzel ? ReadPuzzelTopics(userFile) : new();
+                            var report = QuestionValidator.Validate(round, File.ReadAllText(userFile, Encoding.UTF8), pool.Where(q => !_disabled.Contains(q.Key)).ToList());
                             if (report.FileErrors.Count > 0)
                                 _logger?.LogWarning("User question file {File} skipped: {Errors}", userFile, string.Join("; ", report.FileErrors));
                             foreach (var row in report.Rows)
@@ -211,6 +218,15 @@ public class CsvQuestionSource : IQuestionSource
                                 var q = ToQuestion(round, row.Fields);
                                 pool.Add(q);
                                 _origin[q.Key] = Path.GetFileName(userFile);
+                                if (round == RoundState.Puzzel)
+                                {
+                                    var groups = Enumerable.Range(0, 3)
+                                        .Select(g => (IReadOnlyList<string>)puzzelTopics.GetValueOrDefault((q.Text, q.Answers[g]), []))
+                                        .ToList();
+                                    if (groups.Any(g => g.Count > 0)) _topics[q.Key] = groups;
+                                }
+                                else if (row.Topics is { Count: > 0 })
+                                    _topics[q.Key] = [row.Topics];
                             }
                         }
                         catch (Exception ex)
@@ -234,7 +250,8 @@ public class CsvQuestionSource : IQuestionSource
             if (!_pools.TryGetValue(round, out var pool)) return [];
             return pool.Select(q => new QuestionListItem(q.Key, q.Text, q.Answers, q.Concepts,
                 _origin.GetValueOrDefault(q.Key, "seed"), _disabled.Contains(q.Key),
-                _used[round].ContainsKey(q.Key))).ToList();
+                _used[round].ContainsKey(q.Key),
+                _topics.GetValueOrDefault(q.Key, []))).ToList();
         }
     }
 
@@ -321,6 +338,213 @@ public class CsvQuestionSource : IQuestionSource
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "Could not write {Path}", _disabledPath);
+        }
+    }
+
+    // ── single-question create / update / delete (Phase 12b) ──────────────────
+
+    private static string TopicsPath(string csvPath) => Path.ChangeExtension(csvPath, null) + ".topics.csv";
+
+    private static Dictionary<(string, string), IReadOnlyList<string>> ReadPuzzelTopics(string csvPath)
+    {
+        var result = new Dictionary<(string, string), IReadOnlyList<string>>();
+        var path = TopicsPath(csvPath);
+        if (!File.Exists(path)) return result;
+        foreach (var r in ParseCsv(File.ReadAllText(path, Encoding.UTF8)).Skip(1).Where(r => r.Count == 3))
+            result[(r[0], r[1])] = r[2].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                                       .Where(t => QuestionValidator.Topics.Contains(t)).ToList();
+        return result;
+    }
+
+    /// <summary>Column values of a question in file order (the inverse of <see cref="ToQuestion"/>).</summary>
+    private static List<string> ToFields(RoundState round, Question q)
+    {
+        var f = new List<string> { q.Text };
+        if (round == RoundState.Puzzel)
+            for (int g = 0; g < 3; g++) { f.Add(q.Answers[g]); f.AddRange(q.Concepts.Skip(g * 4).Take(4)); }
+        else f.AddRange(q.Answers);
+        return f;
+    }
+
+    private static List<List<string>> CleanTopics(RoundState round, IReadOnlyList<IReadOnlyList<string>>? topics)
+    {
+        int n = round == RoundState.Puzzel ? 3 : 1;
+        var result = new List<List<string>>();
+        for (int i = 0; i < n; i++)
+            result.Add((topics is not null && i < topics.Count ? topics[i] : [])
+                .Select(t => t.Trim()).Where(t => t.Length > 0).Distinct().ToList());
+        return result;
+    }
+
+    private int NextPuzzelNumber() =>
+        _pools[RoundState.Puzzel].Select(q => int.TryParse(q.Text.Replace("Puzzel ", ""), out var n) ? n : 0)
+                                 .DefaultIfEmpty(0).Max() + 1;
+
+    // Puzzel: the number is automatic (create) or kept (edit)
+    private List<string> Prepare(RoundState round, IReadOnlyList<string> fields, string? editKey)
+    {
+        var f = fields.Select(x => x ?? "").ToList();
+        if (round == RoundState.Puzzel)
+        {
+            var original = editKey is null ? null : _pools[round].FirstOrDefault(q => q.Key == editKey);
+            if (f.Count > 0) f[0] = original?.Text ?? $"Puzzel {NextPuzzelNumber()}";
+        }
+        return f;
+    }
+
+    /// <summary>Validates one question (create, or edit when <paramref name="editKey"/> is given: that question is left out of the duplicate check).</summary>
+    public RowReport ValidateOne(RoundState round, IReadOnlyList<string> fields,
+                                 IReadOnlyList<IReadOnlyList<string>>? topics, string? editKey = null)
+    {
+        lock (_lock)
+        {
+            var header = QuestionValidator.Header(round);
+            var clean = CleanTopics(round, topics);
+            var f = Prepare(round, fields, editKey);
+            if (f.Count != header.Length)
+                return new RowReport(2, f.FirstOrDefault() ?? "", f, [$"{f.Count} fields, expected {header.Length}"], []);
+
+            var withTopics = round != RoundState.Puzzel && clean[0].Count > 0;
+            var csv = string.Join(",", header.Select(CsvEscape).Concat(withTopics ? [CsvEscape("topics")] : [])) + "\n" +
+                      string.Join(",", f.Select(CsvEscape).Concat(withTopics ? [CsvEscape(string.Join(";", clean[0]))] : [])) + "\n";
+            var bank = (_pools.GetValueOrDefault(round) ?? []).Where(q => q.Key != editKey).ToList();
+            var report = QuestionValidator.Validate(round, csv, bank);
+            if (report.FileErrors.Count > 0)
+                return new RowReport(2, f[0], f, report.FileErrors, []);
+            var row = report.Rows[0];
+            if (round == RoundState.Puzzel)
+            {
+                var bad = clean.SelectMany(g => g).Where(t => !QuestionValidator.Topics.Contains(t)).Distinct().ToList();
+                if (bad.Count > 0) row = row with { Errors = row.Errors.Concat(bad.Select(t => $"unknown topic '{t}'")).ToList() };
+            }
+            return row;
+        }
+    }
+
+    public SaveResult Create(RoundState round, IReadOnlyList<string> fields, IReadOnlyList<IReadOnlyList<string>>? topics)
+        => Save(round, null, fields, topics);
+
+    /// <summary>
+    /// Replaces a question. A user question is rewritten in its own file; a built-in question stays
+    /// untouched: a modified copy is added (to the _handmatig file) and the original is disabled.
+    /// The changed question gets a new key, so its "used" mark is gone.
+    /// </summary>
+    public SaveResult Update(RoundState round, string key, IReadOnlyList<string> fields, IReadOnlyList<IReadOnlyList<string>>? topics)
+        => Save(round, key, fields, topics);
+
+    private SaveResult Save(RoundState round, string? editKey, IReadOnlyList<string> fields, IReadOnlyList<IReadOnlyList<string>>? topics)
+    {
+        if (_userDir is null) throw new InvalidOperationException("No data directory configured");
+        lock (_lock)
+        {
+            if (editKey is not null && !_pools[round].Any(q => q.Key == editKey))
+                throw new KeyNotFoundException(editKey);
+
+            var report = ValidateOne(round, fields, topics, editKey);
+            if (!report.Ok) return new SaveResult(report, null, false);
+
+            var q = ToQuestion(round, report.Fields);
+            var clean = CleanTopics(round, topics);
+            var tagList = (IReadOnlyList<IReadOnlyList<string>>)(clean.Any(g => g.Count > 0)
+                ? clean.Select(g => (IReadOnlyList<string>)g).ToList() : []);
+
+            var seedEdit = editKey is not null && _origin[editKey] == "seed";
+            var file = editKey is not null && !seedEdit ? _origin[editKey] : $"{QuestionValidator.FileStem(round)}_handmatig.csv";
+
+            var rows = RowsOf(round, file);
+            if (editKey is not null && !seedEdit)
+                rows[rows.FindIndex(r => r.Question.Key == editKey)] = (q, tagList);
+            else
+                rows.Add((q, tagList));
+
+            WriteUserFile(round, file, rows);
+
+            var changed = false;
+            if (editKey is not null) changed = seedEdit ? _disabled.Add(editKey) : _disabled.Remove(editKey);
+            if (changed) SaveDisabled();
+            LoadPools();
+            return new SaveResult(report, q.Key, true);
+        }
+    }
+
+    /// <summary>Deletes a user question (built-in questions can only be disabled).</summary>
+    public bool Delete(RoundState round, string key)
+    {
+        if (_userDir is null) throw new InvalidOperationException("No data directory configured");
+        lock (_lock)
+        {
+            if (!_origin.TryGetValue(key, out var file) || file == "seed" || !_pools[round].Any(q => q.Key == key))
+                return false;
+            var rows = RowsOf(round, file).Where(r => r.Question.Key != key).ToList();
+            WriteUserFile(round, file, rows);
+            if (_disabled.Remove(key)) SaveDisabled();
+            LoadPools();
+            return true;
+        }
+    }
+
+    private List<(Question Question, IReadOnlyList<IReadOnlyList<string>> Topics)> RowsOf(RoundState round, string file)
+        => _pools[round].Where(q => _origin.GetValueOrDefault(q.Key) == file)
+                        .Select(q => (q, _topics.GetValueOrDefault(q.Key, []))).ToList();
+
+    // Atomic (temp + move). A file without rows is removed. Non-Puzzel: a topics column when any row has topics;
+    // Puzzel: per-group topics in <file>.topics.csv.
+    private void WriteUserFile(RoundState round, string file, List<(Question Question, IReadOnlyList<IReadOnlyList<string>> Topics)> rows)
+    {
+        Directory.CreateDirectory(_userDir!);
+        var path = Path.Combine(_userDir!, file);
+        var topicsPath = TopicsPath(path);
+        void Write(string target, string text)
+        {
+            var tmp = target + ".tmp";
+            File.WriteAllText(tmp, text, new UTF8Encoding(false));
+            File.Move(tmp, target, overwrite: true);
+        }
+
+        if (rows.Count == 0)
+        {
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(topicsPath)) File.Delete(topicsPath);
+            return;
+        }
+
+        var header = QuestionValidator.Header(round).ToList();
+        var withTopics = round != RoundState.Puzzel && rows.Any(r => r.Topics.Count > 0 && r.Topics[0].Count > 0);
+        if (withTopics) header.Add("topics");
+        var sb = new StringBuilder();
+        sb.AppendLine(string.Join(",", header.Select(CsvEscape)));
+        foreach (var (q, tags) in rows)
+        {
+            var f = ToFields(round, q);
+            if (withTopics) f.Add(tags.Count > 0 ? string.Join(";", tags[0]) : "");
+            sb.AppendLine(string.Join(",", f.Select(CsvEscape)));
+        }
+        Write(path, sb.ToString());
+
+        if (round == RoundState.Puzzel)
+        {
+            var tb = new StringBuilder();
+            tb.AppendLine(string.Join(",", new[] { "questionText", "group", "topics" }.Select(CsvEscape)));
+            bool any = false;
+            foreach (var (q, tags) in rows)
+                for (int g = 0; g < 3 && g < tags.Count; g++)
+                    if (tags[g].Count > 0)
+                    {
+                        any = true;
+                        tb.AppendLine(string.Join(",", new[] { q.Text, q.Answers[g], string.Join(";", tags[g]) }.Select(CsvEscape)));
+                    }
+            if (any) Write(topicsPath, tb.ToString());
+            else if (File.Exists(topicsPath)) File.Delete(topicsPath);
+        }
+    }
+
+    /// <summary>Forgets the used questions of one round (also on disk).</summary>
+    public void ResetUsed(RoundState round)
+    {
+        lock (_lock)
+        {
+            if (_used.TryGetValue(round, out var u)) u.Clear();
+            SaveUsed();
         }
     }
 

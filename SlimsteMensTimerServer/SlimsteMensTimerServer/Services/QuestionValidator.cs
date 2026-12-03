@@ -7,7 +7,8 @@ namespace SlimsteMensTimerServer.Services;
 
 /// <summary>Result for one data row of a question file.</summary>
 public record RowReport(int Line, string Text, IReadOnlyList<string> Fields,
-                        IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings)
+                        IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings,
+                        IReadOnlyList<string>? Topics = null)
 {
     public bool Ok => Errors.Count == 0;
 }
@@ -115,10 +116,10 @@ public static class QuestionValidator
                 else if (fields[c] != fields[c].Trim()) errors.Add($"leading/trailing whitespace in {header[c]}");
                 else if (fields[c].Contains("  ")) warnings.Add($"double space in {header[c]}");
             }
+            string[] tags = [];
             if (withTopics)
             {
-                var tags = raw[^1].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                if (tags.Length == 0) errors.Add("no topics");
+                tags = raw[^1].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 foreach (var t in tags.Where(t => !Topics.Contains(t))) errors.Add($"unknown topic '{t}'");
             }
 
@@ -187,7 +188,7 @@ public static class QuestionValidator
                     seenSets.Add((set, line, text));
                 }
             }
-            reports.Add(new RowReport(line, text, fields, errors, warnings));
+            reports.Add(new RowReport(line, text, fields, errors, warnings, tags));
         }
 
         if (reports.Count == 0) fileErrors.Add("No data rows");

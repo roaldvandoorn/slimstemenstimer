@@ -198,8 +198,6 @@ def check_new_file(path: Path, rnd_arg):
         for n, row in enumerate(rows[1:], start=2):
             if len(row) == len(header) + 1:
                 tags = [t.strip() for t in row[-1].split(";") if t.strip()]
-                if not tags:
-                    err(f"{path.name} line {n}: no topics")
                 for t in tags:
                     if t not in TOPICS:
                         err(f"{path.name} line {n}: unknown topic {t!r}")

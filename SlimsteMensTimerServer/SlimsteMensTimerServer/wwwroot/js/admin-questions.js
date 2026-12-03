@@ -54,9 +54,167 @@
       tr.append(td0, el('td', q.text), el('td', answers),
                 el('td', q.origin === 'seed' ? 'ingebouwd' : q.origin),
                 el('td', q.used ? 'ja' : ''));
+      const tdA = el('td');
+      const bEdit = el('button', 'Bewerk', 'btn-s');
+      bEdit.addEventListener('click', () => openForm(q));
+      tdA.append(bEdit);
+      tr.append(tdA);
       body.append(tr);
     }
   }
+
+
+  // ── form (create / edit one question) ─────────────────────────────────────
+  const TOPICS = ['geschiedenis', 'aardrijkskunde', 'natuur', 'wetenschap', 'techniek', 'taal', 'sport',
+    'muziek', 'film/tv', 'literatuur', 'kunst', 'religie/mythologie', 'eten en drinken',
+    'Nederland en België', 'wereld'];
+  const ANSWERS = { round369: 1, opendeur: 4, finale: 5, ingelijst: 10 };
+  let editing = null;         // the question being edited (null = new)
+  let inputs = [];            // answer/concept inputs in column order (without the question text)
+  let textInput = null;
+  let topicBoxes = [];        // one array of checkboxes per topic group (Puzzel: 3, else 1)
+  let valTimer = null;
+
+  function topicChips(selected) {
+    const wrap = el('div', undefined, 'chips');
+    const boxes = [];
+    for (const t of TOPICS) {
+      const lab = el('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.value = t; cb.checked = selected.includes(t);
+      cb.addEventListener('change', scheduleValidate);
+      lab.append(cb, ' ' + t);
+      wrap.append(lab);
+      boxes.push(cb);
+    }
+    topicBoxes.push(boxes);
+    return wrap;
+  }
+
+  function field(parent, label, value) {
+    const l = el('label', label);
+    const i = document.createElement('input');
+    i.type = 'text'; i.value = value || '';
+    i.addEventListener('input', scheduleValidate);
+    parent.append(l, i);
+    return i;
+  }
+
+  function openForm(q) {
+    editing = q || null;
+    inputs = []; topicBoxes = []; textInput = null;
+    const body = $('formBody');
+    body.replaceChildren();
+    $('formTitle').textContent = q ? 'Vraag bewerken' : 'Nieuwe vraag';
+    $('formNote').textContent = q && q.origin === 'seed'
+      ? 'Dit is een ingebouwde vraag: opslaan maakt een gewijzigde kopie en zet het origineel uit. Verwijder de kopie en zet het origineel weer aan om terug te gaan.'
+      : '';
+    const topics = (q && q.topics) || [];
+
+    if (round === 'puzzel') {
+      body.append(el('div', q ? q.text : 'Puzzel: het nummer wordt automatisch bepaald.', 'muted'));
+      for (let g = 0; g < 3; g++) {
+        const fs = el('fieldset');
+        fs.append(el('legend', `Groep ${g + 1}`));
+        const grid = el('div', undefined, 'form-grid');
+        inputs.push(field(grid, 'Trefwoord', q ? q.answers[g] : ''));
+        for (let c = 0; c < 4; c++) inputs.push(field(grid, `Begrip ${c + 1}`, q ? q.concepts[g * 4 + c] : ''));
+        fs.append(grid, el('div', 'Onderwerpen (optioneel):', 'muted'), topicChips(topics[g] || []));
+        body.append(fs);
+      }
+    } else {
+      const grid = el('div', undefined, 'form-grid');
+      textInput = field(grid, 'Vraag', q ? q.text : '');
+      const n = ANSWERS[round];
+      for (let a = 0; a < n; a++) inputs.push(field(grid, n === 1 ? 'Antwoord' : `Antwoord ${a + 1}`, q ? q.answers[a] : ''));
+      body.append(grid, el('div', 'Onderwerpen (optioneel):', 'muted'), topicChips(topics[0] || []));
+    }
+    $('btnSort').style.display = round === 'ingelijst' ? 'inline-block' : 'none';
+    $('btnDelete').style.display = q && q.origin !== 'seed' ? 'inline-block' : 'none';
+    $('btnSave').disabled = true;
+    $('formReport').replaceChildren();
+    $('formPanel').style.display = 'block';
+    $('formPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    scheduleValidate();
+  }
+
+  function closeForm() { $('formPanel').style.display = 'none'; editing = null; }
+
+  function collect() {
+    const fields = round === 'puzzel' ? [''] : [textInput.value.trim()];
+    for (const i of inputs) fields.push(i.value.trim());
+    const topics = topicBoxes.map(b => b.filter(c => c.checked).map(c => c.value));
+    return { fields, topics, key: editing ? editing.key : null };
+  }
+
+  function showReport(rep) {
+    const box = $('formReport');
+    box.replaceChildren();
+    for (const e of rep.errors) box.append(el('div', e, 'err'));
+    for (const w of rep.warnings) box.append(el('div', w, 'warn'));
+    if (rep.ok && !rep.warnings.length) box.append(el('div', 'Controle: OK', 'ok'));
+  }
+
+  function scheduleValidate() {
+    $('btnSave').disabled = true;
+    clearTimeout(valTimer);
+    valTimer = setTimeout(async () => {
+      const body = collect();
+      if (body.fields.slice(round === 'puzzel' ? 1 : 0).some(f => f === '')) {
+        $('formReport').replaceChildren(el('div', 'Vul alle velden in.', 'muted'));
+        return;
+      }
+      const resp = await fetch(`/api/questions/bank/${round}/validate`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      if (resp.status === 403) return denied();
+      const rep = await resp.json();
+      showReport(rep);
+      $('btnSave').disabled = !rep.ok;
+    }, 300);
+  }
+
+  $('btnNew').addEventListener('click', () => openForm(null));
+  $('btnCancel').addEventListener('click', closeForm);
+  $('btnSort').addEventListener('click', () => {
+    const vals = inputs.map(i => i.value.trim());
+    vals.sort((a, b) => { const x = a.split(' / ')[0].toLowerCase(), y = b.split(' / ')[0].toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
+    inputs.forEach((i, n) => { i.value = vals[n]; });
+    scheduleValidate();
+  });
+  $('btnSave').addEventListener('click', async () => {
+    const body = collect();
+    const url = editing ? `/api/questions/bank/${round}/${editing.key}` : `/api/questions/bank/${round}`;
+    const resp = await fetch(url, {
+      method: editing ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    if (resp.status === 403) return denied();
+    const rep = await resp.json();
+    if (resp.ok) { closeForm(); $('listMsg').textContent = 'Vraag opgeslagen.'; await load(); }
+    else showReport(rep.report || { errors: ['Opslaan mislukt.'], warnings: [], ok: false });
+  });
+  $('btnDelete').addEventListener('click', async () => {
+    if (!editing || !confirm('Deze vraag definitief verwijderen?')) return;
+    const resp = await fetch(`/api/questions/bank/${round}/${editing.key}`, { method: 'DELETE' });
+    if (resp.ok) { closeForm(); $('listMsg').textContent = 'Vraag verwijderd.'; await load(); }
+    else $('formReport').replaceChildren(el('div', 'Verwijderen niet mogelijk.', 'err'));
+  });
+
+  // ── reset "used" ──────────────────────────────────────────────────────────
+  $('btnResetRound').addEventListener('click', async () => {
+    if (!confirm('Alle vragen van deze ronde weer als nieuw beschouwen?')) return;
+    const resp = await fetch(`/api/questions/bank/${round}/reset-used`, { method: 'POST' });
+    if (resp.status === 403) return denied();
+    $('listMsg').textContent = 'Gebruikt-markering van deze ronde gewist.';
+    await load();
+  });
+  $('btnResetAll').addEventListener('click', async () => {
+    if (!confirm('Alle vragen van alle rondes weer als nieuw beschouwen?')) return;
+    const resp = await fetch('/api/questions/reset', { method: 'POST' });
+    if (resp.status === 403) return denied();
+    $('listMsg').textContent = 'Gebruikt-markering van alle rondes gewist.';
+    await load();
+  });
 
   // ── import ─────────────────────────────────────────────────────────────
   async function importCsv(commit) {
@@ -105,6 +263,8 @@
     b.dataset.round = id;
     b.addEventListener('click', () => {
       round = id;
+      closeForm();
+      $('listMsg').textContent = '';
       $('report').style.display = 'none';
       $('importMsg').textContent = '';
       $('btnImport').disabled = true;

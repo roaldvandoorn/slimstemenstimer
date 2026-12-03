@@ -23,6 +23,10 @@
     .adm textarea { width: 100%; min-height: 140px; font-family: monospace; box-sizing: border-box; }
     .adm input[type=search] { padding: 6px; width: 260px; max-width: 100%; }
     .adm .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+    .adm .form-grid { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; align-items: center; margin: 8px 0; }
+    .adm .form-grid input[type=text] { width: 100%; box-sizing: border-box; padding: 5px; }
+    .adm fieldset { border: 1px solid rgba(255,255,255,.25); border-radius: 6px; margin: 8px 0; }
+    .adm .chips label { display: inline-block; margin: 2px 10px 2px 0; font-size: .85rem; white-space: nowrap; }
     .adm .muted { opacity: .75; font-size: .85rem; }
   </style>
 </head>
@@ -43,11 +47,28 @@
         <strong id="summary"></strong>
         <input type="search" id="filter" placeholder="Zoeken in vragen en antwoorden…" />
         <a id="exportLink" class="btn-s" href="#" style="text-decoration:none">Exporteer CSV</a>
+        <button class="btn-s" id="btnNew">Nieuwe vraag</button>
+        <button class="btn-s" id="btnResetRound">Gebruikt wissen (deze ronde)</button>
+        <button class="btn-s" id="btnResetAll">Gebruikt wissen (alle rondes)</button>
       </div>
+      <div id="listMsg" class="muted"></div>
       <table>
-        <thead><tr><th>Aan</th><th>Vraag</th><th>Antwoorden</th><th>Bron</th><th>Gebruikt</th></tr></thead>
+        <thead><tr><th>Aan</th><th>Vraag</th><th>Antwoorden</th><th>Bron</th><th>Gebruikt</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
+    </div>
+
+    <div class="card" id="formPanel" style="display:none">
+      <h2 id="formTitle"></h2>
+      <div class="muted" id="formNote"></div>
+      <div id="formBody"></div>
+      <div class="row">
+        <button class="btn-s" id="btnSave" disabled>Opslaan</button>
+        <button class="btn-s" id="btnSort" style="display:none">Sorteer alfabetisch</button>
+        <button class="btn-s" id="btnCancel">Annuleren</button>
+        <button class="btn-s" id="btnDelete" style="display:none">Verwijderen</button>
+      </div>
+      <div id="formReport"></div>
     </div>
 
     <div class="card">
