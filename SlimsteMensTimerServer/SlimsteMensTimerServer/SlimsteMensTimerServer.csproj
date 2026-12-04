@@ -12,7 +12,7 @@
 
   <!-- Internal question bank (round369.csv, opendeur.csv, ...), copied next to the exe -->
   <ItemGroup>
-    <Content Include="..\..\questions\seed\*.csv" Exclude="..\..\questions\seed\*.topics.csv"
+    <Content Include="..\..\questions\seed\*.csv"
              Link="questions\%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

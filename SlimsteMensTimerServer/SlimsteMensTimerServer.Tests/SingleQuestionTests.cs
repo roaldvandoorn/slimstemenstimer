@@ -122,6 +122,7 @@ public class SingleQuestionTests : IDisposable
         Assert.Equal("seed", item.Origin);
         Assert.Equal(["kunst"], item.Topics[0]);
 
+        // no topics at all is an explicit choice and survives a restart too
         src.Update(RoundState.OpenDeur, original.Key, Od(original.Text, original.Answers[0], original.Answers[1], original.Answers[2], original.Answers[3]), null);
         Assert.Empty(Source().List(RoundState.OpenDeur).Single(q => q.Key == original.Key).Topics);
     }

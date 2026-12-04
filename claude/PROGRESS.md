@@ -185,3 +185,12 @@
 ### Phase 12c (2026-12-04)
 - Node 20 warning: `upload-artifact` v5 -> v7, `download-artifact` v5 -> v8.
 - New CI job `package-linux` (`linux-x64` on ubuntu-latest, `linux-arm64` on ubuntu-24.04-arm): self-contained single file, port 5000, `installer/linux/start.sh`, native smoke test, `.tar.gz` attached to the release (second download step in the release job). Docs: README, SETUP (Dutch), RELEASING, CLAUDE.md. Not tried on real Linux hardware.
+
+### Phase 13 T1-T5 implemented (2026-12-04)
+- T1 import topics: `topics` column (Puzzel `topics1..3`), optional second file in topics-file format merged on question text (Puzzel: group name, else position + warning); `CommitImport` now stores topics (it dropped them before; Puzzel via `<file>.topics.csv`); export writes the topic columns; `POST import` also takes JSON `{csv, topics}`; admin page: second file picker, file warnings, topics column and a per-topic count overview. All five ChatGPT draft pairs import with topics (dry-run: 60/20/15/20/20 accepted).
+- T2 seed topics loaded (`*.topics.csv` now copied by the csproj); override logic in `topics.json` now compares with the shipped topics (explicit "no topics" supported).
+- T3 `TopicTally` + `Draw(round, asked, tally)` soft balancing, `GameSettings:TopicBalance`.
+- T5 tests (`TopicTests`, 12 new, 112 total green), FORMAT.md (prompts with 16 topics, Puzzel columns, second-file rules), checker `--topics`, README/SETUP/CLAUDE/Postman/appsettings.example. T6 (cultuur re-tag) still open: separate diff for developer review.
+
+### Phase 13 T6 done (2026-12-04)
+- A reviewer pass proposed `cultuur` for 22 of ~300 built-in questions (3-6-9 7, Open Deur 3, Ingelijst 1, Finale 5, Puzzel 6 groups); the developer accepted all 22 and asked to fix the tag errors found on the way: Atomium + G4 (+ Nederland en België), Guggenheim + Mount Rushmore (+ wereld), Finale `set` (+ sport) and `schaal` (+ muziek), Puzzel 9 Wijn (+ eten en drinken). Only the `*.topics.csv` files changed; checker 0 errors, 112 tests green.

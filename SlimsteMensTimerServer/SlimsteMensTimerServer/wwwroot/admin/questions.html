@@ -53,9 +53,17 @@
       </div>
       <div id="listMsg" class="muted"></div>
       <table>
-        <thead><tr><th>Aan</th><th>Vraag</th><th>Antwoorden</th><th>Bron</th><th>Gebruikt</th><th></th></tr></thead>
+        <thead><tr><th>Aan</th><th>Vraag</th><th>Antwoorden</th><th>Onderwerpen</th><th>Bron</th><th>Gebruikt</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary><strong>Onderwerpen in deze ronde</strong> <span class="muted" id="topicSummary"></span></summary>
+        <div class="muted">Aantal actieve vragen per onderwerp (een vraag kan er meer hebben). Bij het trekken van een vraag gaat de voorkeur uit naar een onderwerp dat in de ronde nog niet voorkwam; vragen zonder onderwerp tellen neutraal.</div>
+        <table id="topicTable"><tbody id="topicRows"></tbody></table>
+      </details>
     </div>
 
     <div class="card" id="formPanel" style="display:none">
@@ -73,8 +81,9 @@
 
     <div class="card">
       <h2>Vragen importeren</h2>
-      <div class="muted">CSV in het formaat van deze ronde. Eerst controleren (er wordt niets opgeslagen), dan importeren: alleen rijen zonder fouten worden toegevoegd.</div>
-      <div class="row"><input type="file" id="file" accept=".csv,text/csv,text/plain" /></div>
+      <div class="muted">CSV in het formaat van deze ronde, optioneel met een kolom <code>topics</code> (Puzzel: <code>topics1,topics2,topics3</code>). Eerst controleren (er wordt niets opgeslagen), dan importeren: alleen rijen zonder fouten worden toegevoegd.</div>
+      <div class="row"><label>Vragenbestand <input type="file" id="file" accept=".csv,text/csv,text/plain" /></label></div>
+      <div class="row"><label>Onderwerpenbestand (optioneel, <code>questionText,topics</code>) <input type="file" id="topicsFile" accept=".csv,text/csv,text/plain" /></label></div>
       <textarea id="csv" placeholder="…of plak hier de CSV (inclusief kopregel)"></textarea>
       <div class="row">
         <button class="btn-s" id="btnCheck">Controleren</button>

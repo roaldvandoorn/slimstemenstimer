@@ -20,7 +20,7 @@ Questions are written **in Dutch**; this document is in English.
 | Whitespace | no leading/trailing spaces, no double spaces |
 | Alternatives | accepted alternative answers in the **same field**, separated by ` / ` (space, slash, space): `Muggen / Luizen`. The first alternative is the one shown on the scoreboard. A `/` without spaces is not a separator (`film/tv`) |
 | Answers | short keywords or phrases, not sentences; correct Dutch spelling (Groene Boekje) |
-| Optional last column `topics` | zero or more topics from the list in section 4, separated by `;` (e.g. `kunst;Nederland en België`); the cell may be empty. Allowed for every round except Puzzel (see there) |
+| Optional last column(s) | `topics` (Puzzel: `topics1,topics2,topics3`, one per group): zero or more topics from the list in section 4, separated by `;` (e.g. `kunst;Nederland en België`); a cell may be empty. Topics can also come in a second file, see section 4 |
 
 File names: start with the round name so the checker can recognise the round — `round369…`, `opendeur…`, `puzzel…`, `ingelijst…`, `finale…` (e.g. `opendeur_dieren.csv`) — or pass `--round`.
 
@@ -72,7 +72,7 @@ Rules:
 - **The sought word must not be part of a concept.** If the connecting word is *Schild*, the concepts *Schildklier* and *Schildpad* are not allowed because the grid would give the answer away; use *klier* and *pad* instead. If no good Dutch word remains, replace the concept (or the whole puzzle).
 - Red herrings are welcome: concepts that seem to fit another group (but fit exactly one).
 - Wordplay and wide associations are fine; the connection must still be defensible.
-- **Topics for Puzzel** are given per group, so they cannot be a single extra column. Supply a separate file `<name>.topics.csv` with `questionText,group,topics` (3 rows per puzzle, `group` = the connecting word), or leave topics out. The import on the admin page reads one CSV only, so Puzzel topics are not imported from a file; set them per group in the question form instead.
+- **Topics for Puzzel** are given per group: three optional extra columns `topics1,topics2,topics3` after `concept3-4` (group 1, 2, 3; each cell `a;b`, may be empty), or a second topics file (section 4).
 
 ```csv
 questionText,answer1,concept1-1,concept1-2,concept1-3,concept1-4,answer2,concept2-1,concept2-2,concept2-3,concept2-4,answer3,concept3-1,concept3-2,concept3-3,concept3-4
@@ -121,13 +121,20 @@ Warnings need a human look: sometimes two questions legitimately ask something s
 
 ---
 
-## 4. Topics (optional)
+## 4. Topics (optional, but recommended)
 
-The built-in bank balances questions over 16 topics. Use exactly these spellings, 1–2 per question (3 is rare), separated by `;`:
+Topics make the game draw varied questions: within one round the game prefers a question whose topic has not come up yet. Questions without topics are still drawn, they just count as neutral. Use exactly these 16 spellings, 1–2 per question (3 is rare), separated by `;`:
 
 `geschiedenis`, `aardrijkskunde`, `natuur`, `wetenschap`, `techniek`, `taal`, `sport`, `muziek`, `film/tv`, `literatuur`, `kunst`, `religie/mythologie`, `eten en drinken`, `cultuur`, `Nederland en België`, `wereld`
 
 Definitions per topic are in [`README.md`](README.md). Only tag the core subject of the question.
+
+**Two ways to supply topics** (the import on the admin page and `validate_questions.py --check` accept both):
+
+1. **One file with an extra column** (preferred): `topics` as last column (Puzzel: `topics1,topics2,topics3`), see the examples per round.
+2. **A second file** next to the question file (the layout the built-in bank uses): `<name>.topics.csv` with the header `questionText,topics` (Puzzel: `questionText,group,topics`, 3 rows per puzzle, `group` = the connecting word). Rows are matched on the exact `questionText` (Puzzel: also on the connecting word; if the names differ, the position in the file is used and the import warns). On the admin page choose both files; with `--check` use `--topics <file>`.
+
+A topics file row without a matching question is a warning, an unknown topic is an error.
 
 ---
 
@@ -175,8 +182,9 @@ Rules:
   4 different short answers (keywords, no sentences).
 - Accepted alternatives of one answer go in the same field, separated by " / ".
 - "topics" contains 1 or 2 of: geschiedenis, aardrijkskunde, natuur, wetenschap, techniek, taal,
-  sport, muziek, film/tv, literatuur, kunst, religie/mythologie, eten en drinken,
-  Nederland en België, wereld (separated by ";").
+  sport, muziek, film/tv, literatuur, kunst, religie/mythologie, eten en drinken, cultuur,
+  Nederland en België, wereld (separated by ";"). Put them in the LAST COLUMN of the same CSV;
+  never in a separate file.
 - Original questions, never copied from existing quizzes. Not time-bound (no current office
   holders, records, "newest ..."). Only facts you are certain of; mix easy and hard.
 - Do not repeat these existing questions: {A_FEW_EXISTING_QUESTIONS_OR_TOPICS}
@@ -200,10 +208,14 @@ the 12 concepts shuffled and must find the three connecting words.
 
 Write {COUNT} puzzles. Output ONLY a CSV file (UTF-8, no commentary, no code fences) with exactly
 this header:
-questionText,answer1,concept1-1,concept1-2,concept1-3,concept1-4,answer2,concept2-1,concept2-2,concept2-3,concept2-4,answer3,concept3-1,concept3-2,concept3-3,concept3-4
+questionText,answer1,concept1-1,concept1-2,concept1-3,concept1-4,answer2,concept2-1,concept2-2,concept2-3,concept2-4,answer3,concept3-1,concept3-2,concept3-3,concept3-4,topics1,topics2,topics3
 
 Rules:
 - questionText is "Puzzel 1", "Puzzel 2", ... (never a hint).
+- topics1, topics2, topics3 hold, for group 1, 2 and 3, 1 or 2 of: geschiedenis, aardrijkskunde,
+  natuur, wetenschap, techniek, taal, sport, muziek, film/tv, literatuur, kunst,
+  religie/mythologie, eten en drinken, cultuur, Nederland en België, wereld (separated by ";").
+  They are the LAST THREE COLUMNS of the same CSV; never a separate file.
 - All 15 words of a puzzle are different, and no word is used in more than one puzzle.
 - A concept must NOT contain its connecting word (for "Schild" do not use "Schildpad"; use
   "pad" instead, or choose another concept).

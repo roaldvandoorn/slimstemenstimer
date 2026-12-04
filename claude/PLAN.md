@@ -1,6 +1,21 @@
 # De Slimste Mens Timer — Plan
 
-## Status: v0.4.0 released (question management, verified on Windows and Intel Mac). v0.5.0 released (Phase 12b: single-question entry/edit, admin link, per-round reset of used); Phase 12c (Linux builds, Node 24 action versions) in progress, target v0.5.1; then Phase 13 (topic weighting). Open: osx-arm64 untested on hardware, Windows code signing postponed.
+## Status: v0.4.0 released (question management, verified on Windows and Intel Mac). v0.5.0 released (Phase 12b: single-question entry/edit, admin link, per-round reset of used); v0.5.1 released (Phase 12c: Linux builds, Node 24 actions); Phase 13 (topic weighting, topics on import, `cultuur` re-tag) implemented, release v0.6.0 pending. Open: osx-arm64 untested on hardware, Windows code signing postponed.
+
+---
+
+## Phase 13 — Topic weighting and topics on import ✅ Implemented 2026-12-04 (T1–T6), committed, release v0.6.0 pending
+
+Goal: a game does not draw the same topic twice in a round while the pool allows it, and imported questions can carry topics.
+
+| # | Step | Notes |
+|---|------|-------|
+| T1 | **Import topics**: non-Puzzel keeps the optional last column `topics`; Puzzel gets optional `topics1,topics2,topics3` (one cell per group, `a;b`). The import also accepts a second file in the sidecar format (`questionText,topics` / `questionText,group,topics`, as ChatGPT generated it), merged on question text (Puzzel: + group). Unknown topic = error; sidecar line without a matching question = warning; questions without topics are imported ("N without topics, neutral in the weighting"). `CommitImport` now stores the topics (it dropped them before). Export writes the topic column(s) too | Admin page: two file pickers (or one multi-select); `POST import` accepts JSON `{csv, topics}` besides plain text ✅ Done 2026-12-04 |
+| T2 | **Built-in topics loaded**: the seed `*.topics.csv` files are copied next to the exe and read at load time (key by question text; Puzzel by text + keyword); `topics.json` overrides win | `csproj` no longer excludes `*.topics.csv` ✅ Done 2026-12-04 |
+| T3 | **Weighted draw**: `Session` keeps a topic tally per round (reset at round start) and per game. `Draw` picks randomly among the free questions with the lowest sum of round counts of their topics, ties broken by game counts; questions without topics count as neutral (tie with the best). Soft preference: never blocks a draw. `GameSettings:TopicBalance` (default true) switches it off | `IQuestionSource.Draw(round, asked, tally)` ✅ Done 2026-12-04 |
+| T4 | **Admin overview**: per round, number of active questions per topic and without topic | computed in `admin-questions.js` ✅ Done 2026-12-04 |
+| T5 | Tests, docs (README, SETUP, FORMAT.md incl. prompts with the 16 topics and the Puzzel columns, CLAUDE.md, Postman), checker `validate_questions.py --check` with the same formats | ✅ Done 2026-12-04 |
+| T6 | **Re-tag with `cultuur`** (separate data change, after T1–T5): a reviewer pass over the ~300 built-in questions proposes `cultuur` where it fits (definition in `questions/README.md`); the developer reviews the diff before it is merged | ✅ Done 2026-12-04: 22 `cultuur` tags added (3-6-9 7, Open Deur 3, Ingelijst 1, Finale 5, Puzzel 6 groups) + 7 tag fixes (Atomium, G4, Guggenheim, Mount Rushmore, set, schaal, Puzzel 9 Wijn); reviewed by the developer |
 
 ---
 

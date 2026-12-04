@@ -30,7 +30,10 @@ builder.Services.AddSingleton<CsvQuestionSource>(sp =>
         ? Path.Combine(AppContext.BaseDirectory, "questions")
         : Path.GetFullPath(configured, AppContext.BaseDirectory);
     return new CsvQuestionSource(dir, sp.GetRequiredService<ILogger<CsvQuestionSource>>(),
-                                 dataDirectory: DataDirectory.Resolve(builder.Configuration));
+                                 dataDirectory: DataDirectory.Resolve(builder.Configuration))
+    {
+        TopicBalance = builder.Configuration.GetValue("GameSettings:TopicBalance", true),
+    };
 });
 builder.Services.AddSingleton<IQuestionSource>(sp => sp.GetRequiredService<CsvQuestionSource>());
 builder.Services.AddHostedService<HeartbeatMonitor>();

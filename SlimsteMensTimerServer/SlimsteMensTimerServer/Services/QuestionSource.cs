@@ -14,6 +14,27 @@ public record SaveResult(RowReport Report, string? Key, bool Saved);
 /// <summary>How many questions of a round exist and how many have not been used yet.</summary>
 public record QuestionPool(int Total, int Unused);
 
+/// <summary>
+/// How often each topic was drawn in the current round and in the whole game; used to prefer topics that
+/// have not come up yet (soft preference, see <see cref="CsvQuestionSource.Draw"/>).
+/// </summary>
+public class TopicTally
+{
+    public Dictionary<string, int> Round { get; } = new();
+    public Dictionary<string, int> Game { get; } = new();
+
+    public void StartRound() => Round.Clear();
+
+    public void Add(IEnumerable<string> topics)
+    {
+        foreach (var t in topics.Distinct())
+        {
+            Round[t] = Round.GetValueOrDefault(t) + 1;
+            Game[t] = Game.GetValueOrDefault(t) + 1;
+        }
+    }
+}
+
 /// <summary>Source of questions for the internal question mode.</summary>
 public interface IQuestionSource
 {
@@ -26,7 +47,7 @@ public interface IQuestionSource
     /// the round is reset; questions already asked in this game are only repeated as a last resort.
     /// Null when the round has no questions.
     /// </summary>
-    Question? Draw(RoundState round, ISet<string>? askedThisGame = null);
+    Question? Draw(RoundState round, ISet<string>? askedThisGame = null, TopicTally? tally = null);
 
     /// <summary>Pool size and number of unused questions of a round.</summary>
     QuestionPool GetPool(RoundState round);
@@ -63,6 +84,7 @@ public class CsvQuestionSource : IQuestionSource
     private readonly HashSet<string> _disabled = new();
     private string? _topicOverridesPath;   // <data dir>/topics.json: topics of built-in questions (key -> tags)
     private Dictionary<string, List<List<string>>> _topicOverrides = new();
+    private readonly Dictionary<string, IReadOnlyList<IReadOnlyList<string>>> _seedTopics = new();   // as shipped, before overrides
     private readonly Dictionary<string, string> _origin = new();   // question key -> "seed" or user file name
     private readonly Dictionary<string, IReadOnlyList<IReadOnlyList<string>>> _topics = new();   // user questions: tags (Puzzel: per group)
 
@@ -133,7 +155,33 @@ public class CsvQuestionSource : IQuestionSource
         }
     }
 
-    public Question? Draw(RoundState round, ISet<string>? askedThisGame = null)
+    /// <summary>When true, <see cref="Draw"/> prefers questions whose topics have not come up yet in the round.</summary>
+    public bool TopicBalance { get; set; } = true;
+
+    private IReadOnlyList<string> TopicsOf(string key) =>
+        _topics.TryGetValue(key, out var groups) ? groups.SelectMany(g => g).Distinct().ToList() : [];
+
+    /// <summary>
+    /// Among the candidate indexes, keeps those with the lowest topic score: the sum over the question's topics of
+    /// how often each was drawn this round (ties: in this game). Questions without topics count as neutral, they tie
+    /// with the best-scoring tagged question. Never empties the list.
+    /// </summary>
+    private List<int> Balanced(List<Question> pool, List<int> candidates, TopicTally tally)
+    {
+        var scored = candidates.Select(i =>
+        {
+            var topics = TopicsOf(pool[i].Key);
+            return (Index: i, Tagged: topics.Count > 0,
+                    Round: topics.Sum(t => tally.Round.GetValueOrDefault(t)),
+                    Game: topics.Sum(t => tally.Game.GetValueOrDefault(t)));
+        }).ToList();
+        var tagged = scored.Where(x => x.Tagged).ToList();
+        if (tagged.Count == 0) return candidates;
+        var best = tagged.Min(x => (x.Round, x.Game));
+        return scored.Where(x => !x.Tagged || (x.Round, x.Game) == best).Select(x => x.Index).ToList();
+    }
+
+    public Question? Draw(RoundState round, ISet<string>? askedThisGame = null, TopicTally? tally = null)
     {
         lock (_lock)
         {
@@ -157,7 +205,9 @@ public class CsvQuestionSource : IQuestionSource
                 if (free.Count == 0) free = Enumerable.Range(0, pool.Count).ToList();
             }
 
-            var pick = pool[free[_random.Next(free.Count)]];
+            var candidates = TopicBalance && tally is not null ? Balanced(pool, free, tally) : free;
+            var pick = pool[candidates[_random.Next(candidates.Count)]];
+            tally?.Add(TopicsOf(pick.Key));
             used[pick.Key] = DateTime.UtcNow;
             SaveUsed();
             return Shuffled(round, pick);
@@ -193,6 +243,7 @@ public class CsvQuestionSource : IQuestionSource
         {
             _origin.Clear();
             _topics.Clear();
+            _seedTopics.Clear();
             foreach (var (round, file) in Files)
             {
                 var pool = new List<Question>();
@@ -207,6 +258,7 @@ public class CsvQuestionSource : IQuestionSource
                     _logger?.LogError(ex, "Could not read question file {Path}", path);
                 }
                 foreach (var q in pool) _origin[q.Key] = "seed";
+                LoadSeedTopics(round, pool);
 
                 if (_userDir is not null && Directory.Exists(_userDir))
                 {
@@ -233,9 +285,11 @@ public class CsvQuestionSource : IQuestionSource
                                 _origin[q.Key] = Path.GetFileName(userFile);
                                 if (round == RoundState.Puzzel)
                                 {
-                                    var groups = Enumerable.Range(0, 3)
-                                        .Select(g => (IReadOnlyList<string>)puzzelTopics.GetValueOrDefault((q.Text, q.Answers[g]), []))
-                                        .ToList();
+                                    var groups = row.TopicGroups is { Count: 3 } own && own.Any(g => g.Count > 0)
+                                        ? own.ToList()
+                                        : Enumerable.Range(0, 3)
+                                            .Select(g => (IReadOnlyList<string>)puzzelTopics.GetValueOrDefault((q.Text, q.Answers[g]), []))
+                                            .ToList();
                                     if (groups.Any(g => g.Count > 0)) _topics[q.Key] = groups;
                                 }
                                 else if (row.Topics is { Count: > 0 })
@@ -252,10 +306,51 @@ public class CsvQuestionSource : IQuestionSource
             }
             foreach (var (key, tags) in _topicOverrides)
                 if (_origin.GetValueOrDefault(key) == "seed")
-                    _topics[key] = tags.Select(g => (IReadOnlyList<string>)g).ToList();
+                {
+                    if (tags.Any(g => g.Count > 0)) _topics[key] = tags.Select(g => (IReadOnlyList<string>)g).ToList();
+                    else _topics.Remove(key);   // an explicit "no topics"
+                }
         }
         _logger?.LogInformation("Question bank: {Counts}",
             string.Join(", ", _pools.Select(p => $"{p.Key}={p.Value.Count}")));
+    }
+
+    /// <summary>
+    /// Topics of the built-in questions: <c>&lt;stem&gt;.topics.csv</c> next to the seed file
+    /// (<c>questionText,topics</c>; Puzzel: <c>questionText,group,topics</c>). Missing file = no topics.
+    /// </summary>
+    private void LoadSeedTopics(RoundState round, List<Question> pool)
+    {
+        var path = Path.Combine(_directory, QuestionValidator.FileStem(round) + ".topics.csv");
+        if (!File.Exists(path)) return;
+        try
+        {
+            var rows = ParseCsv(File.ReadAllText(path, Encoding.UTF8)).Skip(1).Where(r => r.Count > 1).ToList();
+            static IReadOnlyList<string> Tags(string cell) => cell
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(t => QuestionValidator.Topics.Contains(t)).ToList();
+            if (round == RoundState.Puzzel)
+            {
+                var map = rows.Where(r => r.Count == 3).ToDictionary(r => (r[0], r[1]), r => Tags(r[2]));
+                foreach (var q in pool)
+                {
+                    var groups = Enumerable.Range(0, 3)
+                        .Select(g => map.GetValueOrDefault((q.Text, q.Answers[g]), []))
+                        .ToList();
+                    if (groups.Any(g => g.Count > 0)) { _topics[q.Key] = groups; _seedTopics[q.Key] = groups; }
+                }
+            }
+            else
+            {
+                var map = rows.Where(r => r.Count == 2).GroupBy(r => r[0]).ToDictionary(g => g.Key, g => Tags(g.Last()[1]));
+                foreach (var q in pool)
+                    if (map.TryGetValue(q.Text, out var tags) && tags.Count > 0) { _topics[q.Key] = [tags]; _seedTopics[q.Key] = [tags]; }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Could not read topics file {Path}", path);
+        }
     }
 
     /// <summary>Questions of a round as listed in the admin UI.</summary>
@@ -284,10 +379,10 @@ public class CsvQuestionSource : IQuestionSource
     }
 
     /// <summary>Validates a CSV file against the current bank without changing anything.</summary>
-    public ImportReport PreviewImport(RoundState round, string csvText)
+    public ImportReport PreviewImport(RoundState round, string csvText, string? topicsCsv = null)
     {
         lock (_lock)
-            return QuestionValidator.Validate(round, csvText, _pools.GetValueOrDefault(round) ?? []);
+            return QuestionValidator.Validate(round, csvText, _pools.GetValueOrDefault(round) ?? [], topicsCsv);
     }
 
     /// <summary>
@@ -295,29 +390,30 @@ public class CsvQuestionSource : IQuestionSource
     /// A file with file-level errors (bad header) imports nothing; rows with errors are skipped and reported.
     /// Puzzel numbers are renumbered to continue after the existing puzzles.
     /// </summary>
-    public (ImportReport Report, string? File) CommitImport(RoundState round, string csvText)
+    public (ImportReport Report, string? File) CommitImport(RoundState round, string csvText, string? topicsCsv = null)
     {
         if (_userDir is null) throw new InvalidOperationException("No data directory configured");
         lock (_lock)
         {
-            var report = QuestionValidator.Validate(round, csvText, _pools.GetValueOrDefault(round) ?? []);
+            var report = QuestionValidator.Validate(round, csvText, _pools.GetValueOrDefault(round) ?? [], topicsCsv);
             var good = report.FileErrors.Count == 0 ? report.Rows.Where(r => r.Ok).ToList() : [];
             if (good.Count == 0) return (report, null);
 
-            var rows = good.Select(r => r.Fields.ToList()).ToList();
-            if (round == RoundState.Puzzel)
+            int next = round == RoundState.Puzzel ? NextPuzzelNumber() : 0;
+            var rows = new List<(Question Question, IReadOnlyList<IReadOnlyList<string>> Topics)>();
+            foreach (var r in good)
             {
-                int next = (_pools[round].Select(q => int.TryParse(q.Text.Replace("Puzzel ", ""), out var n) ? n : 0)
-                                          .DefaultIfEmpty(0).Max()) + 1;
-                foreach (var r in rows) r[0] = $"Puzzel {next++}";
+                var fields = r.Fields.ToList();
+                if (round == RoundState.Puzzel) fields[0] = $"Puzzel {next++}";
+                IReadOnlyList<IReadOnlyList<string>> tags = round == RoundState.Puzzel
+                    ? (r.TopicGroups ?? [])
+                    : (r.Topics is { Count: > 0 } ? [r.Topics] : []);
+                if (tags.All(g => g.Count == 0)) tags = [];
+                rows.Add((ToQuestion(round, fields), tags));
             }
 
-            Directory.CreateDirectory(_userDir);
             var name = $"{QuestionValidator.FileStem(round)}_import_{DateTime.UtcNow:yyyyMMddHHmmssfff}.csv";
-            var sb = new StringBuilder();
-            sb.AppendLine(string.Join(",", QuestionValidator.Header(round).Select(CsvEscape)));
-            foreach (var r in rows) sb.AppendLine(string.Join(",", r.Select(CsvEscape)));
-            File.WriteAllText(Path.Combine(_userDir, name), sb.ToString(), new UTF8Encoding(false));
+            WriteUserFile(round, name, rows);
             LoadPoolsUnlocked();
             return (report, name);
         }
@@ -486,8 +582,12 @@ public class CsvQuestionSource : IQuestionSource
             // as the original, so the topics are stored as an override in topics.json instead.
             if (seedEdit && q.Key == editKey)
             {
-                if (tagList.Count > 0) _topicOverrides[editKey!] = tagList.Select(g => g.ToList()).ToList();
-                else _topicOverrides.Remove(editKey!);
+                var shipped = _seedTopics.GetValueOrDefault(editKey!, []);
+                bool same = shipped.Count == tagList.Count && shipped.Zip(tagList).All(z => z.First.SequenceEqual(z.Second))
+                            || (shipped.Count == 0 && tagList.Count == 0);
+                if (same) _topicOverrides.Remove(editKey!);
+                else _topicOverrides[editKey!] = tagList.Select(g => g.ToList()).ToList();   // may be empty: "no topics"
+                
                 SaveTopicOverrides();
                 LoadPools();
                 return new SaveResult(report, q.Key, true);

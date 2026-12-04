@@ -23,12 +23,37 @@
     render();
   }
 
+  // number of active questions per topic (a question counts once per topic it carries)
+  function renderTopics() {
+    const counts = new Map(TOPICS.map(t => [t, 0]));
+    let none = 0, active = 0;
+    for (const q of data.questions) {
+      if (q.disabled) continue;
+      active++;
+      const own = new Set(q.topics.flat());
+      if (own.size === 0) none++;
+      for (const t of own) counts.set(t, (counts.get(t) || 0) + 1);
+    }
+    $('topicSummary').textContent = none ? `(${none} van ${active} vragen zonder onderwerp)` : '';
+    const rows = $('topicRows');
+    rows.replaceChildren();
+    for (const [t, n] of counts) {
+      const tr = el('tr');
+      tr.append(el('td', t), el('td', String(n)));
+      rows.append(tr);
+    }
+    const tr = el('tr');
+    tr.append(el('td', 'zonder onderwerp'), el('td', String(none)));
+    rows.append(tr);
+  }
+
   function render() {
     const f = $('filter').value.trim().toLowerCase();
     $('summary').textContent =
       `${data.total} actieve vragen, ${data.unused} nog niet gebruikt` +
       (data.questions.length !== data.total ? ` (${data.questions.length - data.total} uitgeschakeld)` : '');
     $('exportLink').href = `/api/questions/bank/${round}/export`;
+    renderTopics();
     const body = $('rows');
     body.replaceChildren();
     for (const q of data.questions) {
@@ -51,7 +76,10 @@
         if (r.ok) load(); else cb.checked = !cb.checked;
       });
       td0.append(cb);
-      tr.append(td0, el('td', q.text), el('td', answers),
+      const topics = round === 'puzzel'
+        ? q.topics.map(g => g.join(', ')).filter(Boolean).join(' | ')
+        : (q.topics[0] || []).join(', ');
+      tr.append(td0, el('td', q.text), el('td', answers), el('td', topics),
                 el('td', q.origin === 'seed' ? 'ingebouwd' : q.origin),
                 el('td', q.used ? 'ja' : ''));
       const tdA = el('td');
@@ -217,12 +245,13 @@
   });
 
   // ── import ─────────────────────────────────────────────────────────────
+  let topicsText = '';
   async function importCsv(commit) {
     const text = $('csv').value;
     if (!text.trim()) { $('importMsg').textContent = 'Geen CSV opgegeven.'; return; }
-    const resp = await fetch(`/api/questions/bank/${round}/import?commit=${commit}`, {
-      method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: text,
-    });
+    const resp = await fetch(`/api/questions/bank/${round}/import?commit=${commit}`, topicsText.trim()
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv: text, topics: topicsText }) }
+      : { method: 'POST', headers: { 'Content-Type': 'text/plain; charset=utf-8' }, body: text });
     if (resp.status === 403) return denied();
     const rep = await resp.json();
     const rows = $('reportRows');
@@ -230,10 +259,14 @@
     for (const e of rep.fileErrors) {
       const tr = el('tr'); tr.append(el('td', '—'), el('td', 'Bestand'), el('td', e, 'err')); rows.append(tr);
     }
+    for (const w of rep.fileWarnings || []) {
+      const tr = el('tr'); tr.append(el('td', '—'), el('td', 'Bestand'), el('td', w, 'warn')); rows.append(tr);
+    }
     for (const r of rep.rows) {
       const tr = el('tr');
       const res = el('td');
       if (r.ok && !r.warnings.length) res.append(el('span', 'OK', 'ok'));
+      if (r.ok && r.topics && r.topics.length) res.append(el('div', 'onderwerpen: ' + r.topics.join(', '), 'muted'));
       for (const e of r.errors) res.append(el('div', e, 'err'));
       for (const w of r.warnings) res.append(el('div', w, 'warn'));
       tr.append(el('td', String(r.line)), el('td', r.text), res);
@@ -255,6 +288,11 @@
     const f = e.target.files[0];
     if (f) { $('csv').value = await f.text(); $('btnImport').disabled = true; }
   });
+  $('topicsFile').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    topicsText = f ? await f.text() : '';
+    $('btnImport').disabled = true;
+  });
   $('filter').addEventListener('input', () => data && render());
 
   const tabs = $('tabs');
@@ -268,6 +306,8 @@
       $('report').style.display = 'none';
       $('importMsg').textContent = '';
       $('btnImport').disabled = true;
+      topicsText = '';
+      $('topicsFile').value = '';
       tabs.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
       load();
     });

@@ -8,13 +8,15 @@ namespace SlimsteMensTimerServer.Services;
 /// <summary>Result for one data row of a question file.</summary>
 public record RowReport(int Line, string Text, IReadOnlyList<string> Fields,
                         IReadOnlyList<string> Errors, IReadOnlyList<string> Warnings,
-                        IReadOnlyList<string>? Topics = null)
+                        IReadOnlyList<string>? Topics = null,
+                        IReadOnlyList<IReadOnlyList<string>>? TopicGroups = null)   // Puzzel: one list per group; Topics = their union
 {
     public bool Ok => Errors.Count == 0;
 }
 
 /// <summary>Result of validating a whole file (dry-run). Rows with errors are never imported.</summary>
-public record ImportReport(RoundState Round, IReadOnlyList<string> FileErrors, IReadOnlyList<RowReport> Rows)
+public record ImportReport(RoundState Round, IReadOnlyList<string> FileErrors, IReadOnlyList<RowReport> Rows,
+                           IReadOnlyList<string>? FileWarnings = null)
 {
     public int Accepted => FileErrors.Count == 0 ? Rows.Count(r => r.Ok) : 0;
     public int Rejected => Rows.Count - Accepted;
@@ -67,8 +69,23 @@ public static class QuestionValidator
     private static HashSet<string> AnswerSet(IEnumerable<string> a) => a.Select(x => Normalize(First(x))).ToHashSet();
     private static HashSet<string> Words(string t) => Normalize(t).Split(' ').Where(w => w.Length > 2).ToHashSet();
 
-    /// <summary>Validates CSV text for a round against the bank (the existing questions of that round).</summary>
-    public static ImportReport Validate(RoundState round, string csvText, IReadOnlyList<Question> bank)
+    /// <summary>Extra topic column(s) a question file may carry: <c>topics</c>, or for Puzzel <c>topics1..3</c> (one per group).</summary>
+    public static string[] TopicColumns(RoundState round) =>
+        round == RoundState.Puzzel ? ["topics1", "topics2", "topics3"] : ["topics"];
+
+    public static string[] TopicsFileHeader(RoundState round) =>
+        round == RoundState.Puzzel ? ["questionText", "group", "topics"] : ["questionText", "topics"];
+
+    private static string[] SplitTopics(string cell) =>
+        cell.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    /// <summary>
+    /// Validates CSV text for a round against the bank (the existing questions of that round).
+    /// <paramref name="topicsCsv"/> is an optional second file in the "topics file" format
+    /// (<c>questionText,topics</c> / Puzzel: <c>questionText,group,topics</c>); its topics are merged into
+    /// rows that have no topics of their own.
+    /// </summary>
+    public static ImportReport Validate(RoundState round, string csvText, IReadOnlyList<Question> bank, string? topicsCsv = null)
     {
         var fileErrors = new List<string>();
         var reports = new List<RowReport>();
@@ -77,12 +94,36 @@ public static class QuestionValidator
         if (csvText.StartsWith('﻿')) fileErrors.Add("File starts with a BOM; save as UTF-8 without BOM");
         if (parsed.Count == 0) { fileErrors.Add("Empty file"); return new ImportReport(round, fileErrors, reports); }
 
+        var topicCols = TopicColumns(round);
         var head = parsed[0];
-        bool withTopics = head.SequenceEqual(header.Append("topics"));
+        bool withTopics = head.SequenceEqual(header.Concat(topicCols));
         if (!withTopics && !head.SequenceEqual(header))
         {
-            fileErrors.Add($"Header must be: {string.Join(",", header)}[,topics]");
+            fileErrors.Add($"Header must be: {string.Join(",", header)}[,{string.Join(",", topicCols)}]");
             return new ImportReport(round, fileErrors, reports);
+        }
+
+        // optional second file with topics (sidecar format), merged on question text (Puzzel: + group)
+        var fileWarnings = new List<string>();
+        var sidecar = new Dictionary<string, List<SideTopics>>();
+        if (!string.IsNullOrWhiteSpace(topicsCsv))
+        {
+            var tp = CsvQuestionSource.ParseCsv(topicsCsv.TrimStart('\uFEFF'));
+            var tHeader = TopicsFileHeader(round);
+            if (tp.Count == 0 || !tp[0].SequenceEqual(tHeader))
+            {
+                fileErrors.Add($"Topics file header must be: {string.Join(",", tHeader)}");
+                return new ImportReport(round, fileErrors, reports);
+            }
+            for (int i = 1; i < tp.Count; i++)
+            {
+                var r = tp[i];
+                if (r.Count == 1 && r[0].Length == 0) continue;
+                if (r.Count != tHeader.Length) { fileWarnings.Add($"topics file line {i + 1}: {r.Count} columns, expected {tHeader.Length}; skipped"); continue; }
+                var key = r[0].Trim();
+                if (!sidecar.TryGetValue(key, out var list)) sidecar[key] = list = new();
+                list.Add(new SideTopics(round == RoundState.Puzzel ? r[1].Trim() : "", SplitTopics(r[^1]), i + 1));
+            }
         }
 
         var puzzel = round == RoundState.Puzzel;
@@ -102,7 +143,7 @@ public static class QuestionValidator
             if (raw.Count == 1 && raw[0].Length == 0) continue;   // blank line
             var errors = new List<string>();
             var warnings = new List<string>();
-            int cols = header.Length + (withTopics ? 1 : 0);
+            int cols = header.Length + (withTopics ? topicCols.Length : 0);
             if (raw.Count != cols)
             {
                 reports.Add(new RowReport(line, raw.FirstOrDefault() ?? "", raw, [$"{raw.Count} columns, expected {cols}"], []));
@@ -116,12 +157,39 @@ public static class QuestionValidator
                 else if (fields[c] != fields[c].Trim()) errors.Add($"leading/trailing whitespace in {header[c]}");
                 else if (fields[c].Contains("  ")) warnings.Add($"double space in {header[c]}");
             }
-            string[] tags = [];
+            // topics: from the row itself, else from the second file
+            var groupTags = new List<string[]>();
             if (withTopics)
+                foreach (var cell in raw.Skip(header.Length)) groupTags.Add(SplitTopics(cell));
+            else
+                for (int g = 0; g < topicCols.Length; g++) groupTags.Add([]);
+            if (sidecar.TryGetValue(fields[0].Trim(), out var side) && groupTags.All(g => g.Length == 0))
             {
-                tags = raw[^1].Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                foreach (var t in tags.Where(t => !Topics.Contains(t))) errors.Add($"unknown topic '{t}'");
+                if (round != RoundState.Puzzel)
+                {
+                    groupTags[0] = side.SelectMany(x => x.Tags).Distinct().ToArray();
+                    foreach (var x in side) x.Used = true;
+                }
+                else
+                {
+                    for (int g = 0; g < 3; g++)
+                    {
+                        var kw = fields[1 + g * 5];
+                        var alts = kw.Split(" / ").Select(a => Normalize(a)).ToHashSet();
+                        var hit = side.FirstOrDefault(x => !x.Used && alts.Contains(Normalize(x.Group)));
+                        if (hit is null && side.Count == 3 && !side[g].Used)
+                        {
+                            hit = side[g];   // names differ (typo?): fall back to the position in the file
+                            warnings.Add($"topics file: group '{hit.Group}' matched '{kw}' by position");
+                        }
+                        if (hit is null) continue;
+                        hit.Used = true;
+                        groupTags[g] = hit.Tags;
+                    }
+                }
             }
+            string[] tags = groupTags.SelectMany(g => g).Distinct().ToArray();
+            foreach (var t in tags.Where(t => !Topics.Contains(t))) errors.Add($"unknown topic '{t}'");
 
             var text = fields[0];
             var rest = fields.Skip(1).ToList();
@@ -188,11 +256,27 @@ public static class QuestionValidator
                     seenSets.Add((set, line, text));
                 }
             }
-            reports.Add(new RowReport(line, text, fields, errors, warnings, tags));
+            reports.Add(new RowReport(line, text, fields, errors, warnings, tags,
+                round == RoundState.Puzzel ? groupTags.Select(g => (IReadOnlyList<string>)g).ToList() : null));
         }
 
         if (reports.Count == 0) fileErrors.Add("No data rows");
-        return new ImportReport(round, fileErrors, reports);
+        foreach (var (text, list) in sidecar)
+            foreach (var x in list.Where(x => !x.Used))
+                fileWarnings.Add(round == RoundState.Puzzel
+                    ? $"topics file line {x.Line}: no matching question/group for '{text}' / '{x.Group}'"
+                    : $"topics file line {x.Line}: no matching question for '{Trunc(text)}'");
+        var untagged = reports.Count(r => r.Ok && (r.Topics?.Count ?? 0) == 0);
+        if (untagged > 0) fileWarnings.Add($"{untagged} question(s) without topics (they count as neutral in the topic balancing)");
+        return new ImportReport(round, fileErrors, reports, fileWarnings);
+    }
+
+    private sealed class SideTopics(string group, string[] tags, int line)
+    {
+        public string Group { get; } = group;
+        public string[] Tags { get; } = tags;
+        public int Line { get; } = line;
+        public bool Used { get; set; }
     }
 
     private static string Trunc(string s) => s.Length > 50 ? s[..50] + "…" : s;

@@ -2397,6 +2397,46 @@
               ]
             }
           }
+        },
+        {
+          "name": "Import dry-run with a second topics file (JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 from the host machine (403 from another computer)', () => pm.expect([200, 403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"csv\": \"questionText,answer1,answer2,answer3,answer4\\n\\\"Postman topicvraag?\\\",\\\"a\\\",\\\"b\\\",\\\"c\\\",\\\"d\\\"\\n\", \"topics\": \"questionText,topics\\n\\\"Postman topicvraag?\\\",\\\"wetenschap;cultuur\\\"\\n\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/questions/bank/opendeur/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "questions",
+                "bank",
+                "opendeur",
+                "import"
+              ]
+            }
+          }
         }
       ]
     }

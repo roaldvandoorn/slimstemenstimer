@@ -18,7 +18,7 @@ average by more than max(1, 20% of the average).
 Exit code 1 when there are errors; deviations are only reported (use --strict to fail on them).
 
 Checking a NEW question file before adding it (see FORMAT.md):
-    python validate_questions.py --check my_questions.csv [--round opendeur]
+    python validate_questions.py --check my_questions.csv [--round opendeur] [--topics my_questions.topics.csv]
 Validates the format (an optional trailing "topics" column is allowed) and reports duplicates
 inside the file and against the existing bank (seed/*.csv). Exit code 1 on format errors or exact
 duplicates; near-duplicates are warnings.
@@ -193,15 +193,36 @@ def check_new_file(path: Path, rnd_arg):
     rnd = resolve_round(path, rnd_arg)
     stem, header, _ = ROUNDS[rnd]
     rows = read_csv(path)
-    if rows and rows[0] == header + ["topics"]:
-        # optional topics column: validate it, then treat the rest as a normal file
+    # optional topic column(s): "topics", for Puzzel "topics1,topics2,topics3" (one per group)
+    extra = ["topics1", "topics2", "topics3"] if rnd == "Puzzel" else ["topics"]
+    if rows and rows[0] == header + extra:
+        # validate them, then treat the rest as a normal file
+        k = len(extra)
         for n, row in enumerate(rows[1:], start=2):
-            if len(row) == len(header) + 1:
-                tags = [t.strip() for t in row[-1].split(";") if t.strip()]
-                for t in tags:
+            if len(row) == len(header) + k:
+                for cell in row[-k:]:
+                    for t in [t.strip() for t in cell.split(";") if t.strip()]:
+                        if t not in TOPICS:
+                            err(f"{path.name} line {n}: unknown topic {t!r}")
+        rows = [r[:-k] if len(r) == len(header) + k else r for r in rows]
+    # optional second file with topics (the format ChatGPT tends to produce): --topics <file>
+    if "--topics" in sys.argv:
+        tpath = Path(sys.argv[sys.argv.index("--topics") + 1])
+        theader = ["questionText", "group", "topics"] if rnd == "Puzzel" else ["questionText", "topics"]
+        trows = read_csv(tpath)
+        if not trows or trows[0] != theader:
+            err(f"{tpath.name}: header must be {','.join(theader)}")
+        else:
+            known = {r[0] for r in rows[1:] if r}
+            for n, row in enumerate(trows[1:], start=2):
+                if len(row) != len(theader):
+                    err(f"{tpath.name} line {n}: {len(row)} columns, expected {len(theader)}")
+                    continue
+                if row[0] not in known:
+                    warn(f"{tpath.name} line {n}: no matching question for {row[0][:60]!r}")
+                for t in [t.strip() for t in row[-1].split(";") if t.strip()]:
                     if t not in TOPICS:
-                        err(f"{path.name} line {n}: unknown topic {t!r}")
-        rows = [r[:-1] if len(r) == len(header) + 1 else r for r in rows]
+                        err(f"{tpath.name} line {n}: unknown topic {t!r}")
     data = check_fields(path, rows, header)
     puzzel = rnd == "Puzzel"
     bank = read_bank_rows(rnd)

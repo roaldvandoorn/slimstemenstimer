@@ -19,6 +19,9 @@ public class Session
     /// <summary>Keys of the questions already asked in this game (no repeats within one game).</summary>
     public HashSet<string> AskedKeys { get; } = new();
 
+    /// <summary>Topics drawn so far in this game and in the current round (topic balancing).</summary>
+    public Services.TopicTally Topics { get; } = new();
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime LastActivity { get; set; } = DateTime.UtcNow;
 }

@@ -29,6 +29,7 @@ public class RoundService
         ctx.FinalistIds.Clear();
         ctx.CandidateOrder.Clear();
         ctx.RoundComplete  = false;
+        session.Topics.StartRound();
         DrawQuestion(session);
     }
 
@@ -46,6 +47,7 @@ public class RoundService
         if (roundState is null) return false;
 
         var ctx = session.Round;
+        session.Topics.StartRound();
         ctx.Round          = roundState.Value;
         ctx.QuestionIndex  = 1;
         ctx.TurnCycleCount = 0;
@@ -287,7 +289,7 @@ public class RoundService
         ctx.Question = session.QuestionMode == QuestionMode.Internal
                        && session.QuestionSource is not null
                        && !(ctx.Round == RoundState.Round369 && ctx.QuestionIndex > 15)
-            ? session.QuestionSource.Draw(ctx.Round, session.AskedKeys)
+            ? session.QuestionSource.Draw(ctx.Round, session.AskedKeys, session.Topics)
             : null;
         if (ctx.Question is { Key.Length: > 0 } q) session.AskedKeys.Add(q.Key);
     }
