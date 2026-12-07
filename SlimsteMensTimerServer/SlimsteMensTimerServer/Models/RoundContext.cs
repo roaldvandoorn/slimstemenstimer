@@ -19,6 +19,12 @@ public class RoundContext
     /// <summary>OpenDeur / Puzzel / Ingelijst: true once the last question has been finished.</summary>
     public bool RoundComplete { get; set; }
 
+    /// <summary>
+    /// Round369 only: true while the quizmaster of the question takes his own (last) attempt on a
+    /// separate question. Then CandidateId = that quizmaster and QuizmasterId = his right neighbour.
+    /// </summary>
+    public bool QuizmasterAttempt { get; set; }
+
     /// <summary>Internal question mode: the current question (answers are server-internal until marked).</summary>
     public Question? Question { get; set; }
 

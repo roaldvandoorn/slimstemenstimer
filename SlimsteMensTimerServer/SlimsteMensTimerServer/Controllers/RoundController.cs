@@ -136,12 +136,15 @@ public class RoundController : ControllerBase
             return Conflict(new { error = "correct is only valid during Round369." });
 
         var tileIndex = session.Round.QuestionIndex - 1;  // 0-based
-        RoundService.MarkTile(session, tileIndex);
+        RoundService.CorrectRound369(session);
         var revealed = session.Round.RevealedAnswers.ElementAtOrDefault(tileIndex);
-        RoundService.NextQuestion(session);
 
         await _hub.Clients.Group(sessionId)
             .SendAsync("TileMarked", tileIndex, RoundState.Round369.ToString(), revealed);
+        // The candidate keeps the turn, the quizmaster becomes the candidate's right neighbour
+        await _hub.Clients.Group(sessionId)
+            .SendAsync("TurnAdvanced", session.Round.CandidateId, session.Round.QuizmasterId,
+                       session.Round.QuestionIndex, session.Round.QuizmasterAttempt);
         await _hub.Clients.Group(sessionId)
             .SendAsync("QuestionAdvanced", session.Round.QuestionIndex, session.Round.Question?.Text);
         await _hub.Clients.Group(sessionId)
@@ -190,7 +193,8 @@ public class RoundController : ControllerBase
             await _hub.Clients.Group(sessionId).SendAsync("AnswerSound", "wrong");
 
         await _hub.Clients.Group(sessionId)
-            .SendAsync("TurnAdvanced", session.Round.CandidateId, session.Round.QuizmasterId, session.Round.QuestionIndex);
+            .SendAsync("TurnAdvanced", session.Round.CandidateId, session.Round.QuizmasterId,
+                       session.Round.QuestionIndex, session.Round.QuizmasterAttempt);
 
         if (questionAdvanced)
             await _hub.Clients.Group(sessionId)
@@ -201,6 +205,7 @@ public class RoundController : ControllerBase
             candidateId      = session.Round.CandidateId,
             quizmasterId     = session.Round.QuizmasterId,
             questionIndex    = session.Round.QuestionIndex,
+            quizmasterAttempt = session.Round.QuizmasterAttempt,
             questionAdvanced
         });
     }

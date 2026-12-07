@@ -168,7 +168,8 @@
             quizmasterAnswers = null; answersKey = '';
             return;
         }
-        const key = `${currentContext.round}:${currentContext.questionIndex}`;
+        // Round369: the quizmaster's own attempt is a separate question under the same index
+        const key = `${currentContext.round}:${currentContext.questionIndex}:${currentContext.quizmasterAttempt ? 'q' : ''}`;
         if (key !== answersKey) {
             answersKey = key;
             quizmasterAnswers = null;
@@ -670,11 +671,12 @@
             onContextUpdated();
         });
 
-        connection.on('TurnAdvanced', (candidateId, quizmasterId, questionIndex) => {
+        connection.on('TurnAdvanced', (candidateId, quizmasterId, questionIndex, quizmasterAttempt) => {
             if (!currentContext) return;
             currentContext.candidateId  = candidateId;
             currentContext.quizmasterId = quizmasterId;
             if (questionIndex !== undefined) currentContext.questionIndex = questionIndex;
+            if (quizmasterAttempt !== undefined) currentContext.quizmasterAttempt = quizmasterAttempt;
             setRole(deriveRole(currentContext), currentContext.round);
             onContextUpdated();
         });

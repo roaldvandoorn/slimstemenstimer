@@ -26,6 +26,7 @@ public class RoundService
         ctx.QuestionIndex  = 1;
         ResetTiles(ctx, 15);
         ctx.TurnCycleCount = 0;
+        ctx.QuizmasterAttempt = false;
         ctx.FinalistIds.Clear();
         ctx.CandidateOrder.Clear();
         ctx.RoundComplete  = false;
@@ -51,6 +52,7 @@ public class RoundService
         ctx.Round          = roundState.Value;
         ctx.QuestionIndex  = 1;
         ctx.TurnCycleCount = 0;
+        ctx.QuizmasterAttempt = false;
         ctx.FinalistIds.Clear();
         ctx.CandidateOrder.Clear();
         ctx.RoundComplete  = false;
@@ -159,32 +161,65 @@ public class RoundService
         };
     }
 
+    /// <summary>
+    /// Round369, wrong answer (✗). The quizmaster is fixed for the whole question; the question goes
+    /// to the next player on the left, the quizmaster skipped (n−1 attempts). After the last failed
+    /// candidate the quizmaster takes his own attempt on a separate question (index and tile stay);
+    /// his right neighbour reads it. If that fails too, the next question starts with the player left
+    /// of the quizmaster (the previous starter) and the quizmaster stays.
+    /// </summary>
+    /// <returns>true if the question (text) changed as a side-effect.</returns>
     private static bool NextTurnRound369(Session session)
     {
         var ctx   = session.Round;
         var order = session.PlayerOrder;
         int n     = order.Count;
 
+        if (ctx.QuizmasterAttempt)
+        {
+            // The quizmaster's attempt failed: next question, circle continues, quizmaster unchanged
+            var qIdx = order.IndexOf(ctx.CandidateId);
+            ctx.QuizmasterAttempt = false;
+            ctx.QuizmasterId = order[qIdx];
+            ctx.CandidateId  = order[(qIdx + 1) % n];
+            ctx.QuestionIndex++;
+            ctx.TurnCycleCount = 0;
+            DrawQuestion(session);
+            return true;
+        }
+
         ctx.TurnCycleCount++;
 
-        // Advance candidate and quizmaster in lockstep
-        var cIdx = (order.IndexOf(ctx.CandidateId)  + 1) % n;
-        var qIdx = (order.IndexOf(ctx.QuizmasterId) + 1) % n;
-        ctx.CandidateId  = order[cIdx];
-        ctx.QuizmasterId = order[qIdx];
+        if (ctx.TurnCycleCount < n - 1)
+        {
+            ctx.CandidateId = order[(order.IndexOf(ctx.CandidateId) + 1) % n];
+            return false;
+        }
 
-        if (ctx.TurnCycleCount < n) return false;
-
-        // All players attempted this question — advance to next question and
-        // shift the starting player by one for fairness.
-        ctx.QuestionIndex++;
-        ctx.TurnCycleCount = 0;
+        // All candidates failed: the quizmaster answers a separate question, read by his right neighbour
+        var qm = order.IndexOf(ctx.QuizmasterId);
+        ctx.QuizmasterAttempt = true;
+        ctx.CandidateId  = order[qm];
+        ctx.QuizmasterId = order[(qm - 1 + n) % n];
         DrawQuestion(session);
-        cIdx = (cIdx + 1) % n;
-        qIdx = (qIdx + 1) % n;
-        ctx.CandidateId  = order[cIdx];
-        ctx.QuizmasterId = order[qIdx];
         return true;
+    }
+
+    /// <summary>
+    /// Round369, correct answer (✓) by the current candidate (a normal candidate or the quizmaster
+    /// in his own attempt): marks the tile of the question index (the revealed answer is that of the
+    /// current question, which is the separate one during the quizmaster's attempt), then advances.
+    /// The candidate keeps the turn; the new quizmaster is the candidate's right neighbour.
+    /// </summary>
+    public static void CorrectRound369(Session session)
+    {
+        var ctx = session.Round;
+        MarkTile(session, ctx.QuestionIndex - 1);
+        var order = session.PlayerOrder;
+        int n = order.Count;
+        ctx.QuizmasterId = order[(order.IndexOf(ctx.CandidateId) - 1 + n) % n];
+        ctx.QuizmasterAttempt = false;
+        NextQuestion(session);
     }
 
     // Candidate pressed "Klaar": the question goes to the next candidate in seat order.
@@ -324,6 +359,7 @@ public class RoundService
         answerTiles   = session.Round.AnswerTiles,
         finalistIds   = session.Round.FinalistIds,
         roundComplete = session.Round.RoundComplete,
+        quizmasterAttempt = session.Round.QuizmasterAttempt,
 
         // Internal question mode. Never contains unmarked answers (see GET rounds/answers).
         questionMode    = session.QuestionMode.ToString(),

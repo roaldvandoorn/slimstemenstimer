@@ -4,6 +4,35 @@
 
 ---
 
+## Phase 14 — 3-6-9 rules fix (quizmaster fixed per question + bonus question) ✅ Implemented 2026-12-07 (R1–R7, 119 tests green; not yet play-tested or released)
+
+Source: the printed game rules (round 1, "3-6-9"), supplied by the developer after a play-test. Play-test finding: with 4 players and everybody wrong on question 3, the first quizmaster ends up answering his own question with the answer already seen.
+
+Rules (as read from the rulebook):
+1. The quizmaster is fixed for the whole question; on ✗ only the turn moves to the left neighbour. The quizmaster changes only when a new question starts.
+2. The quizmaster never answers his own question: n−1 attempts (candidates go left, quizmaster skipped).
+3. ✓: the pion advances; the player who answered correctly gets the next question, read by his right neighbour (the new quizmaster).
+4. Everybody wrong: the turn moves one place left (start +1, previous start becomes quizmaster); the pion advances.
+5. Rulebook: on scoring questions (3, 6, 9, 12, 15) the quizmaster gets one chance on a new question, read by his right neighbour. **Developer decision 2026-12-06:** this is not a bonus; it is simply the quizmaster's own (n-th) attempt, equal to the other players, on **every** question. The question is different (read by the quizmaster's right neighbour), the question index/tile does not change: ✓ marks the tile (showing the answer of the question that was answered), ✗ leaves it empty (it was the last attempt).
+
+After the quizmaster's attempt: ✓ → the quizmaster is candidate for the next question, his right neighbour is the new quizmaster. ✗ → the quizmaster stays, the turn moves one place on (the player left of the quizmaster = the player who started the question; invariant "quizmaster sits right of the candidate" holds) — pending confirmation.
+
+Current code deviations: quizmaster moves with every ✗ (`NextTurnRound369`, lockstep); n attempts but all on the same question, so the first quizmaster answers last having seen the answer; no separate question for the quizmaster's attempt.
+
+| # | Step | Notes | Status |
+|---|---|---|---|
+| R1 | `NextTurnRound369`: quizmaster stays fixed during the question, candidate skips the quizmaster, n−1 attempts | `RoundContext`: attempts counter against n−1 | ✅ |
+| R2 | Quizmaster attempt (n-th attempt, every question): candidate = quizmaster, quizmaster = his right neighbour, a **new question is drawn** and replaces `ctx.Question`; question index unchanged | context flag (`QuizmasterAttempt`), payload + hub event | ✅ |
+| R3 | Quizmaster ✓ marks the tile (revealed answer = answer of the drawn question), next question starts with the quizmaster as candidate; ✗ leaves the tile empty, next question: candidate = left neighbour of the quizmaster, quizmaster unchanged | to be confirmed (see below) | ✅ |
+| R4 | Question pool: worst case 15 + 15 draws per game; lobby `needed` stays 15 (informational); a draw never blocks (pool exhausted → existing reset logic, never the same question twice in a game) | | ✅ |
+| R5 | Scoreboard + `player.js`: show who is candidate / quizmaster during the quizmaster's attempt; the question text switches to the drawn question; the quizmaster panel (right neighbour) shows the answer | | ✅ |
+| R6 | Tests: 4 players all wrong on Q3 (three attempts, then the quizmaster's attempt on another question, tile empty, next start), quizmaster ✓ (tile marked with the drawn answer, quizmaster becomes candidate), ✓ by the second/third candidate (new quizmaster = right neighbour), 3 players, no question twice | `RoundService` unit tests | ✅ |
+| R7 | Docs: CLAUDE.md round section, README, SETUP | | ✅ |
+
+Confirmed 2026-12-07: after a failed quizmaster attempt the next question starts with the player left of the quizmaster (the previous starter); the quizmaster stays.
+
+---
+
 ## Phase 13 — Topic weighting and topics on import ✅ Implemented 2026-12-04 (T1–T6), committed, release v0.6.0 pending
 
 Goal: a game does not draw the same topic twice in a round while the pool allows it, and imported questions can carry topics.

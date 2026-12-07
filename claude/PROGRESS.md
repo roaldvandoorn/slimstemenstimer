@@ -194,3 +194,6 @@
 
 ### Phase 13 T6 done (2026-12-04)
 - A reviewer pass proposed `cultuur` for 22 of ~300 built-in questions (3-6-9 7, Open Deur 3, Ingelijst 1, Finale 5, Puzzel 6 groups); the developer accepted all 22 and asked to fix the tag errors found on the way: Atomium + G4 (+ Nederland en België), Guggenheim + Mount Rushmore (+ wereld), Finale `set` (+ sport) and `schaal` (+ muziek), Puzzel 9 Wijn (+ eten en drinken). Only the `*.topics.csv` files changed; checker 0 errors, 112 tests green.
+
+### Phase 14 implemented (2026-12-07)
+- 3-6-9 now follows the printed rules: fixed quizmaster per question, n-1 candidate attempts, then the quizmaster's own attempt on a separate question (same index/tile; ✓ marks the tile with the drawn answer and he becomes candidate, ✗ leaves it empty and the circle continues with the quizmaster unchanged). After ✓ the new quizmaster is the candidate's right neighbour. `RoundContext.QuizmasterAttempt`, `RoundService.CorrectRound369`, controller `correct`/`nextturn` send `TurnAdvanced(..., quizmasterAttempt)`, scoreboard header shows "laatste kans voor de quizmaster", phone answer key includes the attempt. 10 new/rewritten 369 tests + 1 internal-mode test; 119 green. Not yet play-tested; not committed.

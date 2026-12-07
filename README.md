@@ -14,7 +14,7 @@ A web-based score timer and game manager for the board game *De Slimste Mens* (T
 - Sound effects (game start, clock tick, score zero, correct, wrong) with mute button
 - Switchable visual themes (`quiz-show` / `classic`)
 - **Rounds system**: full De Slimste Mens round structure managed from the scoreboard:
-  - **3-6-9** (auto-starts with the game): 15 questions, scoring questions highlighted (3, 6, 9, 12, 15), tile per correct answer, wrong answer advances the turn
+  - **3-6-9** (auto-starts with the game): 15 questions, scoring questions highlighted (3, 6, 9, 12, 15), tile per correct answer, wrong answer passes the question to the next player (the quizmaster stays fixed and answers last, on a separate question)
   - **Open Deur**: 4 correct-answer tiles per candidate; candidate controls their timer, quizmaster marks correct/wrong answers
   - **Puzzel**: 3 correct-answer tiles per candidate; same flow as Open Deur
   - **Ingelijst**: 10 picture tiles; quizmaster marks tiles, "Volgende" button advances to next quizmaster

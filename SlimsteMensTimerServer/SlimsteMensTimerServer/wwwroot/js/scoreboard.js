@@ -189,7 +189,8 @@
             const playerCount = document.querySelectorAll('.player-tile').length;
             let suffix = '';
             if (ctx.round === 'Round369') {
-                suffix = ` — Vraag ${Math.min(ctx.questionIndex, 15)} / 15`;
+                suffix = ` — Vraag ${Math.min(ctx.questionIndex, 15)} / 15`
+                       + (ctx.quizmasterAttempt ? ' — laatste kans voor de quizmaster' : '');
             } else if (ctx.round === 'OpenDeur' || ctx.round === 'Puzzel' || ctx.round === 'Ingelijst') {
                 suffix = ctx.roundComplete
                     ? ' — afgelopen'
@@ -431,12 +432,13 @@
             renderRound(currentContext);
         });
 
-        connection.on('TurnAdvanced', (candidateId, quizmasterId, questionIndex) => {
+        connection.on('TurnAdvanced', (candidateId, quizmasterId, questionIndex, quizmasterAttempt) => {
             if (!currentContext) return;
             currentContext.candidateId   = candidateId;
             currentContext.quizmasterId  = quizmasterId;
             if (questionIndex !== undefined) currentContext.questionIndex = questionIndex;
-            highlightRoles(currentContext);
+            if (quizmasterAttempt !== undefined) currentContext.quizmasterAttempt = quizmasterAttempt;
+            renderRound(currentContext);
         });
 
         connection.start()

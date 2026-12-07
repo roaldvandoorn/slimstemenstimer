@@ -116,6 +116,26 @@ public class QuestionBankTests
     }
 
     [Fact]
+    public void Internal_Round369_QuizmasterAttempt_DrawsOtherQuestion_AndRevealsItsAnswer()
+    {
+        var svc = new RoundService();
+        var s = Game(QuestionMode.Internal, Seed());   // 4 players
+        svc.InitialiseRound369(s);
+        var original = s.Round.Question!;
+
+        svc.NextTurn(s); svc.NextTurn(s); svc.NextTurn(s);   // three candidates wrong
+
+        Assert.True(s.Round.QuizmasterAttempt);
+        Assert.Equal(1, s.Round.QuestionIndex);
+        var extra = s.Round.Question!;
+        Assert.NotSame(original, extra);
+        Assert.NotEqual(original.Key, extra.Key);
+
+        RoundService.CorrectRound369(s);   // the quizmaster answers the separate question correctly
+        Assert.Equal(RoundService.FirstAlternative(extra.Answers[0]), s.Round.RevealedAnswers[0]);
+    }
+
+    [Fact]
     public void Internal_OpenDeur_PayloadNeverContainsUnmarkedAnswers()
     {
         var svc = new RoundService();
