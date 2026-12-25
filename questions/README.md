@@ -2,7 +2,7 @@
 
 > Formaat per ronde, duplicatenregels en voorbeeldprompts voor AI-modellen (Engels): [`FORMAT.md`](FORMAT.md).
 
-Regels voor alle vragen in `questions/seed/*.csv`. Deze set wordt via de CSV-import (fase 11, S3) in de SQLite-database geladen.
+Regels voor alle vragen in `questions/seed/*.csv`. De server leest deze bestanden rechtstreeks; ze worden met de installatie meegeleverd.
 
 ## Algemeen
 - **Eigen, originele vragen** in de stijl van het bordspel De Slimste Mens. Nooit vragen of antwoorden overnemen van de fysieke kaartjes of van andere quizzen.
@@ -56,12 +56,12 @@ Topic-overzicht per ronde: `questionText,topics`; bij Puzzel `questionText,group
 | Ingelijst | `ingelijst.csv` | `questionText,answer1..answer10` | Lijstvraag met **precies 10** juiste antwoorden, **alfabetisch** gesorteerd. Alleen lijsten die vastliggen. |
 | Finale | `finale.csv` | `questionText,answer1..answer5` | Meestal "Wat weet je over…?" of "In welke context ken je het woord '…'?", met 5 trefwoorden. |
 
-## Doelaantallen (inclusief proefbatch)
+## Aantallen in de bank
 
 | Ronde | Totaal |
 |---|---|
-| 3-6-9 | 120 |
-| Open Deur | 40 |
-| Puzzel | 30 (Puzzel 1 t/m 30) |
-| Ingelijst | 40 |
-| Finale | 60 |
+| 3-6-9 | 217 |
+| Open Deur | 78 |
+| Puzzel | 55 (Puzzel 1 t/m 55) |
+| Ingelijst | 55 |
+| Finale | 108 |

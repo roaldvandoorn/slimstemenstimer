@@ -23,11 +23,11 @@ public class QuestionBankTests
     {
         var src = Seed();
         Assert.True(src.IsAvailable);
-        Assert.Equal(120, src.Count(RoundState.Round369));
-        Assert.Equal(40,  src.Count(RoundState.OpenDeur));
-        Assert.Equal(30,  src.Count(RoundState.Puzzel));
-        Assert.Equal(40,  src.Count(RoundState.Ingelijst));
-        Assert.Equal(60,  src.Count(RoundState.Finale));
+        Assert.Equal(217, src.Count(RoundState.Round369));
+        Assert.Equal(78,  src.Count(RoundState.OpenDeur));
+        Assert.Equal(55,  src.Count(RoundState.Puzzel));
+        Assert.Equal(55,  src.Count(RoundState.Ingelijst));
+        Assert.Equal(108,  src.Count(RoundState.Finale));
     }
 
     [Theory]
@@ -58,7 +58,7 @@ public class QuestionBankTests
     {
         var src = Seed();
         var seen = new HashSet<string>();
-        for (int i = 0; i < 40; i++) Assert.True(seen.Add(src.Draw(RoundState.OpenDeur)!.Text));
+        for (int i = 0; i < 78; i++) Assert.True(seen.Add(src.Draw(RoundState.OpenDeur)!.Text));
         // 41st draw: pool exhausted -> reset, still returns a question
         Assert.NotNull(src.Draw(RoundState.OpenDeur));
     }

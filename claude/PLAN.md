@@ -1,6 +1,6 @@
 # De Slimste Mens Timer — Plan
 
-## Status: v0.4.0 released (question management, verified on Windows and Intel Mac). v0.5.0 released (Phase 12b: single-question entry/edit, admin link, per-round reset of used); v0.5.1 released (Phase 12c: Linux builds, Node 24 actions); Phase 13 (topic weighting, topics on import, `cultuur` re-tag) implemented, release v0.6.0 pending. Open: osx-arm64 untested on hardware, Windows code signing postponed.
+## Status: v0.4.0 released (question management, verified on Windows and Intel Mac). v0.5.0 released (Phase 12b: single-question entry/edit, admin link, per-round reset of used); v0.5.1 released (Phase 12c: Linux builds, Node 24 actions); Phase 13 (topic weighting, topics on import, `cultuur` re-tag) released as v0.6.0; Phase 14 (3-6-9 rules) and the question bank extension (217/78/55/55/108) released as v0.7.0. Open: osx-arm64 untested on hardware, Windows code signing postponed.
 
 ---
 

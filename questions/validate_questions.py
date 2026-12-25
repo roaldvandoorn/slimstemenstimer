@@ -43,12 +43,12 @@ TOPICS = [
 
 # round -> (file stem, expected header, target number of questions (Puzzel: puzzles))
 ROUNDS = {
-    "3-6-9":     ("round369", ["questionText", "correctAnswer"], 120),
-    "Open Deur": ("opendeur", ["questionText"] + [f"answer{i}" for i in range(1, 5)], 40),
+    "3-6-9":     ("round369", ["questionText", "correctAnswer"], 217),
+    "Open Deur": ("opendeur", ["questionText"] + [f"answer{i}" for i in range(1, 5)], 78),
     "Puzzel":    ("puzzel", ["questionText"] + [c for g in (1, 2, 3)
-                              for c in [f"answer{g}"] + [f"concept{g}-{i}" for i in range(1, 5)]], 30),
-    "Ingelijst": ("ingelijst", ["questionText"] + [f"answer{i}" for i in range(1, 11)], 40),
-    "Finale":    ("finale", ["questionText"] + [f"answer{i}" for i in range(1, 6)], 60),
+                              for c in [f"answer{g}"] + [f"concept{g}-{i}" for i in range(1, 5)]], 55),
+    "Ingelijst": ("ingelijst", ["questionText"] + [f"answer{i}" for i in range(1, 11)], 55),
+    "Finale":    ("finale", ["questionText"] + [f"answer{i}" for i in range(1, 6)], 108),
 }
 
 errors: list[str] = []

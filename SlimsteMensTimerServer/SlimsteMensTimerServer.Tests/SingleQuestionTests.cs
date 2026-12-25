@@ -33,10 +33,10 @@ public class SingleQuestionTests : IDisposable
     public void Create_StoresInTheManualFile_WithTopics_AndSurvivesARestart()
     {
         var src = Source();
-        var res = src.Create(RoundState.OpenDeur, Od("Welke vier planeten zijn gasreuzen?", "Jupiter", "Saturnus", "Uranus", "Neptunus"), Tags("wetenschap", "natuur"));
+        var res = src.Create(RoundState.OpenDeur, Od("Welke vier testwoorden horen bij deze proefvraag?", "Alfaproef", "Betaproef", "Gammaproef", "Deltaproef"), Tags("wetenschap", "natuur"));
 
         Assert.True(res.Saved);
-        Assert.Equal(41, src.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(79, src.GetPool(RoundState.OpenDeur).Total);
         Assert.True(File.Exists(Path.Combine(Data, "questions", "opendeur_handmatig.csv")));
 
         var item = Source().List(RoundState.OpenDeur).Single(q => q.Key == res.Key);
@@ -80,7 +80,7 @@ public class SingleQuestionTests : IDisposable
 
         Assert.True(res.Saved);
         Assert.NotEqual(created.Key, res.Key);
-        Assert.Equal(41, src.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(79, src.GetPool(RoundState.OpenDeur).Total);
         var item = Source().List(RoundState.OpenDeur).Single(q => q.Text == "Eigen vraag?");
         Assert.Equal(new[] { "a", "b", "c", "e" }, item.Answers);
         Assert.Equal("taal", item.Topics.Single().Single());
@@ -95,7 +95,7 @@ public class SingleQuestionTests : IDisposable
         var res = src.Update(RoundState.OpenDeur, original.Key, Od(original.Text, "IJsberg", "1912", "Southampton", "Kapitein Smith"), null);
 
         Assert.True(res.Saved);
-        Assert.Equal(40, src.GetPool(RoundState.OpenDeur).Total);   // one off, one on
+        Assert.Equal(78, src.GetPool(RoundState.OpenDeur).Total);   // one off, one on
         var after = Source().List(RoundState.OpenDeur);
         Assert.True(after.Single(q => q.Key == original.Key).Disabled);
         Assert.Equal("seed", after.Single(q => q.Key == original.Key).Origin);
@@ -141,7 +141,7 @@ public class SingleQuestionTests : IDisposable
         Assert.False(src.Delete(RoundState.OpenDeur, builtIn.Key));
         Assert.True(src.Delete(RoundState.OpenDeur, created.Key!));
 
-        Assert.Equal(40, src.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(78, src.GetPool(RoundState.OpenDeur).Total);
         Assert.False(File.Exists(Path.Combine(Data, "questions", "opendeur_handmatig.csv")));
     }
 
@@ -158,7 +158,7 @@ public class SingleQuestionTests : IDisposable
         Assert.True(res.Saved);
         Assert.True(File.Exists(Path.Combine(Data, "questions", "puzzel_handmatig.topics.csv")));
         var item = Source().List(RoundState.Puzzel).Single(q => q.Key == res.Key);
-        Assert.Equal("Puzzel 31", item.Text);
+        Assert.Equal("Puzzel 56", item.Text);
         Assert.Equal(3, item.Topics.Count);
         Assert.Equal(new[] { "kunst", "wereld" }, item.Topics[1]);
         Assert.Empty(item.Topics[2]);
@@ -176,7 +176,7 @@ public class SingleQuestionTests : IDisposable
         f[2] = "Anders";
         var ok = src.Update(RoundState.Puzzel, res.Key!, f, null);
         Assert.True(ok.Saved);
-        Assert.Equal("Puzzel 31", src.List(RoundState.Puzzel).Single(q => q.Key == ok.Key).Text);
+        Assert.Equal("Puzzel 56", src.List(RoundState.Puzzel).Single(q => q.Key == ok.Key).Text);
     }
 
     [Fact]
@@ -200,8 +200,8 @@ public class SingleQuestionTests : IDisposable
 
         src.ResetUsed(RoundState.OpenDeur);
 
-        Assert.Equal(40, src.GetPool(RoundState.OpenDeur).Unused);
-        Assert.Equal(59, src.GetPool(RoundState.Finale).Unused);
-        Assert.Equal(59, Source().GetPool(RoundState.Finale).Unused);   // persisted
+        Assert.Equal(78, src.GetPool(RoundState.OpenDeur).Unused);
+        Assert.Equal(107, src.GetPool(RoundState.Finale).Unused);
+        Assert.Equal(107, Source().GetPool(RoundState.Finale).Unused);   // persisted
     }
 }

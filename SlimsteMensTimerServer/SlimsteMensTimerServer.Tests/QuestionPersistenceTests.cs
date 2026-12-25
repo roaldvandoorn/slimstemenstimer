@@ -84,9 +84,9 @@ public class QuestionPersistenceTests : IDisposable
         Assert.True(File.Exists(Path.Combine(dir, "used.json")));
 
         var restarted = Seed(dir);
-        Assert.Equal(35, restarted.GetPool(RoundState.OpenDeur).Unused);
-        Assert.Equal(40, restarted.GetPool(RoundState.OpenDeur).Total);
-        Assert.Equal(120, restarted.GetPool(RoundState.Round369).Unused);
+        Assert.Equal(73, restarted.GetPool(RoundState.OpenDeur).Unused);
+        Assert.Equal(78, restarted.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(217, restarted.GetPool(RoundState.Round369).Unused);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class QuestionPersistenceTests : IDisposable
 
         var src = Seed(dir);
 
-        Assert.Equal(40, src.GetPool(RoundState.OpenDeur).Unused);
+        Assert.Equal(78, src.GetPool(RoundState.OpenDeur).Unused);
         Assert.NotNull(src.Draw(RoundState.OpenDeur));   // and it can write a fresh file again
     }
 
@@ -125,7 +125,7 @@ public class QuestionPersistenceTests : IDisposable
 
         var src = Seed(dir);
 
-        Assert.Equal(40, src.GetPool(RoundState.OpenDeur).Unused);
+        Assert.Equal(78, src.GetPool(RoundState.OpenDeur).Unused);
     }
 
     [Fact]
@@ -134,12 +134,12 @@ public class QuestionPersistenceTests : IDisposable
         var dir = DataDir();
         var src = Seed(dir);
         for (int i = 0; i < 3; i++) src.Draw(RoundState.Finale);
-        Assert.Equal(57, src.GetPool(RoundState.Finale).Unused);
+        Assert.Equal(105, src.GetPool(RoundState.Finale).Unused);
 
         src.ResetUsed();
 
-        Assert.Equal(60, src.GetPool(RoundState.Finale).Unused);
-        Assert.Equal(60, Seed(dir).GetPool(RoundState.Finale).Unused);
+        Assert.Equal(108, src.GetPool(RoundState.Finale).Unused);
+        Assert.Equal(108, Seed(dir).GetPool(RoundState.Finale).Unused);
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public class QuestionPersistenceTests : IDisposable
 
         Assert.False(src.IsPersistent);
         Assert.NotNull(src.Draw(RoundState.OpenDeur));
-        Assert.Equal(39, src.GetPool(RoundState.OpenDeur).Unused);
+        Assert.Equal(77, src.GetPool(RoundState.OpenDeur).Unused);
     }
 
     [Fact]
@@ -226,14 +226,14 @@ public class QuestionPersistenceTests : IDisposable
     public void Status_ReportsPoolPerRound_AndFlagsLowPools()
     {
         var src = Seed();
-        for (int i = 0; i < 38; i++) src.Draw(RoundState.OpenDeur);   // 2 unused left
+        for (int i = 0; i < 76; i++) src.Draw(RoundState.OpenDeur);   // 2 unused left
 
         var json = Json(Controller(src, "127.0.0.1").Status(players: 4));
         var rounds = json.GetProperty("rounds").EnumerateArray().ToList();
 
         Assert.Equal(5, rounds.Count);
         var od = rounds.Single(r => r.GetProperty("round").GetString() == "OpenDeur");
-        Assert.Equal(40, od.GetProperty("total").GetInt32());
+        Assert.Equal(78, od.GetProperty("total").GetInt32());
         Assert.Equal(2,  od.GetProperty("unused").GetInt32());
         Assert.Equal(4,  od.GetProperty("needed").GetInt32());
         Assert.True(od.GetProperty("low").GetBoolean());
@@ -253,7 +253,7 @@ public class QuestionPersistenceTests : IDisposable
         var result = Controller(src, remote: "192.168.1.50").Reset();
 
         Assert.Equal(403, ((ObjectResult)result).StatusCode);
-        Assert.Equal(39, src.GetPool(RoundState.OpenDeur).Unused);
+        Assert.Equal(77, src.GetPool(RoundState.OpenDeur).Unused);
     }
 
     [Theory]
@@ -268,7 +268,7 @@ public class QuestionPersistenceTests : IDisposable
         var result = Controller(src, remote, local).Reset();
 
         Assert.IsType<OkObjectResult>(result);
-        Assert.Equal(40, src.GetPool(RoundState.OpenDeur).Unused);
+        Assert.Equal(78, src.GetPool(RoundState.OpenDeur).Unused);
     }
 
     [Fact]

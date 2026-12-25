@@ -1,6 +1,6 @@
 # De Slimste Mens Timer — Progress Log
 
-## Status: Phase 10b complete — awaiting `v0.1.4` tag; Phase 11 on hold
+## Status: v0.7.0 (3-6-9 rules fix + question bank extension) released 2026-12-25
 
 ---
 
@@ -197,3 +197,8 @@
 
 ### Phase 14 implemented (2026-12-07)
 - 3-6-9 now follows the printed rules: fixed quizmaster per question, n-1 candidate attempts, then the quizmaster's own attempt on a separate question (same index/tile; ✓ marks the tile with the drawn answer and he becomes candidate, ✗ leaves it empty and the circle continues with the quizmaster unchanged). After ✓ the new quizmaster is the candidate's right neighbour. `RoundContext.QuizmasterAttempt`, `RoundService.CorrectRound369`, controller `correct`/`nextturn` send `TurnAdvanced(..., quizmasterAttempt)`, scoreboard header shows "laatste kans voor de quizmaster", phone answer key includes the attempt. 10 new/rewritten 369 tests + 1 internal-mode test; 119 green. Not yet play-tested; not committed.
+
+### Question bank extension (2026-12-25, Claude Code)
+- New pop-culture questions (film, tv, music, books; audience 35-75) written and fact-checked; ChatGPT drafts reviewed for obscurity/difficulty/audience (all 15 puzzles and 17 of 20 Ingelijst lists dropped). Popculture needs no own label: existing topics film/tv, muziek, literatuur, cultuur.
+- Merged into `questions/seed/`: 3-6-9 217, Open Deur 78, Puzzel 55, Ingelijst 55, Finale 108. Draft folder removed. Validator targets, test counts and `questions/README.md` updated. 119 tests green, checker 0 errors (60 topic-balance deviations, expected with the pop-culture focus).
+- Released as v0.7.0 together with Phase 14 (3-6-9 rules; not play-tested yet at release time).

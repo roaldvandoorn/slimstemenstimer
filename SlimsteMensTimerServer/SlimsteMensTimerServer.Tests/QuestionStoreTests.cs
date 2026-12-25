@@ -37,7 +37,7 @@ public class QuestionStoreTests : IDisposable
     public void Validator_AcceptsAValidNewQuestion()
     {
         var report = Source().PreviewImport(RoundState.OpenDeur,
-            Od("\"Welke vier planeten zijn gasreuzen?\",\"Jupiter\",\"Saturnus\",\"Uranus\",\"Neptunus\""));
+            Od("\"Welke vier testwoorden horen bij deze proefvraag?\",\"Alfaproef\",\"Betaproef\",\"Gammaproef\",\"Deltaproef\""));
 
         Assert.Empty(report.FileErrors);
         Assert.Equal(1, report.Accepted);
@@ -154,7 +154,7 @@ public class QuestionStoreTests : IDisposable
         var src = Source();
         src.PreviewImport(RoundState.OpenDeur, Od("\"Nieuwe vraag?\",\"a\",\"b\",\"c\",\"d\""));
 
-        Assert.Equal(40, src.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(78, src.GetPool(RoundState.OpenDeur).Total);
         Assert.False(Directory.Exists(Path.Combine(Data, "questions")));
     }
 
@@ -170,11 +170,11 @@ public class QuestionStoreTests : IDisposable
         Assert.NotNull(file);
         Assert.Equal(2, report.Accepted);
         Assert.Equal(1, report.Rejected);
-        Assert.Equal(42, src.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(80, src.GetPool(RoundState.OpenDeur).Total);
         Assert.True(File.Exists(Path.Combine(Data, "questions", file!)));
 
         var restarted = Source();
-        Assert.Equal(42, restarted.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(80, restarted.GetPool(RoundState.OpenDeur).Total);
         Assert.Contains(restarted.List(RoundState.OpenDeur), q => q.Text == "Nieuwe vraag een?" && q.Origin == file);
     }
 
@@ -186,7 +186,7 @@ public class QuestionStoreTests : IDisposable
 
         Assert.Null(file);
         Assert.NotEmpty(report.FileErrors);
-        Assert.Equal(40, src.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(78, src.GetPool(RoundState.OpenDeur).Total);
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public class QuestionStoreTests : IDisposable
 
         Assert.Null(file);
         Assert.Equal(0, report.Accepted);
-        Assert.Equal(41, src.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(79, src.GetPool(RoundState.OpenDeur).Total);
     }
 
     [Fact]
@@ -210,8 +210,8 @@ public class QuestionStoreTests : IDisposable
         var (report, _) = src.CommitImport(RoundState.Puzzel, PuzzelCsv("Nieuwwoord0", "Z1", "Z2", "Z3", "Z4"));
 
         Assert.Equal(1, report.Accepted);
-        Assert.Contains(src.List(RoundState.Puzzel), q => q.Text == "Puzzel 31");
-        Assert.Equal(31, src.GetPool(RoundState.Puzzel).Total);
+        Assert.Contains(src.List(RoundState.Puzzel), q => q.Text == "Puzzel 56");
+        Assert.Equal(56, src.GetPool(RoundState.Puzzel).Total);
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public class QuestionStoreTests : IDisposable
 
         var src = Source();
 
-        Assert.Equal(41, src.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(79, src.GetPool(RoundState.OpenDeur).Total);
     }
 
     // ── Disabling ────────────────────────────────────────────────────────────
@@ -244,15 +244,15 @@ public class QuestionStoreTests : IDisposable
         var item = src.List(RoundState.OpenDeur)[0];
 
         Assert.True(src.SetDisabled(RoundState.OpenDeur, item.Key, true));
-        Assert.Equal(39, src.GetPool(RoundState.OpenDeur).Total);
-        for (int i = 0; i < 39; i++) Assert.NotEqual(item.Key, src.Draw(RoundState.OpenDeur)!.Key);
+        Assert.Equal(77, src.GetPool(RoundState.OpenDeur).Total);
+        for (int i = 0; i < 77; i++) Assert.NotEqual(item.Key, src.Draw(RoundState.OpenDeur)!.Key);
 
         var restarted = Source();
-        Assert.Equal(39, restarted.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(77, restarted.GetPool(RoundState.OpenDeur).Total);
         Assert.True(restarted.List(RoundState.OpenDeur).Single(q => q.Key == item.Key).Disabled);
 
         restarted.SetDisabled(RoundState.OpenDeur, item.Key, false);
-        Assert.Equal(40, restarted.GetPool(RoundState.OpenDeur).Total);
+        Assert.Equal(78, restarted.GetPool(RoundState.OpenDeur).Total);
     }
 
     [Fact]
