@@ -4,6 +4,24 @@
 
 ---
 
+## Play-test 2026-12-26 (developer, game night)
+
+- Full game played with 5 players on v0.7.0.
+- Game mechanics and the flow to the next questions and rounds are correct; no further changes needed to the round/turn logic.
+- Feedback recorded as backlog items #23–#25 in `claude/improvements.md` (Section C); #25 scoring rules decided.
+- #23–#25 analysed (`claude/ANALYSIS_playtest_23-25.md`); decisions taken, Phase 15 in `PLAN.md` approved, not started.
+- #26 (short manual per screen) added to the backlog.
+- Phase 15a done: `POST players/{pid}/score/adjust` (locked, clamped, no increase in the Finale), `player.js` sends deltas for clock and ±20, Finale penalty uses the same path. 128 tests green, REST smoke test OK, Postman extended. Phone UI not yet checked in a browser.
+- Phase 15b done: `ScoringService` awards points on `marktile`/`correct` (lock per session, idempotent, `questionIndex` → 409 when stale), Finale penalty moved there, `pointsPerAnswer` in the payload, scoreboard shows it, ± buttons follow it. 140 tests green, Postman collection 98 checks OK (fixed one expectation left over from before Phase 14). Not yet checked in a browser.
+- Phase 15c done: `PUT players/{pid}/score/correct` (host only) + dialog on the scoreboard's score tiles. 143 tests green, REST smoke test OK (dialog not yet checked in a browser). Developer tests Phase 15 in one go at the end.
+- Phase 15d + 15e done: review step (`rounds/continue`, only with built-in questions), candidate button Start → Stop → Volgende speler with Hervatten, scoreboard/phone "Volgende vraag / Volgende ronde". 149 tests green (two question-bank tests got a continue step), Postman 98+ checks OK, phone button flow simulated with a fake DOM. **Not checked in a real browser** (scoreboard rendering not exercised at all). README, SETUP, CLAUDE.md updated. Not committed.
+
+## Design review changes (2026-12-27)
+
+- #27–#31 (`improvements.md` Section D) implemented: `style.css` "Stage layout" block, `scoreboard.html` header, `player.html` order. Checked with headless Edge screenshots (1920×1080, 1366×768, 390×844, 360×640); no script errors.
+
+---
+
 ## Phase 10b — Codex review fixes & Android cleanup (2026-11-30)
 
 - `wwwroot/js/player.js`: Ingelijst candidate no longer gets the Klaar button (Start/Stop kept — see PLAN.md deviation note).
@@ -202,3 +220,8 @@
 - New pop-culture questions (film, tv, music, books; audience 35-75) written and fact-checked; ChatGPT drafts reviewed for obscurity/difficulty/audience (all 15 puzzles and 17 of 20 Ingelijst lists dropped). Popculture needs no own label: existing topics film/tv, muziek, literatuur, cultuur.
 - Merged into `questions/seed/`: 3-6-9 217, Open Deur 78, Puzzel 55, Ingelijst 55, Finale 108. Draft folder removed. Validator targets, test counts and `questions/README.md` updated. 119 tests green, checker 0 errors (60 topic-balance deviations, expected with the pop-culture focus).
 - Released as v0.7.0 together with Phase 14 (3-6-9 rules; not play-tested yet at release time).
+
+## Test findings Phase 15 (2026-12-27, testing still running)
+
+1. No clock during the first Open Deur question. Not reproduced: candidate phone ticks after the 3-6-9 -> Open Deur change (headless Edge). Open: does this mean the tick sound on the scoreboard (autoplay block until a click?) or the Start button/score?
+2. 3-6-9 review step only when nobody answered correctly (no review after a correct answer). Approved and implemented 2026-12-27.

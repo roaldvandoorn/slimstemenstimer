@@ -13,15 +13,26 @@ public enum AddPlayerResult
     SessionFull
 }
 
+public enum AdjustScoreResult
+{
+    Success,
+    NotFound,
+    IncreaseRefused     // Finale: points are never added
+}
+
 /// <summary>
 /// Thread-safe in-memory store for game sessions.
 /// The ConcurrentDictionary handles concurrent add/remove safely.
-/// Individual player property updates are safe for this use case
-/// (small local-network game, minor races have no meaningful impact).
+/// Score writes are serialised, so a delta is never lost; other player property updates are
+/// safe for this use case (small local-network game).
 /// </summary>
 public class SessionStore
 {
+    public const int ScoreMin = 0;
+    public const int ScoreMax = 1000;
+
     private readonly ConcurrentDictionary<string, Session> _sessions = new();
+    private readonly object _scoreLock = new();
     private readonly int _maxPlayersPerSession;
 
     // Session codes use unambiguous characters only (no 0/O, 1/I)
@@ -106,11 +117,34 @@ public class SessionStore
         var player = GetPlayer(sessionId, playerId);
         if (player is null) return null;
 
-        player.Score = score;
-        player.LastSeen = DateTime.UtcNow;
-        player.IsStale = false;
-        GetSession(sessionId)!.LastActivity = DateTime.UtcNow;
+        lock (_scoreLock) player.Score = score;
+        Touch(sessionId, player);
         return player;
+    }
+
+    /// <summary>
+    /// Adds <paramref name="delta"/> to the current score, clamped to ScoreMin..ScoreMax.
+    /// Changed is false when the score stayed the same (already at a limit).
+    /// </summary>
+    public (Player? Player, bool Changed, AdjustScoreResult Result) AdjustScore(
+        string sessionId, string playerId, int delta)
+    {
+        var session = GetSession(sessionId);
+        var player  = GetPlayer(sessionId, playerId);
+        if (session is null || player is null) return (null, false, AdjustScoreResult.NotFound);
+
+        if (delta > 0 && session.Round.Round == RoundState.Finale)
+            return (player, false, AdjustScoreResult.IncreaseRefused);
+
+        bool changed;
+        lock (_scoreLock)
+        {
+            var score = (int)Math.Clamp((long)player.Score + delta, ScoreMin, ScoreMax);
+            changed = score != player.Score;
+            player.Score = score;
+        }
+        Touch(sessionId, player);
+        return (player, changed, AdjustScoreResult.Success);
     }
 
     public Player? UpdateHeartbeat(string sessionId, string playerId)
@@ -131,6 +165,13 @@ public class SessionStore
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    private void Touch(string sessionId, Player player)
+    {
+        player.LastSeen = DateTime.UtcNow;
+        player.IsStale = false;
+        if (GetSession(sessionId) is { } session) session.LastActivity = DateTime.UtcNow;
+    }
 
     private string GenerateUniqueCode()
     {

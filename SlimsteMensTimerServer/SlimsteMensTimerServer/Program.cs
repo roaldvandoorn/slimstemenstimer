@@ -23,6 +23,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<IpAddressHelper>();
 builder.Services.AddSingleton<RoundService>();
+builder.Services.AddSingleton<ScoringService>();
 builder.Services.AddSingleton<CsvQuestionSource>(sp =>
 {
     var configured = builder.Configuration["GameSettings:QuestionsPath"];

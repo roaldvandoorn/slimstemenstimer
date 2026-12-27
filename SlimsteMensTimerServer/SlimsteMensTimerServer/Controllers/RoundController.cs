@@ -12,13 +12,16 @@ public class RoundController : ControllerBase
 {
     private readonly SessionStore _store;
     private readonly RoundService _rounds;
+    private readonly ScoringService _scoring;
     private readonly IHubContext<GameHub> _hub;
 
-    public RoundController(SessionStore store, RoundService rounds, IHubContext<GameHub> hub)
+    public RoundController(SessionStore store, RoundService rounds, ScoringService scoring,
+        IHubContext<GameHub> hub)
     {
-        _store  = store;
-        _rounds = rounds;
-        _hub    = hub;
+        _store   = store;
+        _rounds  = rounds;
+        _scoring = scoring;
+        _hub     = hub;
     }
 
     // POST /api/sessions/{sessionId}/rounds/start/{roundName}
@@ -52,9 +55,12 @@ public class RoundController : ControllerBase
         if (session.State != SessionState.Active)
             return Conflict(new { error = "Session is not Active." });
 
+        if (session.Round.QuestionClosed)
+            return Conflict(new { error = "The question is over; use continue." });
+
         if (RoundService.IsQuestionRound(session.Round.Round))
         {
-            RoundService.EndQuestion(session);
+            lock (session) RoundService.EndQuestion(session);
             await BroadcastRoundChanged(sessionId, session);
             return Ok(RoundContextPayload(session));
         }
@@ -65,68 +71,63 @@ public class RoundController : ControllerBase
         return Ok(new { questionIndex = session.Round.QuestionIndex });
     }
 
-    // POST /api/sessions/{sessionId}/rounds/marktile/{tileIndex}
-    // Marks an answer tile as correct.
+    // POST /api/sessions/{sessionId}/rounds/marktile/{tileIndex}?questionIndex=n
+    // Marks an answer tile as correct and awards the points to the candidate (ScoringService).
     // Finale: the opponent of the answering finalist loses 20 points (the game ends if that
-    // brings them to 0), and the question moves on as soon as all 5 answers are given.
+    // brings them to 0). All answers given -> the server moves on at once.
+    // questionIndex (optional) guards against a late tap hitting the next question (409).
     [HttpPost("marktile/{tileIndex:int}")]
-    public async Task<IActionResult> MarkTile(string sessionId, int tileIndex)
+    public async Task<IActionResult> MarkTile(string sessionId, int tileIndex,
+        [FromQuery] int? questionIndex = null)
     {
         var session = _store.GetSession(sessionId);
         if (session is null) return NotFound();
         if (session.State != SessionState.Active)
             return Conflict(new { error = "Session is not Active." });
 
-        var tiles = session.Round.AnswerTiles;
-        if (tileIndex < 0 || tileIndex >= tiles.Length)
-            return BadRequest(new { error = $"Tile index {tileIndex} is out of range for this round." });
+        var outcome = _scoring.MarkAnswer(session, tileIndex, questionIndex);
+        switch (outcome.Result)
+        {
+            case MarkResult.OutOfRange:
+                return BadRequest(new { error = $"Tile index {tileIndex} is out of range for this round." });
+            case MarkResult.Stale:
+                return Conflict(new { error = "That question is over." });
+            case MarkResult.AlreadyMarked:
+                return Ok(new { tileIndex, marked = true });
+        }
 
-        bool finale = session.Round.Round == RoundState.Finale;
-
-        // Idempotent in the Finale: an answer already given must not cost the opponent twice
-        if (finale && tiles[tileIndex])
-            return Ok(new { tileIndex, marked = true });
-
-        RoundService.MarkTile(session, tileIndex);
+        await BroadcastScores(sessionId, outcome);
         await _hub.Clients.Group(sessionId)
-            .SendAsync("TileMarked", tileIndex, session.Round.Round.ToString(),
-                       session.Round.RevealedAnswers.ElementAtOrDefault(tileIndex));
+            .SendAsync("TileMarked", tileIndex, session.Round.Round.ToString(), outcome.Revealed);
 
         // Puzzel (internal mode): the marked keyword's concepts light up on the boards. Same
         // candidate and question, so running clocks are not affected by this RoundChanged.
-        if (session.Round.Round == RoundState.Puzzel && session.Round.Question is not null)
-            await BroadcastRoundChanged(sessionId, session);
+        if (outcome.ConceptsPayload is not null)
+            await _hub.Clients.Group(sessionId).SendAsync("RoundChanged", outcome.ConceptsPayload);
 
-        if (finale)
+        if (outcome.GameOver)
         {
-            if (await ApplyFinalePenaltyAsync(sessionId, session))
-                return Ok(new { tileIndex, marked = true, gameEnded = true });
-
-            if (session.Round.AnswerTiles.All(t => t))
-            {
-                _rounds.NextTurn(session);   // all answers given -> next question
+            // Show the remaining answers on the end screen
+            if (RoundService.CloseForGameEnd(session))
                 await BroadcastRoundChanged(sessionId, session);
-            }
+            _store.EndSession(sessionId);
+            await _hub.Clients.Group(sessionId).SendAsync("GameEnded");
+            _store.DeleteSession(sessionId);
+            return Ok(new { tileIndex, marked = true, gameEnded = true });
         }
 
-        // OpenDeur / Puzzel / Ingelijst: all answers given -> the question ends at once
-        if (RoundService.IsQuestionRound(session.Round.Round)
-            && !session.Round.RoundComplete
-            && session.Round.AnswerTiles.All(t => t))
-        {
-            RoundService.EndQuestion(session);
+        if (outcome.MovedOn)
             await BroadcastRoundChanged(sessionId, session);
-        }
 
         return Ok(new { tileIndex, marked = true });
     }
 
-    // POST /api/sessions/{sessionId}/rounds/correct
+    // POST /api/sessions/{sessionId}/rounds/correct?questionIndex=n
     // Round369 only: quizmaster signals a correct answer.
-    // Marks the current question tile, advances the question index (candidate stays),
-    // and broadcasts TileMarked + QuestionAdvanced + AnswerSound('correct').
+    // Awards the points (questions 3/6/9/12/15), marks the current question tile, advances the
+    // question index (candidate stays) and broadcasts TileMarked + QuestionAdvanced + AnswerSound.
     [HttpPost("correct")]
-    public async Task<IActionResult> Correct(string sessionId)
+    public async Task<IActionResult> Correct(string sessionId, [FromQuery] int? questionIndex = null)
     {
         var session = _store.GetSession(sessionId);
         if (session is null) return NotFound();
@@ -136,11 +137,13 @@ public class RoundController : ControllerBase
             return Conflict(new { error = "correct is only valid during Round369." });
 
         var tileIndex = session.Round.QuestionIndex - 1;  // 0-based
-        RoundService.CorrectRound369(session);
-        var revealed = session.Round.RevealedAnswers.ElementAtOrDefault(tileIndex);
+        var outcome = _scoring.CorrectRound369(session, questionIndex);
+        if (outcome.Result != MarkResult.Marked)
+            return Conflict(new { error = "That question is over." });
 
+        await BroadcastScores(sessionId, outcome);
         await _hub.Clients.Group(sessionId)
-            .SendAsync("TileMarked", tileIndex, RoundState.Round369.ToString(), revealed);
+            .SendAsync("TileMarked", tileIndex, RoundState.Round369.ToString(), outcome.Revealed);
         // The candidate keeps the turn, the quizmaster becomes the candidate's right neighbour
         await _hub.Clients.Group(sessionId)
             .SendAsync("TurnAdvanced", session.Round.CandidateId, session.Round.QuizmasterId,
@@ -169,9 +172,12 @@ public class RoundController : ControllerBase
         if (session.State != SessionState.Active)
             return Conflict(new { error = "Session is not Active." });
 
+        if (session.Round.QuestionClosed)
+            return Conflict(new { error = "The question is over; use continue." });
+
         if (RoundService.IsQuestionRound(session.Round.Round))
         {
-            _rounds.NextTurn(session);
+            lock (session) _rounds.NextTurn(session);
             await BroadcastRoundChanged(sessionId, session);
             return Ok(RoundContextPayload(session));
         }
@@ -180,17 +186,24 @@ public class RoundController : ControllerBase
         {
             // Active finalist stopped the clock: other finalist gets the remaining answers,
             // or the next question starts. Clients re-render from the full context.
-            _rounds.NextTurn(session);
+            lock (session) _rounds.NextTurn(session);
             await BroadcastRoundChanged(sessionId, session);
             return Ok(RoundContextPayload(session));
         }
 
-        bool questionAdvanced = _rounds.NextTurn(session);
+        bool questionAdvanced;
+        lock (session) questionAdvanced = _rounds.NextTurn(session);
 
         // In Round369, ✗ triggers the turn; broadcast wrong-answer sound here.
         // In Finale, nextturn is triggered by the finalist stopping their timer (neutral — no wrong sound).
         if (session.Round.Round == RoundState.Round369)
             await _hub.Clients.Group(sessionId).SendAsync("AnswerSound", "wrong");
+
+        if (session.Round.QuestionClosed)
+        {
+            await BroadcastRoundChanged(sessionId, session);
+            return Ok(RoundContextPayload(session));
+        }
 
         await _hub.Clients.Group(sessionId)
             .SendAsync("TurnAdvanced", session.Round.CandidateId, session.Round.QuizmasterId,
@@ -208,6 +221,25 @@ public class RoundController : ControllerBase
             quizmasterAttempt = session.Round.QuizmasterAttempt,
             questionAdvanced
         });
+    }
+
+    // POST /api/sessions/{sessionId}/rounds/continue
+    // Review step: "Volgende vraag / Volgende ronde" (scoreboard or quizmaster). 409 when there is
+    // nothing to continue, so a second tap does nothing.
+    [HttpPost("continue")]
+    public async Task<IActionResult> Continue(string sessionId)
+    {
+        var session = _store.GetSession(sessionId);
+        if (session is null) return NotFound();
+        if (session.State != SessionState.Active)
+            return Conflict(new { error = "Session is not Active." });
+
+        bool continued;
+        lock (session) continued = _rounds.Continue(session);
+        if (!continued) return Conflict(new { error = "There is nothing to continue." });
+
+        await BroadcastRoundChanged(sessionId, session);
+        return Ok(RoundContextPayload(session));
     }
 
     // GET /api/sessions/{sessionId}/rounds/answers?playerId=...
@@ -239,26 +271,10 @@ public class RoundController : ControllerBase
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    // Finale malus: a correct answer costs the other finalist 20 points. Points are never added
-    // in the Finale. Returns true if the opponent reached 0 and the game was ended.
-    private async Task<bool> ApplyFinalePenaltyAsync(string sessionId, Session session)
+    private async Task BroadcastScores(string sessionId, MarkOutcome outcome)
     {
-        var opponentId = RoundService.FinaleOpponentOfCandidate(session);
-        if (opponentId is null || !session.Players.TryGetValue(opponentId, out var opponent))
-            return false;
-
-        var updated = _store.UpdateScore(sessionId, opponentId, Math.Max(0, opponent.Score - 20));
-        if (updated is null) return false;
-
-        await _hub.Clients.Group(sessionId)
-            .SendAsync("ScoreUpdated", opponentId, updated.Name, updated.Score);
-
-        if (updated.Score > 0) return false;
-
-        _store.EndSession(sessionId);
-        await _hub.Clients.Group(sessionId).SendAsync("GameEnded");
-        _store.DeleteSession(sessionId);
-        return true;
+        foreach (var s in outcome.Scores)
+            await _hub.Clients.Group(sessionId).SendAsync("ScoreUpdated", s.PlayerId, s.Name, s.Score);
     }
 
     private async Task BroadcastRoundChanged(string sessionId, Session session)

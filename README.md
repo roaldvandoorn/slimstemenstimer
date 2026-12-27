@@ -17,18 +17,21 @@ A web-based score timer and game manager for the board game *De Slimste Mens* (T
   - **3-6-9** (auto-starts with the game): 15 questions, scoring questions highlighted (3, 6, 9, 12, 15), tile per correct answer, wrong answer passes the question to the next player (the quizmaster stays fixed and answers last, on a separate question)
   - **Open Deur**: 4 correct-answer tiles per candidate; candidate controls their timer, quizmaster marks correct/wrong answers
   - **Puzzel**: 3 correct-answer tiles per candidate; same flow as Open Deur
-  - **Ingelijst**: 10 picture tiles; quizmaster marks tiles, "Volgende" button advances to next quizmaster
-  - **Finale**: 2 finalists, 5 answer tiles per turn; lowest-scoring finalist goes first each question; stopping the timer or marking the 5th correct answer ends the turn
+  - **Ingelijst**: 10 picture tiles; quizmaster marks tiles, "Volgende" button finishes the question
+  - **Finale**: 2 finalists, 5 answer tiles per turn; lowest-scoring finalist goes first each question; "Volgende speler" or marking the 5th correct answer ends the turn
+- **Automatic scoring** when the quizmaster marks an answer: 3-6-9 +10 (questions 3, 6, 9, 12, 15), Open Deur +20, Puzzel +30, Ingelijst +15; Finale −20 for the opponent
+- **Review step** (built-in questions): after each question (3-6-9: only when nobody answered it) the remaining answers are shown until **Volgende vraag / Volgende ronde**
+- **Score correction**: on the host computer, click a score tile
 - Round header shows current round name and progress (e.g. "Open Deur — Vraag 2 van 5")
 - Active candidate and quizmaster tiles are highlighted on the scoreboard
 
 ### Player client (each player, in the phone browser)
 - Scan the QR code, enter your name, join the session
-- Scoring UI: countdown timer (score counts down 1 pt/s), **+20 / −20** buttons, **↺ Herstel** to reset the score to 60
+- Scoring UI: countdown timer (score counts down 1 pt/s), **+ / −** buttons (the value of the current round), **↺ Herstel** to reset the score to 60 outside rounds
 - **Role-aware controls**: the page shows the right controls for your current role:
-  - **Kandidaat** (candidate): Start/Stop timer, Klaar button to end your turn (Open Deur, Puzzel)
+  - **Kandidaat** (candidate): one button **Start → Stop → Volgende speler**, with **Hervatten** under it (not in the Finale)
   - **Quizmaster**: ✓ Goed / ✗ Fout answer buttons; Ingelijst tile grid (10 buttons) + Volgende
-  - **Other players**: +20 / −20 always available for score corrections during hectic rounds
+  - **Other players**: + / − always available for score corrections during hectic rounds
 - **Role indicator**: "KANDIDAAT" or "QUIZMASTER" label when you have a role
 - Live mini-overview of other players' scores:
   - **Portrait** (phones): compact tiles below the controls
@@ -146,7 +149,7 @@ Open `http://<lan-ip>:5000` in a browser to reach the lobby.
 2. **Open the browser** at `http://<server-ip>:5000` and click **Nieuwe Sessie**.
 3. **Each player** scans the QR code with their phone camera, enters their name and taps **Meedoen**.
 4. Optionally drag players into the desired order in the lobby, then click **Start Spel**.
-5. Players use **Start/Stop**, **+20**, **−20** and their role-specific buttons — scores update on the scoreboard in real time.
+5. Players use their role-specific buttons; correct answers are scored automatically — scores update on the scoreboard in real time.
 6. The host starts each next round from the scoreboard; **Beëindig spel** ends the game.
 
 ## Architecture
@@ -163,11 +166,14 @@ Open `http://<lan-ip>:5000` in a browser to reach the lobby.
 | `/api/sessions/{id}/players` | POST | Register player → `{ playerId }` |
 | `/api/sessions/{id}/players` | GET | List all players |
 | `/api/sessions/{id}/players/{pid}/score` | PUT | Push score update |
+| `/api/sessions/{id}/players/{pid}/score/adjust` | POST | Add a delta to the score |
+| `/api/sessions/{id}/players/{pid}/score/correct` | PUT | Overrule a score (host computer only) |
 | `/api/sessions/{id}/players/{pid}/heartbeat` | POST | Keep-alive (every 15 s) |
 | `/api/sessions/{id}/qr` | GET | QR code PNG encoding the join URL |
 | `/api/sessions/{id}/rounds/start/{roundName}` | POST | Start a named round (opendeur, puzzel, ingelijst, finale) |
 | `/api/sessions/{id}/rounds/correct` | POST | Round369: mark current tile correct, advance question |
 | `/api/sessions/{id}/rounds/nextturn` | POST | Advance candidate/quizmaster roles per round rules |
+| `/api/sessions/{id}/rounds/continue` | POST | Leave the review step (next question or round) |
 | `/api/sessions/{id}/rounds/nextquestion` | POST | OpenDeur/Puzzel/Ingelijst: finish the question ("Volgende"); other rounds: advance question index |
 | `/api/sessions/{id}/rounds/marktile/{i}` | POST | Mark answer tile i as correct |
 | `/api/status` | GET | Version, uptime, active sessions, total players |

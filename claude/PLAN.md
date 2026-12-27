@@ -2,9 +2,29 @@
 
 ## Status: v0.4.0 released (question management, verified on Windows and Intel Mac). v0.5.0 released (Phase 12b: single-question entry/edit, admin link, per-round reset of used); v0.5.1 released (Phase 12c: Linux builds, Node 24 actions); Phase 13 (topic weighting, topics on import, `cultuur` re-tag) released as v0.6.0; Phase 14 (3-6-9 rules) and the question bank extension (217/78/55/55/108) released as v0.7.0. Open: osx-arm64 untested on hardware, Windows code signing postponed.
 
+**Play-test 2026-12-26:** a full game with 5 players. The game mechanics and the flow to the next questions and rounds are correct — **no changes to the round/turn logic** (developer).
+
+**Next:** Phase 15 below (backlog #23–#25) is built (15a–15e) and waits for the developer's test; not committed yet. #34 and #32 join Phase 15 (developer, 2026-12-27), plan proposed, waiting for approval. After that: #26 (in-game manuals), not planned yet.
+
+**Worked out with the developer (2026-12-27):** #32 new round **Collectief Geheugen** (game flow, scoring and a first set of 60 stories all decided — see `claude/improvements.md`) and #34 **round selection in the lobby** (checkboxes, all on by default, Finale always on, lobby only). #32 depends on #34 and on the auto-scoring of Phase 15. #33 De Galerij is parked as an idea.
+
 ---
 
-## Phase 14 — 3-6-9 rules fix (quizmaster fixed per question + bonus question) ✅ Implemented 2026-12-07 (R1–R7, 119 tests green; not yet play-tested or released)
+## Phase 15 — Auto-score, review step, candidate buttons (#23–#25) — approved 2026-12-26, implemented 2026-12-26 (15a–15e), waiting for the developer's test. Release target v0.8.0
+
+Analysis: `ANALYSIS_playtest_23-25.md`. **Who gets the turn, when a question is finished and when a round ends stay as they are** (developer). The only change in flow: the next question appears after "Volgende vraag" (15d), and in the Finale the turn passes on Klaar instead of Stop (15e).
+
+| # | Step | Notes | Tests | Status |
+|---|---|---|---|---|
+| 15a | **Score changes as deltas**: `POST players/{pid}/score/adjust {delta}` under a lock; timer and ± buttons send deltas; `ScoreUpdated` stays leading | Needed first: `player.js` now PUTs absolute scores every second and could overwrite awarded points. `PUT score` stays for compatibility | clamp 0–1000, Finale refuses an increase, concurrent adjusts | ✅ 2026-12-26 |
+| 15b | **Auto-score** in `marktile` / `correct`: 3-6-9 +10 on questions 3/6/9/12/15, Open Deur +20, Puzzel +30, Ingelijst +15 for the candidate at that moment; Finale only the existing −20 for the opponent. Award **before** the roles move / next starter is chosen. Scoring value shown on the scoreboard. ± buttons on the phones follow the round value (3-6-9 ±10, OD ±20, Puzzel ±30, Ingelijst ±15, Finale −20 only) | Idempotent per tile in all rounds; request carries `questionIndex`, stale → 409 | points per round/question, double tap, next starter sees new scores | ✅ 2026-12-26 |
+| 15c | **Score correction**: tap a score tile on the scoreboard → dialog with the new score → OK | Host machine only (same check as question admin, else 403). May raise a score in the Finale; 0 for a finalist asks extra confirmation (ends the game) | host-only guard, limits, 0 in Finale | ✅ 2026-12-26 |
+| 15d | **Review step** after every closed question, **including 3-6-9** (there only when nobody answered: before the quizmaster's own attempt and after it fails; changed after the play test 2026-12-27): scoreboard shows the remaining answers; button **"Volgende vraag"** on the scoreboard **and** the quizmaster's phone. The quizmaster may still mark a forgotten answer (points for the last candidate). Answers leave the screen when the next question starts | Server state + `POST rounds/continue`; `nextturn`/`nextquestion` → 409 while closed. Last question of a round: answers shown with the start-next-round button. Game end: remaining answers on the end screen. Physical cards: no review step | no answers before closing, double tap on the button, late mark, last question of round and game. Existing round tests get an extra "continue" step; their turn/starter assertions stay | ✅ 2026-12-26 |
+| 15e | **Candidate buttons**: one button **Start** → **Stop** → **Klaar**; smaller **Hervatten** under it while stopped. No Hervatten in the Finale. The candidate stays active until Klaar. Short lock after a label change against double taps. Irrelevant buttons hidden | In the Finale, Klaar (not Stop) passes the turn. Pass without answering = Start, Stop, Klaar | browser check per round and role; docs, Postman | ✅ 2026-12-26 (labels: "Volgende speler" instead of Klaar) |
+
+---
+
+## Phase 14 — 3-6-9 rules fix (quizmaster fixed per question + bonus question) ✅ Implemented 2026-12-07 (R1–R7, 119 tests green), released in v0.7.0, play-tested OK 2026-12-26 (5 players)
 
 Source: the printed game rules (round 1, "3-6-9"), supplied by the developer after a play-test. Play-test finding: with 4 players and everybody wrong on question 3, the first quizmaster ends up answering his own question with the answer already seen.
 

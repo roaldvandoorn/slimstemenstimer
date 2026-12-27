@@ -13,8 +13,7 @@
 
   <!-- ══ JOIN VIEW ══ -->
   <div id="joinView" class="container" style="display:none; padding-top:4rem">
-    <div class="logo-header"><img src="/images/logo-horiz.png" alt="De Slimste Mens Scorebord" /></div>
-    <div class="title text-title" style="font-size:1.4rem">De Slimste Mens</div>
+    <h1 class="join-title">De Slimste Mens</h1>
     <div class="card" style="max-width:380px; margin:0 auto; text-align:center">
       <p id="joinSessionCode" style="opacity:.7; margin-bottom:1.5rem"></p>
       <input id="nameInput" class="name-input" type="text" placeholder="Jouw naam"
@@ -26,8 +25,7 @@
 
   <!-- ══ WAITING VIEW ══ -->
   <div id="waitView" class="container" style="display:none; padding-top:6rem; text-align:center">
-    <div class="logo-header"><img src="/images/logo-horiz.png" alt="De Slimste Mens Scorebord" /></div>
-    <div class="title text-title" style="font-size:1.4rem">De Slimste Mens</div>
+    <h1 class="join-title">De Slimste Mens</h1>
     <p style="opacity:.7; font-size:1.1rem">Wachten op de host om het spel te starten…</p>
   </div>
 
@@ -45,8 +43,9 @@
 
       <div class="banner" id="gameBanner" style="display:none">Spel afgelopen.</div>
 
-      <div class="player-own-name" id="ownName"></div>
+      <!-- Role bar: what am I now? -->
       <div class="player-role-indicator" id="roleIndicator"></div>
+      <div class="player-own-name" id="ownName"></div>
       <div class="player-own-score" id="ownScore">60</div>
 
       <!-- Internal question mode: question text (+ Puzzel concepts) for everyone -->
@@ -56,25 +55,11 @@
         <div class="revealed-list" id="revealedList"></div>
       </div>
 
-      <!-- Primary controls: always rendered, enabled/disabled per role -->
-      <div class="player-controls">
-        <button class="btn btn-danger player-score-btn" id="btnMinus">−20</button>
-        <button class="btn player-start-btn" id="btnStart">▶ Start</button>
-        <button class="btn btn-danger player-score-btn" id="btnPlus">+20</button>
-      </div>
+      <!-- Quizmaster: the answers sit directly under the question -->
+      <div id="answersPanel" class="answers-panel" style="display:none"></div>
+      <div id="answer369" class="answer-369" style="display:none"></div>
 
-      <!-- Klaar button: candidate turn-end in OpenDeur / Puzzel / Ingelijst -->
-      <div id="klaarPanel" style="display:none; text-align:center; margin-top:1rem">
-        <button class="btn" id="btnKlaar">Klaar</button>
-      </div>
-
-      <!-- Answer buttons: quizmaster in non-Ingelijst rounds -->
-      <div class="answer-controls" style="margin-top:1.25rem">
-        <button id="btnPlayerCorrect" class="btn btn-correct">✓ Goed</button>
-        <button id="btnPlayerWrong"   class="btn btn-wrong">✗ Fout</button>
-      </div>
-
-      <!-- Ingelijst quizmaster panel: 10 tile buttons -->
+      <!-- Ingelijst quizmaster panel (physical cards): 10 tile buttons -->
       <div id="ingelijstPanel" style="display:none; margin-top:1.25rem">
         <div class="ingelijst-tiles">
           <button class="btn ingelijst-tile" data-tile="0">1</button>
@@ -90,18 +75,37 @@
         </div>
       </div>
 
-      <!-- Internal question mode, quizmaster: the real answers as tiles -->
-      <div id="answersPanel" class="answers-panel" style="display:none"></div>
-      <div id="answer369" class="answer-369" style="display:none"></div>
+      <div class="turn-hint" id="turnHint"></div>
 
-      <!-- Volgende: quizmaster finishes the question (OpenDeur / Puzzel / Ingelijst) -->
-      <div id="volgendePanel" style="display:none; text-align:center; margin-top:1rem">
-        <button class="btn btn-volgende" id="btnVolgende">Volgende</button>
-      </div>
+      <!-- Everything you tap, at the bottom of the screen -->
+      <div class="player-actions">
+        <!-- Quizmaster -->
+        <div class="answer-controls" id="answerControls">
+          <button id="btnPlayerCorrect" class="btn btn-correct">✓ Goed</button>
+          <button id="btnPlayerWrong"   class="btn btn-wrong">✗ Fout</button>
+        </div>
+        <div id="volgendePanel" style="display:none; text-align:center; margin-top:.75rem">
+          <button class="btn btn-volgende" id="btnVolgende">Volgende</button>
+        </div>
+        <!-- Review step: the question is over -->
+        <div id="continuePanel" style="display:none; text-align:center; margin-top:.75rem">
+          <button class="btn btn-volgende" id="btnContinue">Volgende vraag</button>
+        </div>
 
-      <!-- Reset -->
-      <div style="text-align:center; margin-top:1.25rem">
-        <button class="btn btn-danger" id="btnReset" style="font-size:.9rem; padding:10px 28px">↺ Herstel (60)</button>
+        <!-- Candidate button between the score buttons -->
+        <div class="player-controls">
+          <button class="btn btn-danger player-score-btn" id="btnMinus">−20</button>
+          <button class="btn player-start-btn" id="btnStart">▶ Start</button>
+          <button class="btn btn-danger player-score-btn" id="btnPlus">+20</button>
+        </div>
+        <!-- Candidate, clock stopped: run it on (not in the Finale) -->
+        <div id="resumePanel" style="display:none; text-align:center; margin-top:.6rem">
+          <button class="btn btn-danger btn-resume" id="btnResume">▶ Hervatten</button>
+        </div>
+        <!-- Reset (only outside rounds) -->
+        <div style="text-align:center; margin-top:.6rem">
+          <button class="btn btn-danger" id="btnReset" style="font-size:.9rem; padding:10px 28px">↺ Herstel (60)</button>
+        </div>
       </div>
 
     </div>

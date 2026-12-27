@@ -105,11 +105,16 @@ Op je telefoon zie je je eigen score en de scores van de anderen. Welke knoppen 
 
 | Knop | Wat doet het? | Wanneer? |
 |------|---------------|----------|
-| **Start / Stop** | Je klok laten lopen of pauzeren | Als je kandidaat bent |
-| **Klaar** | Je beurt beëindigen | Kandidaat in Open Deur en Puzzel |
+| **Start → Stop** | Je klok laten lopen en stilzetten | Als je kandidaat bent |
+| **Volgende speler** | Je beurt is voorbij | Na Stop |
+| **Hervatten** | De klok weer laten lopen | Na Stop (niet in de Finale) |
 | **✓ Goed / ✗ Fout** | Antwoord van de kandidaat goed- of afkeuren | Als je quizmaster bent |
-| **Fototegels + Volgende** | Goede antwoorden aanvinken en doorgeven | Quizmaster in Ingelijst |
-| **+20 / −20** | Score handmatig corrigeren | Altijd |
+| **Antwoordtegels / fototegels** | Goede antwoorden aanvinken | Als je quizmaster bent |
+| **Volgende** | De vraag afsluiten | Quizmaster in Open Deur, Puzzel en Ingelijst |
+| **Volgende vraag / Volgende ronde** | Verder na het bekijken van de antwoorden (in 3-6-9 alleen als niemand het wist) | Quizmaster (of op het scorebord), bij ingebouwde vragen |
+| **+ / −** | Score handmatig corrigeren | Altijd |
+
+**Punten gaan automatisch** zodra de quizmaster een antwoord goed markeert: 3-6-9 +10 (vraag 3, 6, 9, 12 en 15), Open Deur +20, Puzzel +30, Ingelijst +15, Finale 20 eraf bij de tegenstander. Tel die dus niet zelf bij. Klopt een score niet, dan klikt de gastheer op de **hostcomputer** op de scoretegel op het scorebord en vult de juiste score in.
 
 Je rol (**KANDIDAAT** of **QUIZMASTER**) staat bovenaan je scherm. De gastheer start elke volgende ronde vanaf het scorebord.
 

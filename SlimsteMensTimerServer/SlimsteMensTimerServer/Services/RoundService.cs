@@ -15,6 +15,86 @@ public class RoundService
         [RoundState.Ingelijst] = 10,
     };
 
+    // ── Scoring (#25) ────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Value of a correct answer in a round: what the ± buttons step with and the scoreboard shows.
+    /// In the Finale it is what the opponent loses.
+    /// </summary>
+    public static int PointsPerAnswer(RoundState round) => round switch
+    {
+        RoundState.Round369  => 10,
+        RoundState.OpenDeur  => 20,
+        RoundState.Puzzel    => 30,
+        RoundState.Ingelijst => 15,
+        _                    => 20
+    };
+
+    /// <summary>Points the answering candidate gets: 3-6-9 only on 3/6/9/12/15, nothing in the Finale.</summary>
+    public static int CandidatePoints(RoundState round, int questionIndex) => round switch
+    {
+        RoundState.Round369 => questionIndex % 3 == 0 && questionIndex <= 15 ? PointsPerAnswer(round) : 0,
+        RoundState.OpenDeur or RoundState.Puzzel or RoundState.Ingelijst => PointsPerAnswer(round),
+        _ => 0
+    };
+
+    // ── Review step (#23) ────────────────────────────────────────────────────
+
+    // A question is over. With a question from the bank the answers are shown first and the
+    // advance waits for Continue; with physical cards (nothing to show) it happens at once.
+    private static void Finish(Session session, bool closesRound, Action<Session> advance)
+    {
+        var ctx = session.Round;
+        if (ctx.Question is null) { advance(session); return; }
+        ctx.QuestionClosed = true;
+        ctx.ClosesRound    = closesRound;
+        ctx.Pending        = advance;
+    }
+
+    /// <summary>
+    /// "Volgende vraag / Volgende ronde": leaves the review step. After the last question of a
+    /// round the next round starts. Returns false when there is nothing to continue.
+    /// </summary>
+    public bool Continue(Session session)
+    {
+        var ctx = session.Round;
+        if (!ctx.QuestionClosed || ctx.Pending is null) return false;
+
+        var advance = ctx.Pending;
+        var closesRound = ctx.ClosesRound;
+        ResetReview(ctx);
+        advance(session);
+
+        var next = !closesRound ? null : ctx.Round switch
+        {
+            RoundState.Round369  => "opendeur",
+            RoundState.OpenDeur  => "puzzel",
+            RoundState.Puzzel    => "ingelijst",
+            RoundState.Ingelijst => "finale",
+            _                    => null
+        };
+        if (next is not null) InitialiseNamedRound(session, next);
+        return true;
+    }
+
+    /// <summary>The game is ending: show the answers of the current question. False without a question.</summary>
+    public static bool CloseForGameEnd(Session session)
+    {
+        var ctx = session.Round;
+        if (ctx.Question is null) return false;
+        ctx.QuestionClosed = true;
+        ctx.ClosesRound    = false;
+        ctx.Pending        = null;
+        return true;
+    }
+
+    private static void ResetReview(RoundContext ctx)
+    {
+        ctx.QuestionClosed = false;
+        ctx.ClosesRound    = false;
+        ctx.Pending        = null;
+    }
+
     // ── Round initialisation ─────────────────────────────────────────────────
 
     public void InitialiseRound369(Session session)
@@ -30,6 +110,7 @@ public class RoundService
         ctx.FinalistIds.Clear();
         ctx.CandidateOrder.Clear();
         ctx.RoundComplete  = false;
+        ResetReview(ctx);
         session.Topics.StartRound();
         DrawQuestion(session);
     }
@@ -56,6 +137,7 @@ public class RoundService
         ctx.FinalistIds.Clear();
         ctx.CandidateOrder.Clear();
         ctx.RoundComplete  = false;
+        ResetReview(ctx);
 
         if (roundState.Value == RoundState.Finale)
             InitialiseFinale(session);
@@ -107,12 +189,14 @@ public class RoundService
     public static void EndQuestion(Session session)
     {
         var ctx = session.Round;
-        if (ctx.RoundComplete) return;
+        if (ctx.RoundComplete || ctx.QuestionClosed) return;
 
-        if (ctx.QuestionIndex >= session.PlayerOrder.Count)
-            ctx.RoundComplete = true;
-        else
-            StartQuestion(session, ctx.QuestionIndex + 1);
+        bool last = ctx.QuestionIndex >= session.PlayerOrder.Count;
+        Finish(session, last, s =>
+        {
+            if (last) s.Round.RoundComplete = true;
+            else StartQuestion(s, s.Round.QuestionIndex + 1);
+        });
     }
 
     public static bool IsQuestionRound(RoundState round)
@@ -150,6 +234,8 @@ public class RoundService
     /// <returns>true if the question also advanced as a side-effect.</returns>
     public bool NextTurn(Session session)
     {
+        if (session.Round.QuestionClosed) return false;
+
         return session.Round.Round switch
         {
             RoundState.Round369            => NextTurnRound369(session),
@@ -178,13 +264,17 @@ public class RoundService
         if (ctx.QuizmasterAttempt)
         {
             // The quizmaster's attempt failed: next question, circle continues, quizmaster unchanged
-            var qIdx = order.IndexOf(ctx.CandidateId);
-            ctx.QuizmasterAttempt = false;
-            ctx.QuizmasterId = order[qIdx];
-            ctx.CandidateId  = order[(qIdx + 1) % n];
-            ctx.QuestionIndex++;
-            ctx.TurnCycleCount = 0;
-            DrawQuestion(session);
+            Finish(session, ctx.QuestionIndex >= 15, s =>
+            {
+                var c = s.Round;
+                var qIdx = order.IndexOf(c.CandidateId);
+                c.QuizmasterAttempt = false;
+                c.QuizmasterId = order[qIdx];
+                c.CandidateId  = order[(qIdx + 1) % n];
+                c.QuestionIndex++;
+                c.TurnCycleCount = 0;
+                DrawQuestion(s);
+            });
             return true;
         }
 
@@ -197,11 +287,15 @@ public class RoundService
         }
 
         // All candidates failed: the quizmaster answers a separate question, read by his right neighbour
-        var qm = order.IndexOf(ctx.QuizmasterId);
-        ctx.QuizmasterAttempt = true;
-        ctx.CandidateId  = order[qm];
-        ctx.QuizmasterId = order[(qm - 1 + n) % n];
-        DrawQuestion(session);
+        Finish(session, false, s =>
+        {
+            var c = s.Round;
+            var qm = order.IndexOf(c.QuizmasterId);
+            c.QuizmasterAttempt = true;
+            c.CandidateId  = order[qm];
+            c.QuizmasterId = order[(qm - 1 + n) % n];
+            DrawQuestion(s);
+        });
         return true;
     }
 
@@ -215,6 +309,8 @@ public class RoundService
     {
         var ctx = session.Round;
         MarkTile(session, ctx.QuestionIndex - 1);
+
+        // No review step: the answer was given and stays visible in its tile
         var order = session.PlayerOrder;
         int n = order.Count;
         ctx.QuizmasterId = order[(order.IndexOf(ctx.CandidateId) - 1 + n) % n];
@@ -268,14 +364,18 @@ public class RoundService
         }
 
         // Question over — next question, tiles reset, lowest score goes first
-        ctx.QuestionIndex++;
-        ctx.TurnCycleCount = 0;
-        ResetTiles(ctx, 5);
-        DrawQuestion(session);
-        ctx.CandidateId    = ctx.FinalistIds
-            .OrderBy(id => session.Players[id].Score)
-            .ThenBy(id => ctx.FinalistIds.IndexOf(id))
-            .First();
+        Finish(session, false, s =>
+        {
+            var c = s.Round;
+            c.QuestionIndex++;
+            c.TurnCycleCount = 0;
+            ResetTiles(c, 5);
+            DrawQuestion(s);
+            c.CandidateId = c.FinalistIds
+                .OrderBy(id => s.Players[id].Score)
+                .ThenBy(id => c.FinalistIds.IndexOf(id))
+                .First();
+        });
         return true;
     }
 
@@ -360,13 +460,20 @@ public class RoundService
         finalistIds   = session.Round.FinalistIds,
         roundComplete = session.Round.RoundComplete,
         quizmasterAttempt = session.Round.QuizmasterAttempt,
+        pointsPerAnswer   = PointsPerAnswer(session.Round.Round),
+        questionClosed    = session.Round.QuestionClosed,
+        lastOfRound       = session.Round.ClosesRound,
 
         // Internal question mode. Never contains unmarked answers (see GET rounds/answers).
         questionMode    = session.QuestionMode.ToString(),
         questionText    = session.Round.Question?.Text,
         concepts        = session.Round.Question?.Concepts ?? (IReadOnlyList<string>)[],
         conceptGroups   = ConceptGroupsPublic(session.Round),
-        revealedAnswers = session.Round.RevealedAnswers
+        revealedAnswers = session.Round.RevealedAnswers,
+        // All answers, only once the question is over (review step)
+        closedAnswers   = session.Round.QuestionClosed && session.Round.Question is { } closed
+            ? closed.Answers.Select(FirstAlternative).ToArray()
+            : null
     };
 
     // Puzzel: for every concept the index of its keyword once that keyword is marked, else -1.
@@ -374,7 +481,7 @@ public class RoundService
     {
         if (ctx.Question is not { } q) return [];
         return q.ConceptGroups
-            .Select(g => g < ctx.AnswerTiles.Length && ctx.AnswerTiles[g] ? g : -1)
+            .Select(g => ctx.QuestionClosed || (g < ctx.AnswerTiles.Length && ctx.AnswerTiles[g]) ? g : -1)
             .ToArray();
     }
 }

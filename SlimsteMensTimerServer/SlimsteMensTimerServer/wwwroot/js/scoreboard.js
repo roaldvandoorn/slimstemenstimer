@@ -9,6 +9,7 @@
     const sessionId = params.get('session');
 
     let currentContext = null;  // last received RoundContext
+    let isHost         = false; // score correction only works on the host machine
 
     // ── DOM refs ─────────────────────────────────────────────────────────────
 
@@ -21,10 +22,12 @@
     const roundHeaderEl  = document.getElementById('roundHeader');
     const roundNameEl    = document.getElementById('roundName');
     const roundTilesEl   = document.getElementById('roundTiles');
+    const roundPointsEl  = document.getElementById('roundPoints');
     const roundControlsEl = document.getElementById('roundControls');
     const questionAreaEl  = document.getElementById('questionArea');
     const questionTextEl  = document.getElementById('boardQuestionText');
     const conceptGridEl   = document.getElementById('boardConceptGrid');
+    const closedAnswerEl  = document.getElementById('boardClosedAnswer');
 
     // ── Sound engine ─────────────────────────────────────────────────────────
 
@@ -109,15 +112,18 @@
         banner.style.display = 'block';
         btnEnd.style.display = 'none';
         btnNew.style.display = 'inline-block';
+        roundControlsEl.style.display = 'none';
+        // After the last question the remaining answers stay on the end screen
+        if (currentContext?.questionClosed) return;
         roundHeaderEl.style.display = 'none';
         roundTilesEl.style.display  = 'none';
-        roundControlsEl.style.display = 'none';
         questionAreaEl.style.display  = 'none';
     }
 
     // ── Init ─────────────────────────────────────────────────────────────────
 
     async function init() {
+        await loadHostFlag();
         await loadSession();
         connectSignalR();
         playSound(sounds.gameStart);
@@ -143,6 +149,58 @@
         }
     }
 
+    // ── Score correction (host only) ─────────────────────────────────────────
+
+    const scoreDialog = document.getElementById('scoreDialog');
+    const scoreForm   = document.getElementById('scoreForm');
+    const scoreInput  = document.getElementById('scoreInput');
+    const scoreError  = document.getElementById('scoreDialogError');
+    let correcting    = null;   // playerId in the dialog
+
+    async function loadHostFlag() {
+        try {
+            const resp = await fetch('/api/questions/status');
+            if (resp.ok) isHost = !!(await resp.json()).isLocal;
+        } catch { /* no correction on this device */ }
+    }
+
+    grid.addEventListener('click', e => {
+        const tile = e.target.closest('.player-tile');
+        if (!isHost || !tile) return;
+        correcting = tile.id.replace('tile-', '');
+        document.getElementById('scoreDialogTitle').textContent =
+            `Score van ${tile.querySelector('.name').textContent}`;
+        scoreInput.value = tile.querySelector('.score').textContent;
+        scoreError.textContent = '';
+        scoreDialog.showModal();
+        scoreInput.select();
+    });
+
+    document.getElementById('scoreCancel').addEventListener('click', () => scoreDialog.close());
+
+    scoreForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const score = Number(scoreInput.value);
+
+        // 0 for a finalist ends the game, which cannot be undone
+        if (score === 0 && currentContext?.round === 'Finale'
+                && currentContext.finalistIds.includes(correcting)
+                && !window.confirm('Met 0 punten is het spel afgelopen. Doorgaan?')) return;
+
+        try {
+            const resp = await fetch(`/api/sessions/${sessionId}/players/${correcting}/score/correct`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ score })
+            });
+            if (resp.ok) scoreDialog.close();
+            else scoreError.textContent = `Opslaan mislukt (${resp.status}).`;
+        } catch (err) {
+            console.error('score correction failed:', err);
+            scoreError.textContent = 'Verbindingsfout.';
+        }
+    });
+
     // ── Score tile management ─────────────────────────────────────────────────
 
     function tileId(playerId) { return `tile-${playerId}`; }
@@ -154,6 +212,10 @@
             tile.className = 'player-tile';
             tile.id = tileId(playerId);
             tile.innerHTML = `<div class="score">0</div><div class="name"></div>`;
+            if (isHost) {
+                tile.classList.add('correctable');
+                tile.title = 'Tik om de score te corrigeren';
+            }
             grid.appendChild(tile);
         }
         tile.querySelector('.score').textContent = score;
@@ -197,6 +259,7 @@
                     : ` — Vraag ${ctx.questionIndex} van ${playerCount}`;
             }
             roundNameEl.textContent = label + suffix;
+            roundPointsEl.textContent = scoringText(ctx);
             roundHeaderEl.style.display = 'block';
         } else {
             roundHeaderEl.style.display = 'none';
@@ -217,6 +280,22 @@
 
         // Round-specific tile area
         renderRoundTiles(ctx);
+    }
+
+    // What a correct answer is worth (scoreboard only, the phones stay uncluttered)
+    function scoringText(ctx) {
+        const p = ctx.pointsPerAnswer;
+        switch (ctx.round) {
+            case 'Round369':
+                if (ctx.questionIndex > 15) return '';
+                return SCORING_QUESTIONS.has(ctx.questionIndex)
+                    ? `+${p} punten voor een goed antwoord` : 'Geen punten bij deze vraag';
+            case 'OpenDeur':
+            case 'Ingelijst': return ctx.roundComplete ? '' : `+${p} per goed antwoord`;
+            case 'Puzzel':    return ctx.roundComplete ? '' : `+${p} per trefwoord`;
+            case 'Finale':    return `\u2212${p} voor de tegenstander per goed antwoord`;
+            default:          return '';
+        }
     }
 
     function highlightRoles(ctx) {
@@ -247,10 +326,16 @@
 
     // Internal question mode: question text (+ Puzzel concepts); hidden for physical cards
     function renderQuestionArea(ctx) {
-        const show = ctx.questionMode === 'Internal' && !!ctx.questionText && !ctx.roundComplete;
+        const show = ctx.questionMode === 'Internal' && !!ctx.questionText
+                  && (!ctx.roundComplete || ctx.questionClosed);
         questionAreaEl.style.display = show ? 'block' : 'none';
         if (!show) return;
-        questionTextEl.textContent = ctx.questionText;
+        // "Puzzel 12" is only a number; say what to do instead
+        questionTextEl.textContent = ctx.round === 'Puzzel' && /^Puzzel \d+$/.test(ctx.questionText)
+            ? 'Zoek de drie verbanden' : ctx.questionText;
+        // 3-6-9 has no answer tiles: its single answer is shown under the question
+        closedAnswerEl.textContent = ctx.round === 'Round369' && ctx.closedAnswers
+            ? `Antwoord: ${ctx.closedAnswers[0]}` : '';
         const concepts = Array.isArray(ctx.concepts) ? ctx.concepts : [];
         conceptGridEl.style.display = concepts.length ? 'grid' : 'none';
         conceptGridEl.innerHTML = '';
@@ -269,6 +354,9 @@
         if (answer && ctx.answerTiles[i]) {
             box.classList.add('revealed');
             box.textContent = `${i + 1}. ${answer}`;
+        } else if (ctx.closedAnswers) {
+            box.classList.add('revealed', 'missed');   // review step: not found
+            box.textContent = `${i + 1}. ${ctx.closedAnswers[i]}`;
         } else {
             box.textContent = i + 1;
         }
@@ -302,6 +390,31 @@
                 renderAnswerTiles(ctx, 5);
                 break;
         }
+
+        // Review step: the only control is "Volgende vraag / Volgende ronde"
+        if (ctx.questionClosed) {
+            roundControlsEl.innerHTML = '';
+            addContinueButton(ctx);
+        }
+    }
+
+    function addContinueButton(ctx) {
+        const btn = document.createElement('button');
+        btn.className   = 'btn btn-volgende';
+        btn.textContent = ctx.lastOfRound ? 'Volgende ronde' : 'Volgende vraag';
+        btn.disabled    = true;
+        setTimeout(() => { btn.disabled = false; }, 700);   // no double tap from "Volgende"
+        btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            try {
+                await fetch(`/api/sessions/${sessionId}/rounds/continue`, { method: 'POST' });
+            } catch (err) {
+                console.error('continue failed:', err);
+                btn.disabled = false;
+            }
+        });
+        roundControlsEl.appendChild(btn);
+        roundControlsEl.style.display = 'flex';
     }
 
     function renderRound369Tiles(ctx) {

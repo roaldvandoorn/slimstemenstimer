@@ -9,21 +9,25 @@
   <link rel="icon" type="image/png" href="/images/favicon.png" />
   <script src="/js/theme.js"></script>
 </head>
-<body>
+<body class="board">
 <div class="container">
 
-  <div class="logo-header"><img src="/images/logo-horiz.png" alt="De Slimste Mens Scorebord" /></div>
-  <div class="title text-title">De Slimste Mens</div>
+  <!-- One compact header line: logo, round, session — keeps the board on one screen -->
+  <div class="board-header">
+    <div class="logo-header"><img src="/images/logo-horiz.png" alt="De Slimste Mens Scorebord" /></div>
+    <div class="title text-title">De Slimste Mens</div>
 
-  <div class="session-subtitle" id="sessionSubtitle"></div>
+    <!-- Round header — shows active round name and question number -->
+    <div class="round-header" id="roundHeader" style="display:none">
+      <span id="roundName"></span>
+      <div class="round-points" id="roundPoints"></div>
+    </div>
+
+    <div class="session-subtitle" id="sessionSubtitle"></div>
+  </div>
 
   <!-- Banner: shown when GameEnded or session not found -->
   <div class="banner" id="banner" style="display:none"></div>
-
-  <!-- Round header — shows active round name and question number -->
-  <div class="round-header" id="roundHeader" style="display:none">
-    <span id="roundName"></span>
-  </div>
 
   <!-- Scoreboard grid — player tiles added dynamically -->
   <div class="scoreboard-grid" id="scoreGrid"></div>
@@ -32,6 +36,7 @@
   <div id="questionArea" class="question-area" style="display:none">
     <div class="question-text" id="boardQuestionText"></div>
     <div class="concept-grid" id="boardConceptGrid" style="display:none"></div>
+    <div class="closed-answer" id="boardClosedAnswer"></div>
   </div>
 
   <!-- Round tile area — rendered per round type -->
@@ -45,6 +50,17 @@
     <button id="btnEndGame"  class="btn btn-danger">Beëindig spel</button>
     <button id="btnNewGame"  class="btn" style="display:none">Nieuw Spel</button>
   </div>
+
+  <!-- Host only: correct a score by tapping a score tile -->
+  <dialog id="scoreDialog" class="score-dialog">
+    <form id="scoreForm">
+      <div class="score-dialog-title" id="scoreDialogTitle"></div>
+      <input id="scoreInput" class="name-input" type="number" min="0" max="1000" step="1" required />
+      <p class="score-dialog-error" id="scoreDialogError"></p>
+      <button type="submit" class="btn">OK</button>
+      <button type="button" class="btn btn-danger" id="scoreCancel">Annuleren</button>
+    </form>
+  </dialog>
 
   <footer class="page-footer">
     <a href="/status.html">Serverstatus</a>

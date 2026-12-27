@@ -1,6 +1,6 @@
 # De Slimste Mens Timer — Suggested Improvements
 
-_Updated: 2026-04-01_
+_Updated: 2026-12-26_
 
 ## Background
 
@@ -200,6 +200,142 @@ Implemented in Phase 4. `/health` returns 200 Healthy; `/api/status` returns JSO
 
 ---
 
+## Section C — Play-test feedback (game night 2026-12-26)
+
+Raised by the developer during a real game. Not yet analysed; effort/value are first estimates.
+
+### 23. 👀 Answers disappear too fast
+> "De antwoorden verdwijnen te snel."
+
+Answers/answer tiles are no longer visible long enough for players to read them. To analyse: which round(s) and which screen (scoreboard, quizmaster's phone, or both), and what triggers the clear (next question, next turn, `RoundChanged`). Possible direction: keep answers visible until the host/quizmaster advances, or add a short delay.
+
+**Decision (developer, 2026-12-26):** a review step after every question (also 3-6-9): the scoreboard shows the remaining answers until "Volgende vraag" (scoreboard and quizmaster's phone). A forgotten answer can still be marked then. Planned: Phase 15d.
+
+**Play test (developer, 2026-12-27):** in 3-6-9 the step is too much after a correct answer; it now only appears when nobody answered.
+
+**Effort:** Low–Medium (estimate) | **Value:** High
+
+---
+
+### 24. ⏯️ Start/pause and "Klaar" unclear in the UI
+> "Start/pauze en meteen klaar in beeld is onduidelijk in de UI."
+
+The candidate's Start/Stop (pause) and Klaar (end turn) controls are confusing when both are visible at the same time. To analyse: labels, button state (running vs paused), placement and colour; whether Klaar should only appear once the timer has been started/paused.
+
+**Decision (developer, 2026-12-26):** one button Start → Stop → Klaar, with a smaller Hervatten under it (not in the Finale). No Klaar/Pas visible at the start of a turn. The candidate stays active until Klaar; points marked between Stop and Klaar are theirs. Planned: Phase 15e.
+
+**Effort:** Low–Medium (estimate) | **Value:** High
+
+---
+
+### 25. ✅ Auto-score on quizmaster's correct/wrong marking
+> "Automatisch score verwerken bij goed/fout antwoord gemarkeerd door quizmaster."
+
+When the quizmaster marks an answer correct (or wrong), the score is updated automatically instead of via +20/−20.
+
+**Decisions (developer, 2026-12-26)** — a mix of TV and own scoring, *not* the card badges:
+
+| Round | Points per correct answer | Who |
+|---|---|---|
+| 3-6-9 | +10, **only** on questions 3, 6, 9, 12, 15 | Candidate |
+| Open Deur | +20 per answer | Candidate |
+| Puzzel | +30 per connection (trefwoord) found | Candidate |
+| Ingelijst | +15 per answer | Candidate |
+| Finale | −20 for the **opponent** per answer; candidate's own score only runs down with time | Opponent |
+
+- Points always go to the candidate whose turn it is.
+- A wrong answer never deducts points.
+- Remaining answers stay open: the next candidate (and the ones after, as the round mechanics allow) scores the points for the answers they add.
+- While a round is active, show its scoring value (e.g. "+20 per goed antwoord") on the **scoreboard only** — not on the players' phones, to keep those screens uncluttered.
+- **Correcting:** on the host machine only: tap a player's score tile on the scoreboard, enter the new score, OK.
+- The ± buttons on the phones stay, with the value of the round (3-6-9 ±10, Open Deur ±20, Puzzel ±30, Ingelijst ±15, Finale −20 only).
+
+Planned: Phase 15a–15c.
+
+**Effort:** Medium (estimate) | **Value:** High
+
+---
+
+### 26. 📖 Short manual per screen
+Requested by the developer (2026-12-26). A short manual (Dutch) for each of three screens:
+
+1. **Lobby**
+2. **Host screen** (scoreboard)
+3. **Player phone** (candidate / quizmaster)
+
+Each manual explains what the screen is, how to use it, and when a candidate or quizmaster should tap which button.
+
+- Openable from the page itself, in an overlay or a new tab, so the game is not interrupted (on the phone the clock, connection and player identity must survive).
+- All three also available as **one** Markdown or HTML file in the repository, readable online in one go. Preferably one source for both, so they cannot drift apart.
+- Write after Phase 15, because that changes the buttons.
+
+**Effort:** Low–Medium (estimate) | **Value:** High
+
+---
+
+## Section D — Design review (2026-12-27, screenshots of a test game)
+
+Done the same day, to be tested together with Phase 15:
+
+| # | Improvement |
+|---|-------------|
+| 27 ✅ | Scoreboard fits one screen (compact header, players in one row) |
+| 28 ✅ | Who is up: "Kandidaat" / "Quizmaster" label, full border, bigger names |
+| 29 ✅ | Phone layout: role bar on top, actions at the bottom, quizmaster answers under the question, no theme button during the game |
+| 30 ✅ | Puzzel: three columns on phones; "Puzzel N" shown as "Zoek de drie verbanden" |
+| 31 ✅ | Calmer background and solid panels during the game; logo without hard rectangle |
+
+Not reviewed: question admin, status page, Finale, landscape/tablet, `classic` theme. Noted, not changed: the scoreboard does not show the players in seat order.
+
+---
+
+## Section E — New round types (brainstorm 2026-12-27)
+
+### 32. 📰 New round: Collectief Geheugen — *to be worked out*
+TV round, left out of the board game. Played **just before the Finale**.
+
+In the TV show the candidates see an archive or news fragment and name 5 key terms related to the event. Here as a **read-aloud story**: the quizmaster reads a short text (4–6 sentences) about a major historical event without naming the key terms; the candidate names the **5 key terms**. No video/audio (archive footage is copyrighted — likely why the board game dropped it).
+
+First assessment: reuses the answer-tile mechanics of Open Deur/Puzzel/Ingelijst (5 tiles, quizmaster marks, remaining answers for the next candidates). New work: a question type in the bank (CSV, import, admin form, validator, topics), the round in `RoundService` and the UIs, and writing the questions (fits the "major historical events, nothing time-bound" rule). The round/turn logic of the existing rounds stays untouched.
+
+**Decisions (developer, 2026-12-27):**
+- The story is shown to **everyone** on the scoreboard while it is read. To save space (if needed) the story may be hidden as soon as the first candidate presses Start, so only the answer tiles remain. The quizmaster's phone keeps showing the story.
+- **One story per candidate**, like Open Deur: every candidate is the first to answer on exactly one story (number of stories = number of players).
+- **Remaining key terms**: if the previous candidate(s) did not find all 5, the next candidates may add the remaining ones.
+- **Candidate order**: same algorithm as Open Deur.
+- **Clock**: runs the same way as in Open Deur (the candidate's clock runs while answering; Start/Stop/Klaar as there).
+- **Scoring**: rising per correct answer — 1st correct answer +10, 2nd +20, 3rd +30, 4th +40, 5th +50. The value depends on *how many* correct answers have been given, not on *which* key term is found. Points go to the candidate whose turn it is (as in #25); a wrong answer deducts nothing. Add this round to the #25 scoring table and the scoreboard's scoring-value display when built.
+- **The count continues per story** across candidates: if candidate A finds 3 key terms (+10, +20, +30) and candidate B adds the last 2, B gets +40 and +50.
+- **Switchable** via the round selection in the lobby (#34); on by default.
+- **First question set: 60 stories**, written per `questions/README.md` (original, fact-checked, major historical events, nothing time-bound, topics tagged, alternative answers with ` / `).
+
+All game-flow and scoring questions answered (2026-12-27). Next: technical plan in Claude Code.
+
+**Effort:** Low–Medium (estimate) | **Value:** High
+
+---
+
+### 34. ☑️ Round selection in the lobby
+Requested by the developer (2026-12-27), also to make testing easier.
+
+- A list of checkboxes in the lobby with the rounds that take part in the game.
+- **All rounds on by default**; an unchecked round is skipped.
+- **The Finale cannot be switched off.**
+- Only available in the lobby, before the game starts; it cannot be changed during the game.
+
+To consider when planning: the order of the remaining rounds stays the fixed game order; the lobby's question-pool hint should only count the selected rounds.
+
+**Effort:** Low–Medium (estimate) | **Value:** High
+
+---
+
+### 33. 🖼️ Idea: De Galerij — *parked, not worked out*
+TV round that replaced Ingelijst: 8 pictures with a common theme; name who/what is shown. Technically feasible (8 tiles like Ingelijst, pictures on the scoreboard), but the content is the problem: picture rights for a question bank shipped with the installer (only free-licensed images, e.g. Wikimedia Commons with attribution, or the user's own sets), sets must be collected and checked by hand, ~50 MB extra installer size. Likely why the board game kept Ingelijst. Developer decision 2026-12-27: noted as an idea only.
+
+**Effort:** Medium + content work | **Value:** Medium
+
+---
+
 ## Priority matrix (all items)
 
 | # | Improvement | Category | Effort | Value |
@@ -226,6 +362,13 @@ Implemented in Phase 4. `/health` returns 200 Healthy; `/api/status` returns JSO
 | 9  | Tablet / large-screen layout | Feature | Low–Med | Low–Med |
 | ~~8~~  | ~~Rejoin / reconnect handling~~ ✅ | Feature | Med–High | Medium |
 | 10 | Cloud game sharing | Feature | Med–High | Low–Med |
+| 23 | Answers disappear too fast | Play-test | Low–Med (est.) | High |
+| 24 | Start/pause and Klaar unclear in UI | Play-test | Low–Med (est.) | High |
+| 25 | Auto-score on quizmaster correct/wrong | Play-test | Medium (est.) | High |
+| 26 | Short manual per screen (lobby, host, player) | Documentation | Low–Med (est.) | High |
+| 32 | New round: Collectief Geheugen (read-aloud) | Feature | Low–Med (est.) | High |
+| 33 | Idea: De Galerij (parked) | Feature | Medium + content | Medium |
+| 34 | Round selection in the lobby | Feature | Low–Med (est.) | High |
 
 ---
 

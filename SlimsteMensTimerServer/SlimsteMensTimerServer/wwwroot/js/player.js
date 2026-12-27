@@ -8,7 +8,7 @@
     const HEARTBEAT_MS  = 15000;
     const SCORE_MIN     = 0;
     const SCORE_MAX     = 1000;
-    const SCORE_STEP    = 20;
+    const SCORE_STEP    = 20;    // until the round says otherwise (pointsPerAnswer)
     const SCORE_DEFAULT = 60;
 
     // ── State ────────────────────────────────────────────────────────────────
@@ -20,6 +20,12 @@
     let score             = SCORE_DEFAULT;
     let timerRunning      = false;
     let timerInterval     = null;
+
+    // Candidate's turn: 'ready' (Start) → 'running' (Stop) → 'stopped' (Volgende speler)
+    let turnPhase    = 'ready';
+    let turnKey      = '';      // which turn the phase belongs to; '' = not my turn
+    let lockedUntil  = 0;       // ignore a second tap right after a button changed
+    const TAP_LOCK_MS = 700;
     let heartbeatInterval = null;
     let gameEnded         = false;
     let hubConnection     = null;
@@ -50,9 +56,13 @@
     const btnMinus   = document.getElementById('btnMinus');
     const btnPlus    = document.getElementById('btnPlus');
     const btnReset   = document.getElementById('btnReset');
-    const btnKlaar   = document.getElementById('btnKlaar');
+    const btnResume  = document.getElementById('btnResume');
+    const btnContinue = document.getElementById('btnContinue');
     const btnVolgende = document.getElementById('btnVolgende');
-    const klaarPanel     = document.getElementById('klaarPanel');
+    const resumePanel    = document.getElementById('resumePanel');
+    const continuePanel  = document.getElementById('continuePanel');
+    const answerControls = document.getElementById('answerControls');
+    const turnHint       = document.getElementById('turnHint');
     const ingelijstPanel = document.getElementById('ingelijstPanel');
     const volgendePanel  = document.getElementById('volgendePanel');
 
@@ -98,7 +108,14 @@
         [joinView, waitView, gameView].forEach(v => v.style.display = 'none');
         if (view === gameView) gameView.style.removeProperty('display');
         else view.style.display = 'block';
+        document.body.classList.toggle('playing', view === gameView);
     }
+
+    // The ± buttons step with the value of a correct answer in the current round
+    const scoreStep = () => (currentContext && currentContext.pointsPerAnswer) || SCORE_STEP;
+
+    // Query string that ties an answer to the question on screen (a late tap gets 409)
+    const forQuestion = () => `?questionIndex=${currentContext.questionIndex}`;
 
     // ── Role system ───────────────────────────────────────────────────────────
 
@@ -143,7 +160,9 @@
         questionBox.style.display = show ? 'block' : 'none';
         if (!show) return;
 
-        questionTextEl.textContent = ctx.questionText;
+        // "Puzzel 12" is only a number; say what to do instead
+        questionTextEl.textContent = ctx.round === 'Puzzel' && /^Puzzel \d+$/.test(ctx.questionText)
+            ? 'Zoek de drie verbanden' : ctx.questionText;
 
         const concepts = Array.isArray(ctx.concepts) ? ctx.concepts : [];
         conceptGrid.style.display = concepts.length ? 'grid' : 'none';
@@ -210,7 +229,9 @@
                 if (btn.disabled) return;
                 btn.disabled = true;
                 try {
-                    await fetch(`/api/sessions/${sessionId}/rounds/marktile/${i}`, { method: 'POST' });
+                    const resp = await fetch(
+                        `/api/sessions/${sessionId}/rounds/marktile/${i}${forQuestion()}`, { method: 'POST' });
+                    if (!resp.ok) { renderAnswers(); return; }
                     if (hubConnection) hubConnection.invoke('BroadcastAnswerSound', sessionId, 'correct').catch(() => {});
                 } catch (err) {
                     console.error('marktile failed:', err);
@@ -233,12 +254,13 @@
 
         const inRound = role !== null && currentRound !== 'None';
 
-        // +20 / -20 are available so players can correct scores at any time
-        // (Finale: only -20, points never go up)
+        // + / - are available so players can correct scores at any time
+        // (Finale: only -, points never go up)
+        btnMinus.textContent = `\u2212${scoreStep()}`;
+        btnPlus.textContent  = `+${scoreStep()}`;
         let minusEn   = true;
         let plusEn    = currentRound !== 'Finale';   // Finale: points are never added
         let startEn   = !inRound;
-        let klaarEn   = false;
         let correctEn = !inRound;
         let wrongEn   = !inRound;
         let resetEn   = !inRound;
@@ -248,10 +270,7 @@
         if (inRound) {
             switch (role) {
                 case 'candidate':
-                    if (currentRound !== 'Round369') {
-                        startEn = true;
-                        klaarEn = true;
-                    }
+                    if (currentRound !== 'Round369') startEn = true;
                     break;
 
                 case 'quizmaster':
@@ -282,6 +301,22 @@
             correctEn = false;
             showIng   = false;
         }
+        // Review step: the question is over, nobody's turn until "Volgende vraag / ronde"
+        const closed = inRound && !!currentContext && !!currentContext.questionClosed;
+        if (closed) {
+            startEn = correctEn = wrongEn = showIng = showVolg = false;
+        }
+        const showContinue = closed && role === 'quizmaster';
+        if (showContinue && continuePanel.style.display === 'none') {
+            lockedUntil = Date.now() + TAP_LOCK_MS;
+            btnContinue.disabled = false;
+        }
+        btnContinue.textContent = currentContext && currentContext.lastOfRound
+            ? 'Volgende ronde' : 'Volgende vraag';
+        continuePanel.style.display = showContinue ? 'block' : 'none';
+        turnHint.textContent = closed && role !== 'quizmaster'
+            ? 'Vraag afgelopen \u2014 kijk op het scorebord' : '';
+
         answersPanel.style.display = showAnsPanel ? 'grid' : 'none';
         answer369El.style.display  = (internal && inRound && role === 'quizmaster'
                                       && currentRound === 'Round369') ? 'block' : 'none';
@@ -299,18 +334,50 @@
         // Stop a running timer if the player's role no longer allows Start/Stop
         if (!startEn && timerRunning) stopTimer();
 
+        // A new turn starts with "Start" again
+        const key = inRound && startEn
+            ? `${currentRound}:${currentContext.questionIndex}:${currentContext.candidateId}` : '';
+        if (key !== turnKey) {
+            turnKey   = key;
+            turnPhase = timerRunning ? 'running' : 'ready';
+        }
+
         btnMinus.disabled         = !minusEn;
         btnPlus.disabled          = !plusEn;
         btnStart.disabled         = !startEn;
         btnPlayerCorrect.disabled = !correctEn;
         btnPlayerWrong.disabled   = !wrongEn;
         btnReset.disabled         = !resetEn;
-        btnKlaar.disabled         = !klaarEn;
 
-        klaarPanel.style.display     = klaarEn  ? 'block' : 'none';
+        // Buttons that do not apply to this role are not shown
+        btnStart.style.display         = startEn ? '' : 'none';
+        btnReset.style.display         = resetEn ? '' : 'none';
+        answerControls.style.display   = correctEn || wrongEn ? '' : 'none';
+        btnPlayerCorrect.style.display = correctEn ? '' : 'none';
+        btnPlayerWrong.style.display   = wrongEn ? '' : 'none';
+        renderTurnButton();
+
         volgendePanel.style.display  = showVolg ? 'block' : 'none';
         btnVolgende.disabled         = false;   // fresh state for every role/question update
         ingelijstPanel.style.display = showIng  ? 'block' : 'none';
+    }
+
+    // ── Candidate's button ───────────────────────────────────────────────────
+
+    function renderTurnButton() {
+        const label = turnPhase === 'running' ? '\u25a0 Stop'
+                    : turnPhase === 'stopped' ? 'Volgende speler'
+                    : '\u25b6 Start';
+        if (btnStart.textContent !== label) {
+            btnStart.textContent = label;
+            lockedUntil = Date.now() + TAP_LOCK_MS;
+        }
+        // No resume in the Finale: it would give free thinking time
+        const canResume = turnKey !== '' && turnPhase === 'stopped'
+                       && currentRound !== 'Finale' && score > 0;
+        // The space stays reserved during the turn, so the main button does not jump
+        resumePanel.style.display  = turnKey !== '' && currentRound !== 'Finale' ? 'block' : 'none';
+        btnResume.style.visibility = canResume ? '' : 'hidden';
     }
 
     // ── Ingelijst tiles ───────────────────────────────────────────────────────
@@ -322,8 +389,10 @@
             btn.classList.add('correct');
             btn.disabled = true;
             try {
-                await fetch(`/api/sessions/${sessionId}/rounds/marktile/${tileIndex}`,
+                const resp = await fetch(
+                    `/api/sessions/${sessionId}/rounds/marktile/${tileIndex}${forQuestion()}`,
                     { method: 'POST' });
+                if (!resp.ok) syncIngelijstTiles(currentContext.answerTiles);
             } catch (err) {
                 console.error('marktile failed:', err);
             }
@@ -416,46 +485,63 @@
     btnStart.addEventListener('click', toggleTimer);
 
     function toggleTimer() {
-        if (gameEnded || btnStart.disabled) return;
-        timerRunning ? stopTimer() : startTimer();
+        if (gameEnded || btnStart.disabled || Date.now() < lockedUntil) return;
+        if (timerRunning)                 stopTimer();
+        else if (turnPhase === 'stopped') nextPlayer();
+        else                              startTimer();
+    }
+
+    btnResume.addEventListener('click', () => {
+        if (gameEnded || btnStart.disabled || Date.now() < lockedUntil || timerRunning) return;
+        startTimer();
+    });
+
+    // "Volgende speler": the turn moves on
+    async function nextPlayer() {
+        btnStart.disabled = true;
+        resumePanel.style.display = 'none';
+        try {
+            const resp = await fetch(`/api/sessions/${sessionId}/rounds/nextturn`, { method: 'POST' });
+            if (!resp.ok) refreshControls();
+        } catch (err) {
+            console.error('nextturn failed:', err);
+            refreshControls();
+        }
     }
 
     function startTimer() {
         timerRunning = true;
-        btnStart.textContent = '⏸ Stop';
+        turnPhase = 'running';
+        renderTurnButton();
         timerInterval = setInterval(tickTimer, 1000);
         if (hubConnection) hubConnection.invoke('BroadcastTimerStarted', sessionId, playerId).catch(() => {});
     }
 
-    // endTurn=false: stop the clock without ending the Finale turn (used when the server has
-    // already moved on, or the game is over)
-    function stopTimer(endTurn = true) {
+    // Stopping the clock never ends the turn; "Volgende speler" does
+    function stopTimer() {
+        if (!timerRunning) return;
         timerRunning = false;
-        btnStart.textContent = '▶ Start';
+        turnPhase = turnKey !== '' ? 'stopped' : 'ready';
+        renderTurnButton();
         clearInterval(timerInterval);
         timerInterval = null;
         if (hubConnection) hubConnection.invoke('BroadcastTimerStopped', sessionId, playerId).catch(() => {});
-        // In Finale, stopping the timer ends the turn (other finalist gets the remaining answers)
-        if (endTurn && currentRound === 'Finale' && currentRole === 'finalist-active') {
-            fetch(`/api/sessions/${sessionId}/rounds/nextturn`, { method: 'POST' })
-                .catch(err => console.error('Finale nextturn failed:', err));
-        }
     }
 
     function tickTimer() {
         if (score <= SCORE_MIN) { stopTimer(); return; }
-        applyScore(score - 1);
+        adjustScore(-1);
     }
 
     // ── Score ─────────────────────────────────────────────────────────────────
 
-    btnMinus.addEventListener('click', () => { if (!gameEnded && !btnMinus.disabled) applyScore(score - SCORE_STEP); });
-    btnPlus.addEventListener('click',  () => { if (!gameEnded && !btnPlus.disabled)  applyScore(score + SCORE_STEP); });
+    btnMinus.addEventListener('click', () => { if (!gameEnded && !btnMinus.disabled) adjustScore(-scoreStep()); });
+    btnPlus.addEventListener('click',  () => { if (!gameEnded && !btnPlus.disabled)  adjustScore(scoreStep()); });
 
     btnReset.addEventListener('click', () => {
         if (gameEnded || btnReset.disabled) return;
         stopTimer();
-        applyScore(SCORE_DEFAULT);
+        setScore(SCORE_DEFAULT);
     });
 
     btnPlayerCorrect.addEventListener('click', async () => {
@@ -464,7 +550,7 @@
             // Quizmaster signals correct answer — REST handles tile + advance + sound
             btnPlayerCorrect.disabled = true;
             try {
-                await fetch(`/api/sessions/${sessionId}/rounds/correct`, { method: 'POST' });
+                await fetch(`/api/sessions/${sessionId}/rounds/correct${forQuestion()}`, { method: 'POST' });
             } catch (err) {
                 console.error('correct failed:', err);
             }
@@ -476,8 +562,9 @@
             if (nextTile === -1) return;  // all tiles already marked
             btnPlayerCorrect.disabled = true;
             try {
-                await fetch(`/api/sessions/${sessionId}/rounds/marktile/${nextTile}`, { method: 'POST' });
-                if (hubConnection) hubConnection.invoke('BroadcastAnswerSound', sessionId, 'correct').catch(() => {});
+                const resp = await fetch(
+                    `/api/sessions/${sessionId}/rounds/marktile/${nextTile}${forQuestion()}`, { method: 'POST' });
+                if (resp.ok && hubConnection) hubConnection.invoke('BroadcastAnswerSound', sessionId, 'correct').catch(() => {});
                 // Finale: the server applies the 20-point penalty to the opponent and moves
                 // to the next question once the 5th answer is marked
             } catch (err) {
@@ -510,16 +597,15 @@
 
     // ── Round controls ────────────────────────────────────────────────────────
 
-    btnKlaar.addEventListener('click', async () => {
-        if (btnKlaar.disabled) return;
-        stopTimer();  // ensure clock stops before turn advances
-        btnKlaar.disabled = true;
+    btnContinue.addEventListener('click', async () => {
+        if (btnContinue.disabled || Date.now() < lockedUntil) return;
+        btnContinue.disabled = true;
         try {
-            await fetch(`/api/sessions/${sessionId}/rounds/nextturn`, { method: 'POST' });
+            await fetch(`/api/sessions/${sessionId}/rounds/continue`, { method: 'POST' });
         } catch (err) {
-            console.error('nextturn failed:', err);
-            btnKlaar.disabled = false;
+            console.error('continue failed:', err);
         }
+        btnContinue.disabled = false;
     });
 
     btnVolgende.addEventListener('click', async () => {
@@ -535,11 +621,33 @@
 
     // ── Score apply ───────────────────────────────────────────────────────────
 
-    async function applyScore(newScore) {
-        newScore = Math.min(SCORE_MAX, Math.max(SCORE_MIN, newScore));
+    const clampScore = s => Math.min(SCORE_MAX, Math.max(SCORE_MIN, s));
+
+    // Clock ticks and ±: send the difference, the server's score is leading (ScoreUpdated).
+    async function adjustScore(delta) {
+        score = clampScore(score + delta);    // shown at once
+        updateOwnScore(score);
+        try {
+            const resp = await fetch(`/api/sessions/${sessionId}/players/${playerId}/score/adjust`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ delta })
+            });
+            if (resp.status === 409) {        // refused (Finale): back to the server's score
+                score = (await resp.json()).score;
+                updateOwnScore(score);
+            }
+        } catch (err) {
+            console.error('Score push failed:', err);
+        }
+    }
+
+    // Herstel: an absolute value
+    async function setScore(newScore) {
+        newScore = clampScore(newScore);
         if (newScore === score) return;
         score = newScore;
-        ownScoreEl.textContent = score;
+        updateOwnScore(score);
         try {
             await fetch(`/api/sessions/${sessionId}/players/${playerId}/score`, {
                 method: 'PUT',
@@ -607,7 +715,7 @@
 
     function onGameEnded() {
         gameEnded = true;
-        stopTimer(false);
+        stopTimer();
         clearInterval(heartbeatInterval);
         clearIdentity();
         setRole(null, 'None');
@@ -660,8 +768,9 @@
             const prev = currentContext;
             if (timerRunning && (!prev || prev.round !== ctx.round
                     || prev.candidateId !== ctx.candidateId
-                    || prev.questionIndex !== ctx.questionIndex)) {
-                stopTimer(false);
+                    || prev.questionIndex !== ctx.questionIndex
+                    || ctx.questionClosed)) {
+                stopTimer();
             }
             currentContext = ctx;
             setRole(deriveRole(ctx), ctx.round);

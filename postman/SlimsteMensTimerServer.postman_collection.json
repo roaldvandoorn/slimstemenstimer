@@ -525,6 +525,104 @@
           "response": []
         },
         {
+          "name": "Adjust Score +5 (Player 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Score is 47', () => pm.expect(pm.response.json().score).to.eql(47));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"delta\": 5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/players/{{playerId}}/score/adjust",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "players",
+                "{{playerId}}",
+                "score",
+                "adjust"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Adjust Score -5 (Player 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Score is 42', () => pm.expect(pm.response.json().score).to.eql(42));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"delta\": -5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{sessionId}}/players/{{playerId}}/score/adjust",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{sessionId}}",
+                "players",
+                "{{playerId}}",
+                "score",
+                "adjust"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Set Player Order (seats: P3, P2, P1)",
           "event": [
             {
@@ -761,7 +859,7 @@
           "response": []
         },
         {
-          "name": "Wrong answer (✗) → candidate and quizmaster shift",
+          "name": "Wrong answer (✗) → candidate shifts, quizmaster stays",
           "event": [
             {
               "listen": "test",
@@ -773,7 +871,7 @@
                   "    const j = pm.response.json();",
                   "    const c = j.roundContext || j;",
                   "    pm.expect(c.candidateId).to.eql(pm.collectionVariables.get('playerId2'));",
-                  "    pm.expect(c.quizmasterId).to.eql(pm.collectionVariables.get('playerId3'));",
+                  "    pm.expect(c.quizmasterId).to.eql(pm.collectionVariables.get('playerId'));",
                   "    pm.expect(c.questionIndex).to.eql(2);",
                   "});"
                 ]
@@ -1804,7 +1902,7 @@
           }
         },
         {
-          "name": "Correct answer (✓) → answer revealed, next question drawn",
+          "name": "Correct answer (✓) → answer revealed, next question",
           "event": [
             {
               "listen": "test",
@@ -1833,6 +1931,38 @@
               ]
             }
           }
+        },
+        {
+          "name": "Continue after ✓ → 409 (no review step)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{qSessionId}}/rounds/continue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{qSessionId}}",
+                "rounds",
+                "continue"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "Set question mode after start → 409",

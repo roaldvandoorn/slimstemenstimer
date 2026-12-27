@@ -25,6 +25,18 @@ public class RoundContext
     /// </summary>
     public bool QuizmasterAttempt { get; set; }
 
+    /// <summary>
+    /// Review step: the question is over, the remaining answers are shown, and the next question
+    /// waits for "Volgende vraag / Volgende ronde". Only with a question from the question bank.
+    /// </summary>
+    public bool QuestionClosed { get; set; }
+
+    /// <summary>Review step: continuing ends the round. Server-internal and payload "lastOfRound".</summary>
+    public bool ClosesRound { get; set; }
+
+    /// <summary>Review step: what happens on continue. Server-internal.</summary>
+    public Action<Session>? Pending { get; set; }
+
     /// <summary>Internal question mode: the current question (answers are server-internal until marked).</summary>
     public Question? Question { get; set; }
 

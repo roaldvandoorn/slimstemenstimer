@@ -83,20 +83,76 @@ public class PlayersController : ControllerBase
             await _hub.Clients.Group(sessionId).SendAsync("PlayerReturned", playerId);
 
         await _hub.Clients.Group(sessionId).SendAsync("ScoreUpdated", playerId, player.Name, player.Score);
-
-        // Finale: end the game when a finalist reaches zero
-        var session = _store.GetSession(sessionId);
-        if (session is not null &&
-            session.Round.Round == RoundState.Finale &&
-            session.Round.FinalistIds.Contains(playerId) &&
-            player.Score <= 0)
-        {
-            _store.EndSession(sessionId);
-            await _hub.Clients.Group(sessionId).SendAsync("GameEnded");
-            _store.DeleteSession(sessionId);
-        }
+        await EndGameIfFinalistAtZeroAsync(sessionId, player);
 
         return Ok(new { playerId, score = player.Score });
+    }
+
+    // POST /api/sessions/{sessionId}/players/{playerId}/score/adjust
+    // Adds a delta to the server's score (clock ticks, ± buttons), so a phone with an old value
+    // never overwrites points that were added elsewhere.
+    [HttpPost("{playerId}/score/adjust")]
+    public async Task<IActionResult> AdjustScore(string sessionId, string playerId,
+        [FromBody] AdjustScoreRequest request)
+    {
+        bool wasStale = _store.GetPlayer(sessionId, playerId)?.IsStale ?? false;
+        var (player, changed, result) = _store.AdjustScore(sessionId, playerId, request.Delta);
+
+        if (result == AdjustScoreResult.NotFound) return NotFound();
+        if (result == AdjustScoreResult.IncreaseRefused)
+            return Conflict(new { error = "Scores cannot increase during the Finale.", score = player!.Score });
+
+        if (wasStale)
+            await _hub.Clients.Group(sessionId).SendAsync("PlayerReturned", playerId);
+
+        if (changed)
+        {
+            await _hub.Clients.Group(sessionId).SendAsync("ScoreUpdated", playerId, player!.Name, player.Score);
+            await EndGameIfFinalistAtZeroAsync(sessionId, player);
+        }
+
+        return Ok(new { playerId, score = player!.Score });
+    }
+
+    // PUT /api/sessions/{sessionId}/players/{playerId}/score/correct — host machine only
+    // The host overrules a score (tap on the scoreboard tile). Unlike the phones, the host may
+    // also raise a score in the Finale; 0 for a finalist ends the game.
+    [HttpPut("{playerId}/score/correct")]
+    public async Task<IActionResult> CorrectScore(string sessionId, string playerId,
+        [FromBody] UpdateScoreRequest request)
+    {
+        if (!QuestionsController.IsHostMachine(HttpContext))
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = "Alleen vanaf de hostcomputer." });
+        if (request.Score < SessionStore.ScoreMin || request.Score > SessionStore.ScoreMax)
+            return BadRequest(new { error = $"Score must be {SessionStore.ScoreMin}-{SessionStore.ScoreMax}." });
+
+        var player = _store.UpdateScore(sessionId, playerId, request.Score);
+        if (player is null) return NotFound();
+
+        await _hub.Clients.Group(sessionId).SendAsync("ScoreUpdated", playerId, player.Name, player.Score);
+        await EndGameIfFinalistAtZeroAsync(sessionId, player);
+
+        return Ok(new { playerId, score = player.Score });
+    }
+
+    // Finale: the game ends when a finalist reaches zero
+    private async Task EndGameIfFinalistAtZeroAsync(string sessionId, Player player)
+    {
+        var session = _store.GetSession(sessionId);
+        if (session is null ||
+            session.Round.Round != RoundState.Finale ||
+            !session.Round.FinalistIds.Contains(player.Id) ||
+            player.Score > 0)
+            return;
+
+        // Show the remaining answers on the end screen
+        if (RoundService.CloseForGameEnd(session))
+            await _hub.Clients.Group(sessionId)
+                .SendAsync("RoundChanged", RoundService.BuildRoundPayload(session));
+
+        _store.EndSession(sessionId);
+        await _hub.Clients.Group(sessionId).SendAsync("GameEnded");
+        _store.DeleteSession(sessionId);
     }
 
     // POST /api/sessions/{sessionId}/players/{playerId}/heartbeat

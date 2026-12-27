@@ -124,6 +124,7 @@ public class QuestionBankTests
         var original = s.Round.Question!;
 
         svc.NextTurn(s); svc.NextTurn(s); svc.NextTurn(s);   // three candidates wrong
+        Assert.True(svc.Continue(s));                        // past the review step
 
         Assert.True(s.Round.QuizmasterAttempt);
         Assert.Equal(1, s.Round.QuestionIndex);
@@ -167,6 +168,7 @@ public class QuestionBankTests
         svc.InitialiseNamedRound(s, "ingelijst");
         var q1 = s.Round.Question!;
         RoundService.EndQuestion(s);
+        Assert.True(svc.Continue(s));
         Assert.NotEqual(q1.Text, s.Round.Question!.Text);
         Assert.Equal(10, s.Round.AnswerTiles.Length);
         Assert.All(s.Round.RevealedAnswers, a => Assert.Null(a));
