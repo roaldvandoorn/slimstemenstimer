@@ -4,11 +4,25 @@
 
 **Play-test 2026-12-26:** a full game with 5 players. The game mechanics and the flow to the next questions and rounds are correct — **no changes to the round/turn logic** (developer).
 
-**Next:** release v0.9.0 (2026-12-27: #26, #35, question review). The developer installs it like a user and plays a game night; if good, tag the same code (plus small fixes) as v1.0.0.
+**Next:** the developer play tests v0.9.0 (game setup, new layouts). Phase 16 (below) is planned but must not be started until the developer says so; v1.0.0 after that.
 
 **Worked out with the developer (2026-12-27):** #32 new round **Collectief Geheugen** (game flow, scoring and a first set of 60 stories all decided — see `claude/improvements.md`) and #34 **round selection in the lobby** (checkboxes, all on by default, Finale always on, lobby only). #32 depends on #34 and on the auto-scoring of Phase 15. #33 De Galerij is parked as an idea.
 
 ---
+
+## Phase 16: robustness fixes from the code review (planned, NOT started)
+
+Source: `claude/CODE_REVIEW.md` findings 1, 2, 3, 5, 6. Start only after the developer has play tested v0.9.0 and says so. Game rules, turn order and the end of questions and rounds do not change. Target v0.9.1, then v1.0.0.
+
+| Step | Finding | Change | Test |
+|---|---|---|---|
+| 16a | 6 | Remove unused hub methods `BroadcastRoundChanged`, `TileMarked`, `QuestionAdvanced`, `TurnAdvanced`; clamp `PUT score` to 0-1000 | xUnit for the clamp; game in the browser |
+| 16b | 5 | Remove CORS; reject state-changing requests whose `Origin` is not the server's own (no `Origin` = allowed, so Postman keeps working) | curl with foreign / own / no origin; phones over LAN address; SignalR connects |
+| 16c | 3 | Quizmaster's check/cross get the same tap lock as the candidate button; cross sends `forTurn()`, server checks it in 3-6-9 too | xUnit stale turn gives 409; double tap in the browser |
+| 16d | 2 | A user question file with skipped rows is copied to `.bak` before it is rewritten; the admin page shows which rows were skipped | xUnit: `;` file and duplicate row survive a save and a delete |
+| 16e | 1 | Scoreboard, lobby and phone: keep reconnecting, rejoin the group and reload the session after reconnect and on `visibilitychange` | stop/start the server and lock a phone during a game |
+
+After each step: tests, `claude/PROGRESS.md`; `docs/HANDLEIDING.md` and `CLAUDE.md` where behaviour changes.
 
 ## #35 — Winner screen, approved 2026-12-27 — built and tested
 
