@@ -148,11 +148,10 @@ public class QuestionBankTests
 
         RoundService.MarkTile(s, 2);
         var json = JsonSerializer.Serialize(RoundService.BuildRoundPayload(s));
-        Assert.Contains(RoundService.FirstAlternative(q.Answers[2]).Replace("\"", "\\\""), json.Replace("\\u0027", "'"),
-            StringComparison.Ordinal);
         // An unmarked answer may legitimately occur inside the revealed one ("Koraal" in "Koraalzee"), so look
         // for it with the revealed answer taken out; and a 1-3 char answer can occur in the JSON by chance.
         var revealed = JsonSerializer.Serialize(RoundService.FirstAlternative(q.Answers[2])).Trim('"');
+        Assert.Contains(revealed, json, StringComparison.Ordinal);   // compared as encoded in JSON (\u00E9 etc.)
         var rest = json.Replace(revealed, "");
         foreach (var i in new[] { 0, 1, 3 })
             if (q.Answers[i].Length >= 4)
