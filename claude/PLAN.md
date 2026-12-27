@@ -4,7 +4,7 @@
 
 **Play-test 2026-12-26:** a full game with 5 players. The game mechanics and the flow to the next questions and rounds are correct — **no changes to the round/turn logic** (developer).
 
-**Next:** #35 winner screen built, tested and committed; not pushed. #26 committed (4d42669), not pushed.
+**Next:** release v0.9.0 (2026-12-27: #26, #35, question review). The developer installs it like a user and plays a game night; if good, tag the same code (plus small fixes) as v1.0.0.
 
 **Worked out with the developer (2026-12-27):** #32 new round **Collectief Geheugen** (game flow, scoring and a first set of 60 stories all decided — see `claude/improvements.md`) and #34 **round selection in the lobby** (checkboxes, all on by default, Finale always on, lobby only). #32 depends on #34 and on the auto-scoring of Phase 15. #33 De Galerij is parked as an idea.
 

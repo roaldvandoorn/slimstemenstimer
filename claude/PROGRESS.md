@@ -260,3 +260,5 @@ Built on approval: quizmaster/scoreboard button is now "Volgende speler" (= next
 2026-12-27: difficulty review of the question bank; 17 Ingelijst and 2 Open Deur questions replaced, 3 story terms eased, independent review; validator 0 errors. Topic balance Ingelijst is less even (no 'eten en drinken'). Not committed.
 
 2026-12-27: Belgian capitals question replaced by male animal names; question changes committed, not pushed.
+
+2026-12-27: push and v0.9.0 on the developer's request; v1.0.0 after a game night with the installed build.
