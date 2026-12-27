@@ -39,6 +39,18 @@ public class RoundServiceFinaleTests
     }
 
     [Fact]
+    public void FinalistStartScores_KeepTheScoresFromTheStartOfTheFinale()
+    {
+        var s = FourPlayers();
+
+        s.Players["D"].Score = 0;
+
+        Assert.Equal(2,  s.Round.FinalistStartScores.Count);
+        Assert.Equal(50, s.Round.FinalistStartScores["B"]);
+        Assert.Equal(40, s.Round.FinalistStartScores["D"]);
+    }
+
+    [Fact]
     public void FirstFinalistStops_OtherFinalistGetsRemainingAnswers()
     {
         var s = FourPlayers();

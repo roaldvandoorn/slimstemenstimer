@@ -250,3 +250,9 @@ Built on approval: quizmaster/scoreboard button is now "Volgende speler" (= next
 2026-12-27: #26 built (docs/HANDLEIDING.md, ? button + overlay on the three pages). Waiting for the developer's review.
 
 2026-12-27: developer tested the manual (#26): works.
+
+2026-12-27: #35 winner screen built.
+
+2026-12-27: developer tested #35: OK; fanfare removed on request.
+
+2026-12-27: winner screen ranking now shows the finalists' points from before the Finale (developer).

@@ -753,6 +753,10 @@
         });
 
         connection.on('GameEnded', onGameEnded);
+        // Sent when the scoreboard reveals the winner
+        connection.on('WinnerAnnounced', name => {
+            gameBanner.textContent = `Spel afgelopen. De slimste mens is ${name}!`;
+        });
 
         connection.on('PlayerJoined', (pid, name, s) => {
             if (pid !== playerId) upsertOtherTile(pid, name, s, false);

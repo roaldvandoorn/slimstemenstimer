@@ -67,6 +67,15 @@ public class GameHub : Hub
         await Clients.Group(sessionId).SendAsync("AnswerSound", soundType);
     }
 
+    /// <summary>
+    /// Called by the scoreboard when it shows the winner screen, so the phones name the winner
+    /// only then (not while the last answers are still being read). The session is already over.
+    /// </summary>
+    public async Task AnnounceWinner(string sessionId, string winnerName)
+    {
+        await Clients.Group(sessionId).SendAsync("WinnerAnnounced", winnerName);
+    }
+
     // ── Round event relays ───────────────────────────────────────────────────
     // These mirror what the REST controllers broadcast via IHubContext.
     // Client pages that change round state via REST do not need these —

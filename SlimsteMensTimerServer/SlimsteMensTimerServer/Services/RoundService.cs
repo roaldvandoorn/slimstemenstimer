@@ -144,6 +144,7 @@ public class RoundService
         ctx.TurnCycleCount = 0;
         ctx.QuizmasterAttempt = false;
         ctx.FinalistIds.Clear();
+        ctx.FinalistStartScores.Clear();
         ctx.CandidateOrder.Clear();
         ctx.RoundComplete  = false;
         ResetReview(ctx);
@@ -172,6 +173,7 @@ public class RoundService
         ctx.TurnCycleCount = 0;
         ctx.QuizmasterAttempt = false;
         ctx.FinalistIds.Clear();
+        ctx.FinalistStartScores.Clear();
         ctx.CandidateOrder.Clear();
         ctx.RoundComplete  = false;
         ResetReview(ctx);
@@ -253,6 +255,7 @@ public class RoundService
             .ToList();
 
         ctx.FinalistIds = finalists;
+        ctx.FinalistStartScores = finalists.ToDictionary(id => id, id => session.Players[id].Score);
         ResetTiles(ctx, 5);  // 5 correct answers per question
         DrawQuestion(session);
 
@@ -497,6 +500,7 @@ public class RoundService
         questionIndex = session.Round.QuestionIndex,
         answerTiles   = session.Round.AnswerTiles,
         finalistIds   = session.Round.FinalistIds,
+        finalistStartScores = session.Round.FinalistStartScores,
         roundComplete = session.Round.RoundComplete,
         quizmasterAttempt = session.Round.QuizmasterAttempt,
         pointsPerAnswer   = NextAnswerPoints(session.Round),

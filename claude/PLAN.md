@@ -4,9 +4,15 @@
 
 **Play-test 2026-12-26:** a full game with 5 players. The game mechanics and the flow to the next questions and rounds are correct — **no changes to the round/turn logic** (developer).
 
-**Next:** v0.8.0 released 2026-12-27 (without the macOS ARM package; developer chose not to rebuild). #26 manuals built and approved by the developer and committed; not pushed.
+**Next:** #35 winner screen built, tested and committed; not pushed. #26 committed (4d42669), not pushed.
 
 **Worked out with the developer (2026-12-27):** #32 new round **Collectief Geheugen** (game flow, scoring and a first set of 60 stories all decided — see `claude/improvements.md`) and #34 **round selection in the lobby** (checkboxes, all on by default, Finale always on, lobby only). #32 depends on #34 and on the auto-scoring of Phase 15. #33 De Galerij is parked as an idea.
+
+---
+
+## #35 — Winner screen, approved 2026-12-27 — built and tested
+
+Scoreboard: after a natural end the last answers stay, with **Toon de winnaar** (physical cards: follows after 3 s); name, ranking (winner, other finalist, rest by score), no sound (developer). Not after **Beëindig spel**. Phones name the winner once the scoreboard does. No change to turns, scoring or round ends.
 
 ---
 

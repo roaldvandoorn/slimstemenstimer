@@ -157,7 +157,8 @@ claude/
 ### Real-time (SignalR hub at `/gamehub`)
 - Browser clients join a session group via `JoinSessionGroup(sessionId)`
 - Server broadcasts: `PlayerJoined`, `ScoreUpdated`, `PlayerWentStale`, `PlayerReturned`, `GameStarted`, `GameEnded`, `TimerStarted(playerId)`, `TimerStopped(playerId)`, `AnswerSound(soundType)`, `RoundChanged(ctx)`, `TileMarked(tileIndex, round)`, `QuestionAdvanced(questionIndex)`, `TurnAdvanced(candidateId, quizmasterId, questionIndex)`
-- Client-invokable hub methods: `BroadcastTimerStarted(sessionId, playerId)`, `BroadcastTimerStopped(sessionId, playerId)`, `BroadcastAnswerSound(sessionId, soundType)`
+- Winner screen (#35, scoreboard only logic): natural end = Finale with a finalist at 0; the ranking lists points from before the Finale (payload `finalistStartScores`); answers on screen → button "Toon de winnaar", else after 3 s; then `AnnounceWinner` → phones get `WinnerAnnounced(name)`
+- Client-invokable hub methods: `AnnounceWinner(sessionId, winnerName)`, `BroadcastTimerStarted(sessionId, playerId)`, `BroadcastTimerStopped(sessionId, playerId)`, `BroadcastAnswerSound(sessionId, soundType)`
 
 ### Session lifecycle
 `Lobby → Active → Ended`

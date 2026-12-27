@@ -46,6 +46,7 @@ Het scherm dat iedereen ziet: de scores, de ronde, wie aan de beurt is en de gev
 |---|---|---|
 | **Volgende speler** | Geeft de vraag door aan de volgende kandidaat | Als de kandidaat het niet meer weet en zelf niet verder drukt (Open Deur, Puzzel, Ingelijst, Collectief Geheugen) |
 | **Volgende vraag** / **Volgende ronde** | Gaat verder | Als jullie de antwoorden hebben bekeken (alleen met de interne vragenlijst) |
+| **Toon de winnaar** | Toont wie de slimste mens is, met de eindstand | Na de Finale, als jullie de laatste antwoorden hebben bekeken. Met fysieke kaartjes komt dit scherm vanzelf |
 | **Start …** (naam van een ronde) | Begint die ronde | Als de vorige ronde klaar is |
 | **Beëindig spel** | Stopt het spel **direct**, zonder te vragen of je het zeker weet | Alleen als je wilt stoppen |
 | **🔊** | Geluid aan of uit | Wanneer je wilt |

@@ -120,6 +120,78 @@
         questionAreaEl.style.display  = 'none';
     }
 
+    // ── Winner screen (#35) ──────────────────────────────────────────────────
+
+    const winnerScreen = document.getElementById('winnerScreen');
+    const btnWinnerBack = document.getElementById('btnWinnerBack');
+    let hubConnection = null;
+    let winnerHandled = false;
+
+    // Only a finished game has a winner: the Finale with a finalist at 0 (not "Beëindig spel")
+    function ranking() {
+        if (currentContext?.round !== 'Finale') return null;
+        const players = [...document.querySelectorAll('.player-tile')].map(tile => {
+            const id = tile.id.replace('tile-', '');
+            const score = Number(tile.querySelector('.score').textContent);
+            return {
+                name:     tile.querySelector('.name').textContent,
+                score,
+                // The list shows a finalist's points from before the Finale, not what is left
+                listed:   currentContext.finalistStartScores?.[id] ?? score,
+                finalist: currentContext.finalistIds.includes(id),
+            };
+        });
+        const finalists = players.filter(p => p.finalist);
+        if (!finalists.some(p => p.score === 0) || !finalists.some(p => p.score > 0)) return null;
+        // Winner, the other finalist, then everybody else by score
+        return players.sort((a, b) => (b.finalist - a.finalist) || (b.score - a.score));
+    }
+
+    // With the last answers on screen the host chooses the moment; without them it follows by itself
+    function prepareWinner() {
+        const players = ranking();
+        if (!players || winnerHandled) return;
+        winnerHandled = true;
+
+        if (!currentContext.questionClosed) {
+            btnWinnerBack.textContent = 'Terug naar het scorebord';
+            setTimeout(() => showWinner(players), 3000);
+        }
+        const btn = document.createElement('button');
+        btn.className   = 'btn btn-volgende';
+        btn.textContent = 'Toon de winnaar';
+        btn.disabled    = true;
+        setTimeout(() => { btn.disabled = false; }, 700);
+        btn.addEventListener('click', () => showWinner(players));
+        roundControlsEl.innerHTML = '';
+        roundControlsEl.appendChild(btn);
+        roundControlsEl.style.display = 'flex';
+    }
+
+    let announced = false;
+    function showWinner(players) {
+        document.getElementById('winnerName').textContent = players[0].name;
+        const list = document.getElementById('winnerRanking');
+        list.innerHTML = '';
+        players.forEach(p => {
+            const li = document.createElement('li');
+            const name = document.createElement('span');
+            const score = document.createElement('span');
+            name.textContent  = p.name;
+            score.textContent = p.listed;
+            li.append(name, score);
+            list.appendChild(li);
+        });
+        winnerScreen.hidden = false;
+
+        if (announced) return;
+        announced = true;
+        hubConnection?.invoke('AnnounceWinner', sessionId, players[0].name).catch(() => {});
+    }
+
+    btnWinnerBack.addEventListener('click', () => { winnerScreen.hidden = true; });
+    document.getElementById('btnWinnerNew').addEventListener('click', () => btnNew.click());
+
     // ── Init ─────────────────────────────────────────────────────────────────
 
     async function init() {
@@ -517,7 +589,7 @@
     // ── SignalR ──────────────────────────────────────────────────────────────
 
     function connectSignalR() {
-        const connection = new signalR.HubConnectionBuilder()
+        const connection = hubConnection = new signalR.HubConnectionBuilder()
             .withUrl('/gamehub')
             .withAutomaticReconnect()
             .build();
@@ -542,6 +614,7 @@
             activeTimers.clear();
             updateClockLoop();
             showGameEnded();
+            prepareWinner();
         });
 
         connection.on('AnswerSound', soundType => {

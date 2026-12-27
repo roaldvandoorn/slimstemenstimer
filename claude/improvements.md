@@ -337,6 +337,15 @@ TV round that replaced Ingelijst: 8 pictures with a common theme; name who/what 
 
 ---
 
+### 35. ✅ Winner screen at the end of a game
+Now the game ends with only "Het spel is afgelopen". Show "De slimste mens is …" and the final ranking (no fanfare).
+
+Open point (developer): the remaining answers of the last Finale question must stay readable first. Proposal: answers stay, host taps **Toon de winnaar**; without answers to show (physical cards) the winner screen follows at once; no winner screen after "Beëindig spel". Approved and built 2026-12-27; phones show the winner once the scoreboard does.
+
+**Effort:** Low (estimate) | **Value:** High
+
+---
+
 ## Priority matrix (all items)
 
 | # | Improvement | Category | Effort | Value |
@@ -370,6 +379,7 @@ TV round that replaced Ingelijst: 8 pictures with a common theme; name who/what 
 | 32 | New round: Collectief Geheugen (read-aloud) | Feature | Low–Med (est.) | High |
 | 33 | Idea: De Galerij (parked) | Feature | Medium + content | Medium |
 | 34 | Round selection in the lobby | Feature | Low–Med (est.) | High |
+| 35 | Winner screen at the end of a game | Feature | Low (est.) | High |
 
 ---
 
