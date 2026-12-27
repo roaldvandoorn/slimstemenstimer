@@ -89,6 +89,15 @@ app.MapGet("/join/{sessionId}", (string sessionId, SessionStore store) =>
     return Results.Redirect($"/player.html?session={sessionId}");
 });
 
+// The manual lives in docs/ and is copied next to the exe; help.js shows one chapter per page
+app.MapGet("/handleiding.md", (HttpContext http) =>
+{
+    var file = Path.Combine(AppContext.BaseDirectory, "HANDLEIDING.md");
+    if (!File.Exists(file)) return Results.NotFound();
+    http.Response.Headers.CacheControl = "no-cache";
+    return Results.File(file, "text/markdown; charset=utf-8");
+});
+
 // Log the server's LAN address on startup so it's easy to find
 app.Lifetime.ApplicationStarted.Register(() =>
 {

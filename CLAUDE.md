@@ -66,6 +66,7 @@ installer/
 postman/                        ← Postman collection for REST integration testing
 .github/workflows/
   ci.yml                        ← build-and-test on every push/PR; release + package-macos (osx-arm64/osx-x64 zips) on v*.*.* tags; package-macos also via workflow_dispatch
+docs/HANDLEIDING.md             ← Dutch manual per screen; shown in the app (chapter headings `## Lobby|Scorebord|Telefoon`, `wwwroot/js/help.js`). Update it when a button changes
 SETUP.md                        ← Dutch non-technical setup guide (server → join via browser)
 RELEASING.md                    ← developer release guide
 archive/android-app/            ← discontinued Delphi/FMX Android app (reference only)

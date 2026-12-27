@@ -256,7 +256,7 @@ Planned: Phase 15a–15c.
 
 ---
 
-### 26. 📖 Short manual per screen
+### 26. ✅ Short manual per screen
 Requested by the developer (2026-12-26). A short manual (Dutch) for each of three screens:
 
 1. **Lobby**

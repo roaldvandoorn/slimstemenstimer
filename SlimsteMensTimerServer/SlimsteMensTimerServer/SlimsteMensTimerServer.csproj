@@ -17,6 +17,12 @@
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Manual (docs/HANDLEIDING.md), shown in the app by wwwroot/js/help.js -->
+  <ItemGroup>
+    <Content Include="..\..\docs\HANDLEIDING.md" Link="HANDLEIDING.md"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="8.0.1" />
     <PackageReference Include="QRCoder" Version="1.7.0" />

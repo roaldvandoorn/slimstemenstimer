@@ -4,9 +4,21 @@
 
 **Play-test 2026-12-26:** a full game with 5 players. The game mechanics and the flow to the next questions and rounds are correct — **no changes to the round/turn logic** (developer).
 
-**Next:** Phase 15 incl. extension (#23–#25, #27–#32, #34) is built and fully play-tested (2026-12-27). Open: commit, release v0.8.0 (`RELEASING.md`). After that: #26 (in-game manuals), not planned yet.
+**Next:** v0.8.0 released 2026-12-27 (without the macOS ARM package; developer chose not to rebuild). #26 manuals built and approved by the developer and committed; not pushed.
 
 **Worked out with the developer (2026-12-27):** #32 new round **Collectief Geheugen** (game flow, scoring and a first set of 60 stories all decided — see `claude/improvements.md`) and #34 **round selection in the lobby** (checkboxes, all on by default, Finale always on, lobby only). #32 depends on #34 and on the auto-scoring of Phase 15. #33 De Galerij is parked as an idea.
+
+---
+
+## #26 — Manual per screen, approved 2026-12-27
+
+| # | Step | Status |
+|---|---|---|
+| 26a | `docs/HANDLEIDING.md` (Dutch), chapters Lobby / Scorebord / Telefoon: what the screen is, how to use it, which button when | ✅ |
+| 26b | **?** button on each page → overlay with that chapter (`wwwroot/js/help.js`, own minimal Markdown rendering, no packages); served as `/handleiding.md`, copied next to the exe | ✅ |
+| 26c | Test that every page has its chapter; links from README / SETUP | ✅ |
+
+One source for app and repository; no screenshots.
 
 ---
 

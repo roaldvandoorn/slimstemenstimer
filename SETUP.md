@@ -101,6 +101,8 @@ Download bij de release **`…-linux-x64.tar.gz`** (gewone pc/laptop) of **`…-
 
 ## Tijdens het spel
 
+Op elk scherm opent de knop **?** de handleiding van dat scherm; alles bij elkaar staat in [docs/HANDLEIDING.md](docs/HANDLEIDING.md).
+
 Op je telefoon zie je je eigen score en de scores van de anderen. Welke knoppen actief zijn, hangt af van je rol in de ronde:
 
 | Knop | Wat doet het? | Wanneer? |

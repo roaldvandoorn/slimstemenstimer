@@ -246,3 +246,7 @@ Developer tested the plan: all OK except not tested yet: physical cards, section
 Built on approval: quizmaster/scoreboard button is now "Volgende speler" (= nextturn, guarded by candidateId/questionIndex); scoreboard tiles follow the lobby's seating order. 155 tests, 118 Postman checks, REST smoke test OK. Not committed.
 
 2026-12-27: developer confirmed all remaining tests (passing the turn, seating order, physical cards, layout). Phase 15 test complete; waiting for commit/release.
+
+2026-12-27: #26 built (docs/HANDLEIDING.md, ? button + overlay on the three pages). Waiting for the developer's review.
+
+2026-12-27: developer tested the manual (#26): works.
