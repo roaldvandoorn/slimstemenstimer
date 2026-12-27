@@ -51,6 +51,7 @@ public class SessionsController : ControllerBase
             state = session.State.ToString(),
             questionMode = session.QuestionMode.ToString(),
             questionsAvailable = _questions.IsAvailable,
+            rounds = RoundService.RoundOrder.Where(session.EnabledRounds.Contains).Select(r => r.ToString()),
             playerOrder = session.PlayerOrder,
             roundContext = RoundService.BuildRoundPayload(session),
             players = session.Players.Values.Select(p => new
@@ -102,6 +103,30 @@ public class SessionsController : ControllerBase
         return Ok(new { questionMode = mode.ToString() });
     }
 
+    // PUT /api/sessions/{sessionId}/roundselection   body: { "rounds": ["Round369", "OpenDeur", ...] }
+    // Lobby only. The order is always the fixed game order; the Finale is always played.
+    [HttpPut("{sessionId}/roundselection")]
+    public IActionResult SetRoundSelection(string sessionId, [FromBody] SetRoundSelectionRequest request)
+    {
+        var session = _store.GetSession(sessionId);
+        if (session is null) return NotFound();
+        if (session.State != SessionState.Lobby)
+            return Conflict(new { error = "Can only choose the rounds in Lobby state." });
+
+        var chosen = new List<RoundState>();
+        foreach (var name in request?.Rounds ?? [])
+        {
+            var match = RoundService.RoundOrder.Where(r => r.ToString().Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (match.Count == 0) return BadRequest(new { error = $"Unknown round '{name}'." });
+            chosen.Add(match[0]);
+        }
+
+        session.EnabledRounds.Clear();
+        session.EnabledRounds.UnionWith(chosen);
+        session.EnabledRounds.Add(RoundState.Finale);
+        return Ok(new { rounds = RoundService.RoundOrder.Where(session.EnabledRounds.Contains).Select(r => r.ToString()) });
+    }
+
     // POST /api/sessions/{sessionId}/start
     [HttpPost("{sessionId}/start")]
     public async Task<IActionResult> StartSession(string sessionId)
@@ -127,7 +152,7 @@ public class SessionsController : ControllerBase
             session.QuestionSource = _questions;
         }
 
-        _rounds.InitialiseRound369(session);
+        _rounds.InitialiseFirstRound(session);
 
         if (!_store.StartSession(sessionId))
             return Conflict(new { error = "Session is not in Lobby state." });

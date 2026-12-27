@@ -56,6 +56,10 @@ Topic-overzicht per ronde: `questionText,topics`; bij Puzzel `questionText,group
 | Ingelijst | `ingelijst.csv` | `questionText,answer1..answer10` | Lijstvraag met **precies 10** juiste antwoorden, **alfabetisch** gesorteerd. Alleen lijsten die vastliggen. |
 | Finale | `finale.csv` | `questionText,answer1..answer5` | Meestal "Wat weet je over…?" of "In welke context ken je het woord '…'?", met 5 trefwoorden. |
 
+## Collectief Geheugen (`collectiefgeheugen.csv`)
+
+`questionText,answer1..answer5`: `questionText` is een verhaaltje van 4 tot 6 zinnen over een grote historische gebeurtenis, om voor te lezen, gevolgd door de slotvraag "Wat weet je van …?" die het onderwerp noemt; de antwoorden zijn 5 trefwoorden (het onderwerp zelf is dus geen trefwoord). Na de eerste Start blijft alleen de slotvraag op het scorebord. **Geen trefwoord (ook geen alternatief) komt letterlijk in het verhaal voor.** De gelijke spreiding over onderwerpen geldt niet voor deze ronde.
+
 ## Aantallen in de bank
 
 | Ronde | Totaal |
@@ -65,3 +69,4 @@ Topic-overzicht per ronde: `questionText,topics`; bij Puzzel `questionText,group
 | Puzzel | 55 (Puzzel 1 t/m 55) |
 | Ingelijst | 55 |
 | Finale | 108 |
+| Collectief Geheugen | 60 |

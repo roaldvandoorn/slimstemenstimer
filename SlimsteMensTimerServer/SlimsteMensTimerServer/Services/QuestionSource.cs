@@ -72,6 +72,7 @@ public class CsvQuestionSource : IQuestionSource
         (RoundState.OpenDeur,  "opendeur.csv"),
         (RoundState.Puzzel,    "puzzel.csv"),
         (RoundState.Ingelijst, "ingelijst.csv"),
+        (RoundState.CollectiefGeheugen, "collectiefgeheugen.csv"),
         (RoundState.Finale,    "finale.csv"),
     ];
 

@@ -163,6 +163,11 @@
         // "Puzzel 12" is only a number; say what to do instead
         questionTextEl.textContent = ctx.round === 'Puzzel' && /^Puzzel \d+$/.test(ctx.questionText)
             ? 'Zoek de drie verbanden' : ctx.questionText;
+        // Collectief Geheugen: only the quizmaster keeps the story, the others read the scoreboard
+        const isStory = ctx.round === 'CollectiefGeheugen';
+        questionTextEl.classList.toggle('story', isStory);
+        document.body.classList.toggle('story-round', isStory && currentRole === 'quizmaster');
+        questionTextEl.style.display = isStory && currentRole !== 'quizmaster' ? 'none' : '';
 
         const concepts = Array.isArray(ctx.concepts) ? ctx.concepts : [];
         conceptGrid.style.display = concepts.length ? 'grid' : 'none';
@@ -282,7 +287,7 @@
                     }
                     // The quizmaster finishes the question in all three question rounds
                     showVolg = currentRound === 'OpenDeur' || currentRound === 'Puzzel'
-                            || currentRound === 'Ingelijst';
+                            || currentRound === 'Ingelijst' || currentRound === 'CollectiefGeheugen';
                     break;
 
                 case 'finalist-active':
@@ -501,12 +506,17 @@
         btnStart.disabled = true;
         resumePanel.style.display = 'none';
         try {
-            const resp = await fetch(`/api/sessions/${sessionId}/rounds/nextturn`, { method: 'POST' });
+            const resp = await fetch(`/api/sessions/${sessionId}/rounds/nextturn${forTurn()}`, { method: 'POST' });
             if (!resp.ok) refreshControls();
         } catch (err) {
             console.error('nextturn failed:', err);
             refreshControls();
         }
+    }
+
+    // Whose turn was on screen: the server ignores a "Volgende speler" that is out of date
+    function forTurn() {
+        return `?candidateId=${currentContext.candidateId}&questionIndex=${currentContext.questionIndex}`;
     }
 
     function startTimer() {
@@ -555,7 +565,8 @@
                 console.error('correct failed:', err);
             }
             refreshControls();
-        } else if (currentRound === 'OpenDeur' || currentRound === 'Puzzel' || currentRound === 'Finale') {
+        } else if (currentRound === 'OpenDeur' || currentRound === 'Puzzel' || currentRound === 'Finale'
+                || currentRound === 'CollectiefGeheugen') {
             // Quizmaster marks next correct answer tile sequentially
             if (!currentContext?.answerTiles) return;
             const nextTile = currentContext.answerTiles.findIndex(t => !t);
@@ -608,13 +619,16 @@
         btnContinue.disabled = false;
     });
 
+    // Quizmaster's "Volgende speler": passes the question on, also while the clock is running
+    let volgendeLockedUntil = 0;
     btnVolgende.addEventListener('click', async () => {
-        if (btnVolgende.disabled) return;
+        if (btnVolgende.disabled || Date.now() < volgendeLockedUntil) return;
         btnVolgende.disabled = true;
+        volgendeLockedUntil = Date.now() + TAP_LOCK_MS;
         try {
-            await fetch(`/api/sessions/${sessionId}/rounds/nextquestion`, { method: 'POST' });
+            await fetch(`/api/sessions/${sessionId}/rounds/nextturn${forTurn()}`, { method: 'POST' });
         } catch (err) {
-            console.error('nextquestion failed:', err);
+            console.error('nextturn failed:', err);
             btnVolgende.disabled = false;
         }
     });

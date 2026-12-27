@@ -225,3 +225,24 @@
 
 1. No clock during the first Open Deur question. Not reproduced: candidate phone ticks after the 3-6-9 -> Open Deur change (headless Edge). Open: does this mean the tick sound on the scoreboard (autoplay block until a click?) or the Start button/score?
 2. 3-6-9 review step only when nobody answered correctly (no review after a correct answer). Approved and implemented 2026-12-27.
+
+## Round selection and Collectief Geheugen (2026-12-27)
+
+- Committed Phase 15 so far as 9ed7e8a on main (not pushed).
+- 15f-15j done; 15h trial batch (5 stories) waits for review, 15k not started.
+- validate_questions.py reports one expected error until there are 60 stories.
+- 15k (2026-12-27): 55 stories by five subagents (one per period), separate reviewer with web checks; validator 0 errors. Not committed.
+
+## Handover (session stopped 2026-12-27)
+
+- Built and automatically tested: Phase 15a-15k and the design changes; 155 tests, 118 Postman checks, validator 0 errors.
+- Git: Phase 15a-15e + design committed as 9ed7e8a on main, NOT pushed. Everything after it (#34, #32, the 60 stories) is NOT committed.
+- Waiting for the developer: test with `claude/TESTPLAN_fase15.md`, judge the four stories listed there.
+- Test server stopped.
+
+Test finding (developer): quizmaster's 'Volgende' during a running clock in Puzzel ends the whole question; expected: pass to the next candidate. Proposal: rename to 'Volgende speler' (= nextturn, guarded by candidateId). Waiting for approval.
+
+Developer tested the plan: all OK except not tested yet: physical cards, section 6 (layout; the reported list repeated section 4 there). Stories closed (developer reviews all questions later).
+Built on approval: quizmaster/scoreboard button is now "Volgende speler" (= nextturn, guarded by candidateId/questionIndex); scoreboard tiles follow the lobby's seating order. 155 tests, 118 Postman checks, REST smoke test OK. Not committed.
+
+2026-12-27: developer confirmed all remaining tests (passing the turn, seating order, physical cards, layout). Phase 15 test complete; waiting for commit/release.

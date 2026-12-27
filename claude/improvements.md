@@ -291,7 +291,7 @@ Not reviewed: question admin, status page, Finale, landscape/tablet, `classic` t
 
 ## Section E — New round types (brainstorm 2026-12-27)
 
-### 32. 📰 New round: Collectief Geheugen — *to be worked out*
+### 32. 📰 New round: Collectief Geheugen — *built 2026-12-27 (Phase 15h–15j); 60 stories written and reviewed (15k)*
 TV round, left out of the board game. Played **just before the Finale**.
 
 In the TV show the candidates see an archive or news fragment and name 5 key terms related to the event. Here as a **read-aloud story**: the quizmaster reads a short text (4–6 sentences) about a major historical event without naming the key terms; the candidate names the **5 key terms**. No video/audio (archive footage is copyrighted — likely why the board game dropped it).
@@ -306,6 +306,7 @@ First assessment: reuses the answer-tile mechanics of Open Deur/Puzzel/Ingelijst
 - **Clock**: runs the same way as in Open Deur (the candidate's clock runs while answering; Start/Stop/Klaar as there).
 - **Scoring**: rising per correct answer — 1st correct answer +10, 2nd +20, 3rd +30, 4th +40, 5th +50. The value depends on *how many* correct answers have been given, not on *which* key term is found. Points go to the candidate whose turn it is (as in #25); a wrong answer deducts nothing. Add this round to the #25 scoring table and the scoreboard's scoring-value display when built.
 - **The count continues per story** across candidates: if candidate A finds 3 key terms (+10, +20, +30) and candidate B adds the last 2, B gets +40 and +50.
+- **Closing question** (developer, 2026-12-27, after the trial batch): every story ends with "Wat weet je van …?" naming the subject; the 5 key terms are new terms. It stays on the scoreboard when the story is hidden.
 - **Switchable** via the round selection in the lobby (#34); on by default.
 - **First question set: 60 stories**, written per `questions/README.md` (original, fact-checked, major historical events, nothing time-bound, topics tagged, alternative answers with ` / `).
 
@@ -315,7 +316,7 @@ All game-flow and scoring questions answered (2026-12-27). Next: technical plan 
 
 ---
 
-### 34. ☑️ Round selection in the lobby
+### ✅ 34. ☑️ Round selection in the lobby — built 2026-12-27 (Phase 15f–15g)
 Requested by the developer (2026-12-27), also to make testing easier.
 
 - A list of checkboxes in the lobby with the rounds that take part in the game.

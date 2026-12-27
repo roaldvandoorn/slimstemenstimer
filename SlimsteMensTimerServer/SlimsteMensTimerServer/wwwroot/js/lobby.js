@@ -26,6 +26,8 @@
     const qmHint        = document.getElementById('qmHint');
     const qmPool        = document.getElementById('qmPool');
     const qmReset       = document.getElementById('qmReset');
+    const roundBoxes    = [...document.querySelectorAll('#roundSelection input')];
+    const roundHint     = document.getElementById('roundHint');
     let   questionMode  = 'PhysicalCards';
 
     // ── Landing → Create session ─────────────────────────────────────────────
@@ -81,10 +83,35 @@
 
             renderPlayerList();
             updateStartButton();
+            applyRoundSelection(data.rounds);
             applyQuestionMode(data.questionMode, data.questionsAvailable);
             loadPoolStatus();
         } catch { /* ignore — SignalR will keep it up to date */ }
     }
+
+    // ── Round selection ──────────────────────────────────────────────────────
+
+    function applyRoundSelection(rounds) {
+        if (!Array.isArray(rounds)) return;
+        roundBoxes.forEach(b => { b.checked = b.value === 'Finale' || rounds.includes(b.value); });
+    }
+
+    roundBoxes.forEach(box => box.addEventListener('change', async () => {
+        if (!sessionId) return;
+        roundHint.textContent = '';
+        try {
+            const resp = await fetch(`/api/sessions/${sessionId}/roundselection`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rounds: roundBoxes.filter(b => b.checked).map(b => b.value) })
+            });
+            if (!resp.ok) { roundHint.textContent = 'Kon de keuze niet opslaan.'; await loadPlayers(sessionId); }
+            else loadPoolStatus();
+        } catch (err) {
+            console.error('Failed to save round selection:', err);
+            roundHint.textContent = 'Kon de keuze niet opslaan.';
+        }
+    }));
 
     // ── Question source switch (fysieke kaartjes / interne vragenlijst) ──────
 
@@ -96,6 +123,10 @@
         if (mode) {
             qmRadios.forEach(r => { r.checked = r.value === mode; });
             questionMode = mode;
+            // Collectief Geheugen has no physical cards
+            const story = roundBoxes.find(b => b.value === 'CollectiefGeheugen');
+            story.disabled = mode !== 'Internal';
+            roundHint.textContent = story.disabled ? 'Collectief Geheugen kan alleen met de interne vragenlijst.' : '';
             loadPoolStatus();
         }
     }
@@ -111,7 +142,8 @@
             const resp = await fetch(`/api/questions/status?players=${Math.max(3, playerOrder.length)}`);
             if (!resp.ok) return;
             const st = await resp.json();
-            const low = st.rounds.filter(r => r.low);
+            const selected = roundBoxes.filter(b => b.checked && (!b.disabled || b.value === 'Finale')).map(b => b.value);
+            const low = st.rounds.filter(r => r.low && selected.includes(r.round));
             qmPool.textContent = low.length
                 ? low.map(r => `${r.name}: nog ${r.unused} nieuwe vragen — daarna herhalingen`).join(' · ')
                 : '';

@@ -49,7 +49,25 @@ ROUNDS = {
                               for c in [f"answer{g}"] + [f"concept{g}-{i}" for i in range(1, 5)]], 55),
     "Ingelijst": ("ingelijst", ["questionText"] + [f"answer{i}" for i in range(1, 11)], 55),
     "Finale":    ("finale", ["questionText"] + [f"answer{i}" for i in range(1, 6)], 108),
+    "Collectief Geheugen": ("collectiefgeheugen", ["questionText"] + [f"answer{i}" for i in range(1, 6)], 60),
 }
+# Stories about historical events: an equal spread over the topics does not apply
+NO_TOPIC_BALANCE = {"Collectief Geheugen"}
+
+
+def check_story(where, text, answers):
+    """Collectief Geheugen: 4-6 sentences, a closing question and no key term in either."""
+    closing = re.search(r"Wat weet je van [^?!]+\?$", text)
+    if not closing:
+        err(f"{where}: the story must end with 'Wat weet je van ...?'")
+    story = text[:closing.start()] if closing else text
+    for answer in answers:
+        for alt in answer.split(" / "):
+            if alt.strip().casefold() in text.casefold():
+                err(f"{where}: the story contains the key term {alt.strip()!r}")
+    sentences = len(re.findall(r"[.!?](?:\s|$)", story))
+    if not 4 <= sentences <= 6:
+        warn(f"{where}: story has {sentences} sentences (4-6 expected)")
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -248,6 +266,8 @@ def check_new_file(path: Path, rnd_arg):
             keys = [sort_key(a) for a in rest]
             if keys != sorted(keys):
                 err(f"{where}: Ingelijst answers not alphabetical")
+        if rnd == "Collectief Geheugen":
+            check_story(where, q, rest)
         if puzzel:
             if not q.startswith("Puzzel ") or not q[7:].isdigit():
                 err(f"{where}: questionText must be 'Puzzel N', got {q!r}")
@@ -346,9 +366,11 @@ def main():
                         err(f"{path.name} line {n}: Ingelijst answers not alphabetical")
                     if len({k for k in keys}) != len(keys):
                         err(f"{path.name} line {n}: duplicate answers in list")
-                if rnd in ("Open Deur", "Finale") and len({a.casefold() for a in rest}) != len(rest):
+                if rnd == "Collectief Geheugen":
+                    check_story(f"{path.name} line {n}", q, rest)
+                if rnd in ("Open Deur", "Finale", "Collectief Geheugen") and len({a.casefold() for a in rest}) != len(rest):
                     err(f"{path.name} line {n}: duplicate answers in row")
-                if rnd in ("Open Deur", "Ingelijst", "Finale"):
+                if rnd in ("Open Deur", "Ingelijst", "Finale", "Collectief Geheugen"):
                     global_answersets[frozenset(a.casefold() for a in rest)].append((rnd, path.name, n))
 
                 if puzzel:
@@ -402,7 +424,7 @@ def main():
         total_tags = sum(counts.values())
         mean = total_tags / len(TOPICS) if total_tags else 0
         tol = max(1.0, 0.2 * mean)
-        flagged = {t: counts[t] for t in TOPICS if abs(counts[t] - mean) > tol}
+        flagged = {} if rnd in NO_TOPIC_BALANCE else {t: counts[t] for t in TOPICS if abs(counts[t] - mean) > tol}
         for t, c in flagged.items():
             deviations.append(f"{rnd}: {t} = {c} (average {mean:.1f}, tolerance ±{tol:.1f})")
         summaries.append((rnd, n_items, target, n_units, total_tags, mean, tol, counts))

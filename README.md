@@ -17,9 +17,11 @@ A web-based score timer and game manager for the board game *De Slimste Mens* (T
   - **3-6-9** (auto-starts with the game): 15 questions, scoring questions highlighted (3, 6, 9, 12, 15), tile per correct answer, wrong answer passes the question to the next player (the quizmaster stays fixed and answers last, on a separate question)
   - **Open Deur**: 4 correct-answer tiles per candidate; candidate controls their timer, quizmaster marks correct/wrong answers
   - **Puzzel**: 3 correct-answer tiles per candidate; same flow as Open Deur
-  - **Ingelijst**: 10 picture tiles; quizmaster marks tiles, "Volgende" button finishes the question
+  - **Ingelijst**: 10 picture tiles; quizmaster marks tiles, "Volgende speler" passes the question on
   - **Finale**: 2 finalists, 5 answer tiles per turn; lowest-scoring finalist goes first each question; "Volgende speler" or marking the 5th correct answer ends the turn
 - **Automatic scoring** when the quizmaster marks an answer: 3-6-9 +10 (questions 3, 6, 9, 12, 15), Open Deur +20, Puzzel +30, Ingelijst +15; Finale −20 for the opponent
+- **Choose the rounds** in the lobby (the Finale is always played)
+- **Collectief Geheugen** (built-in questions only): a read-aloud story, 5 key terms, worth 10 to 50 points
 - **Review step** (built-in questions): after each question (3-6-9: only when nobody answered it) the remaining answers are shown until **Volgende vraag / Volgende ronde**
 - **Score correction**: on the host computer, click a score tile
 - Round header shows current round name and progress (e.g. "Open Deur — Vraag 2 van 5")
@@ -30,7 +32,7 @@ A web-based score timer and game manager for the board game *De Slimste Mens* (T
 - Scoring UI: countdown timer (score counts down 1 pt/s), **+ / −** buttons (the value of the current round), **↺ Herstel** to reset the score to 60 outside rounds
 - **Role-aware controls**: the page shows the right controls for your current role:
   - **Kandidaat** (candidate): one button **Start → Stop → Volgende speler**, with **Hervatten** under it (not in the Finale)
-  - **Quizmaster**: ✓ Goed / ✗ Fout answer buttons; Ingelijst tile grid (10 buttons) + Volgende
+  - **Quizmaster**: ✓ Goed / ✗ Fout answer buttons; Ingelijst tile grid (10 buttons) + Volgende speler
   - **Other players**: + / − always available for score corrections during hectic rounds
 - **Role indicator**: "KANDIDAAT" or "QUIZMASTER" label when you have a role
 - Live mini-overview of other players' scores:

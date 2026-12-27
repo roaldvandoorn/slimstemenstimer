@@ -231,7 +231,7 @@ public class QuestionPersistenceTests : IDisposable
         var json = Json(Controller(src, "127.0.0.1").Status(players: 4));
         var rounds = json.GetProperty("rounds").EnumerateArray().ToList();
 
-        Assert.Equal(5, rounds.Count);
+        Assert.Equal(6, rounds.Count);
         var od = rounds.Single(r => r.GetProperty("round").GetString() == "OpenDeur");
         Assert.Equal(78, od.GetProperty("total").GetInt32());
         Assert.Equal(2,  od.GetProperty("unused").GetInt32());

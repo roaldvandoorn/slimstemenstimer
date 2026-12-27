@@ -4,7 +4,7 @@
 
 **Play-test 2026-12-26:** a full game with 5 players. The game mechanics and the flow to the next questions and rounds are correct — **no changes to the round/turn logic** (developer).
 
-**Next:** Phase 15 below (backlog #23–#25) is built (15a–15e) and waits for the developer's test; not committed yet. #34 and #32 join Phase 15 (developer, 2026-12-27), plan proposed, waiting for approval. After that: #26 (in-game manuals), not planned yet.
+**Next:** Phase 15 incl. extension (#23–#25, #27–#32, #34) is built and fully play-tested (2026-12-27). Open: commit, release v0.8.0 (`RELEASING.md`). After that: #26 (in-game manuals), not planned yet.
 
 **Worked out with the developer (2026-12-27):** #32 new round **Collectief Geheugen** (game flow, scoring and a first set of 60 stories all decided — see `claude/improvements.md`) and #34 **round selection in the lobby** (checkboxes, all on by default, Finale always on, lobby only). #32 depends on #34 and on the auto-scoring of Phase 15. #33 De Galerij is parked as an idea.
 
@@ -21,6 +21,21 @@ Analysis: `ANALYSIS_playtest_23-25.md`. **Who gets the turn, when a question is 
 | 15c | **Score correction**: tap a score tile on the scoreboard → dialog with the new score → OK | Host machine only (same check as question admin, else 403). May raise a score in the Finale; 0 for a finalist asks extra confirmation (ends the game) | host-only guard, limits, 0 in Finale | ✅ 2026-12-26 |
 | 15d | **Review step** after every closed question, **including 3-6-9** (there only when nobody answered: before the quizmaster's own attempt and after it fails; changed after the play test 2026-12-27): scoreboard shows the remaining answers; button **"Volgende vraag"** on the scoreboard **and** the quizmaster's phone. The quizmaster may still mark a forgotten answer (points for the last candidate). Answers leave the screen when the next question starts | Server state + `POST rounds/continue`; `nextturn`/`nextquestion` → 409 while closed. Last question of a round: answers shown with the start-next-round button. Game end: remaining answers on the end screen. Physical cards: no review step | no answers before closing, double tap on the button, late mark, last question of round and game. Existing round tests get an extra "continue" step; their turn/starter assertions stay | ✅ 2026-12-26 |
 | 15e | **Candidate buttons**: one button **Start** → **Stop** → **Klaar**; smaller **Hervatten** under it while stopped. No Hervatten in the Finale. The candidate stays active until Klaar. Short lock after a label change against double taps. Irrelevant buttons hidden | In the Finale, Klaar (not Stop) passes the turn. Pass without answering = Start, Stop, Klaar | browser check per round and role; docs, Postman | ✅ 2026-12-26 (labels: "Volgende speler" instead of Klaar) |
+
+---
+
+### Phase 15 extension — round selection (#34) and Collectief Geheugen (#32), approved 2026-12-27
+
+Choices: the new round only with internal questions; the story is hidden at the first Start (back in the review step); ± buttons step with the value of the next correct answer; review step after every story.
+
+| # | Step | Status |
+|---|---|---|
+| 15f | Round selection on the server | ✅ 2026-12-27 |
+| 15g | Round selection in the lobby | ✅ 2026-12-27 |
+| 15h | Trial batch of 5 stories + format and validator | ✅ approved 2026-12-27 with a closing question "Wat weet je van …?" per story |
+| 15i | Round and scoring on the server | ✅ 2026-12-27 |
+| 15j | Screens, question admin, docs, Postman | ✅ 2026-12-27 |
+| 15k | The other 55 stories (subagents per topic group, separate reviewer, web fact-check) | ✅ 2026-12-27: 60 stories, reviewed and web-checked; waiting for the developer's review |
 
 ---
 

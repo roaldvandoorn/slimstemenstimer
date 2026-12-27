@@ -43,7 +43,8 @@ public static class QuestionValidator
         RoundState.Round369  => ["questionText", "correctAnswer"],
         RoundState.OpenDeur  => ["questionText", .. Enumerable.Range(1, 4).Select(i => $"answer{i}")],
         RoundState.Ingelijst => ["questionText", .. Enumerable.Range(1, 10).Select(i => $"answer{i}")],
-        RoundState.Finale    => ["questionText", .. Enumerable.Range(1, 5).Select(i => $"answer{i}")],
+        RoundState.Finale or RoundState.CollectiefGeheugen
+                             => ["questionText", .. Enumerable.Range(1, 5).Select(i => $"answer{i}")],
         RoundState.Puzzel    => ["questionText", .. Enumerable.Range(1, 3).SelectMany(g =>
                                     new[] { $"answer{g}" }.Concat(Enumerable.Range(1, 4).Select(i => $"concept{g}-{i}")))],
         _ => throw new ArgumentException("Not a question round", nameof(round)),
@@ -52,7 +53,8 @@ public static class QuestionValidator
     public static string FileStem(RoundState round) => round switch
     {
         RoundState.Round369 => "round369", RoundState.OpenDeur => "opendeur", RoundState.Puzzel => "puzzel",
-        RoundState.Ingelijst => "ingelijst", RoundState.Finale => "finale", _ => throw new ArgumentException(null, nameof(round)),
+        RoundState.Ingelijst => "ingelijst", RoundState.Finale => "finale",
+        RoundState.CollectiefGeheugen => "collectiefgeheugen", _ => throw new ArgumentException(null, nameof(round)),
     };
 
     /// <summary>casefold, accents/punctuation/extra spaces removed.</summary>
@@ -199,6 +201,16 @@ public static class QuestionValidator
                 {
                     var keys = rest.Select(a => First(a).ToLowerInvariant()).ToList();
                     if (!keys.SequenceEqual(keys.OrderBy(k => k, StringComparer.Ordinal))) errors.Add("Ingelijst answers are not alphabetical");
+                }
+
+                // The story must not give a key term away
+                if (round == RoundState.CollectiefGeheugen)
+                {
+                    if (!Regex.IsMatch(text, @"Wat weet je van [^?!]+\?$"))
+                        errors.Add("the story must end with a question 'Wat weet je van ...?'");
+                    foreach (var alt in rest.SelectMany(a => a.Split(" / ")))
+                        if (text.Contains(alt.Trim(), StringComparison.OrdinalIgnoreCase))
+                            errors.Add($"the story contains the key term '{alt.Trim()}'");
                 }
 
                 if (puzzel)

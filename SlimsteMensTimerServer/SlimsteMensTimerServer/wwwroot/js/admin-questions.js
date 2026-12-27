@@ -1,7 +1,7 @@
 (() => {
   const ROUNDS = [
     ['round369', '3-6-9'], ['opendeur', 'Open Deur'], ['puzzel', 'Puzzel'],
-    ['ingelijst', 'Ingelijst'], ['finale', 'Finale'],
+    ['ingelijst', 'Ingelijst'], ['collectiefgeheugen', 'Collectief Geheugen'], ['finale', 'Finale'],
   ];
   const $ = id => document.getElementById(id);
   let round = 'round369';
@@ -96,7 +96,7 @@
   const TOPICS = ['geschiedenis', 'aardrijkskunde', 'natuur', 'wetenschap', 'techniek', 'taal', 'sport',
     'muziek', 'film/tv', 'literatuur', 'kunst', 'religie/mythologie', 'eten en drinken',
     'cultuur', 'Nederland en België', 'wereld'];
-  const ANSWERS = { round369: 1, opendeur: 4, finale: 5, ingelijst: 10 };
+  const ANSWERS = { round369: 1, opendeur: 4, finale: 5, ingelijst: 10, collectiefgeheugen: 5 };
   let editing = null;         // the question being edited (null = new)
   let inputs = [];            // answer/concept inputs in column order (without the question text)
   let textInput = null;
@@ -119,10 +119,11 @@
     return wrap;
   }
 
-  function field(parent, label, value) {
+  function field(parent, label, value, multiline) {
     const l = el('label', label);
-    const i = document.createElement('input');
-    i.type = 'text'; i.value = value || '';
+    const i = document.createElement(multiline ? 'textarea' : 'input');
+    if (!multiline) i.type = 'text';
+    i.value = value || '';
     i.addEventListener('input', scheduleValidate);
     parent.append(l, i);
     return i;
@@ -152,7 +153,8 @@
       }
     } else {
       const grid = el('div', undefined, 'form-grid');
-      textInput = field(grid, 'Vraag', q ? q.text : '');
+      const story = round === 'collectiefgeheugen';
+      textInput = field(grid, story ? 'Verhaal' : 'Vraag', q ? q.text : '', story);
       const n = ANSWERS[round];
       for (let a = 0; a < n; a++) inputs.push(field(grid, n === 1 ? 'Antwoord' : `Antwoord ${a + 1}`, q ? q.answers[a] : ''));
       body.append(grid, el('div', 'Onderwerpen (optioneel):', 'muted'), topicChips(topics[0] || []));

@@ -105,6 +105,17 @@ questionText,answer1,answer2,answer3,answer4,answer5
 
 ---
 
+### Collectief Geheugen — `questionText,answer1..answer5`
+
+| Column | Meaning | Rules |
+|--------|---------|-------|
+| `questionText` | a story of 4-6 sentences about a major historical event, read aloud by the quizmaster, ending with "Wat weet je van …?" that names the subject | no key term or accepted alternative may occur in it (case-insensitive) |
+| `answer1`…`answer5` | exactly **5** key terms | all different; ` / ` for alternatives |
+
+File name starts with `collectiefgeheugen`.
+
+---
+
 ## 3. Duplicate rules
 
 The checker compares every row with the other rows of the file **and** with the existing bank (`questions/seed/<round>.csv`).

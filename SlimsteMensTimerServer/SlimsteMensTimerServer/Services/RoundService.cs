@@ -13,7 +13,41 @@ public class RoundService
         [RoundState.OpenDeur]  = 4,
         [RoundState.Puzzel]    = 3,
         [RoundState.Ingelijst] = 10,
+        [RoundState.CollectiefGeheugen] = 5,
     };
+
+    // ── Round order and selection (#34) ──────────────────────────────────────
+
+    /// <summary>The fixed game order. A round that is switched off in the lobby is skipped.</summary>
+    public static readonly RoundState[] RoundOrder =
+    [
+        RoundState.Round369, RoundState.OpenDeur, RoundState.Puzzel, RoundState.Ingelijst,
+        RoundState.CollectiefGeheugen, RoundState.Finale
+    ];
+
+    public static bool IsPlayable(Session session, RoundState round)
+        => round == RoundState.Finale
+           || (session.EnabledRounds.Contains(round)
+               // There are no physical cards for this round
+               && (round != RoundState.CollectiefGeheugen || session.QuestionMode == QuestionMode.Internal));
+
+    /// <summary>The round after the current one; null in the Finale or outside a game.</summary>
+    public static RoundState? NextRound(Session session)
+    {
+        var i = Array.IndexOf(RoundOrder, session.Round.Round);
+        if (i < 0) return null;
+        foreach (var round in RoundOrder.Skip(i + 1))
+            if (IsPlayable(session, round)) return round;
+        return null;
+    }
+
+    /// <summary>Starts the game with the first selected round.</summary>
+    public void InitialiseFirstRound(Session session)
+    {
+        var first = RoundOrder.First(r => IsPlayable(session, r));
+        if (first == RoundState.Round369) InitialiseRound369(session);
+        else InitialiseNamedRound(session, first.ToString());
+    }
 
     // ── Scoring (#25) ────────────────────────────────────────────────────────
 
@@ -29,6 +63,15 @@ public class RoundService
         RoundState.Ingelijst => 15,
         _                    => 20
     };
+
+    /// <summary>Collectief Geheugen (#32): the n-th correct answer of a story is worth n × 10.</summary>
+    public const int StoryStep = 10;
+
+    /// <summary>What the next correct answer is worth (payload, ± buttons).</summary>
+    public static int NextAnswerPoints(RoundContext ctx)
+        => ctx.Round == RoundState.CollectiefGeheugen
+            ? StoryStep * Math.Clamp(ctx.AnswerTiles.Count(t => t) + 1, 1, 5)
+            : PointsPerAnswer(ctx.Round);
 
     /// <summary>Points the answering candidate gets: 3-6-9 only on 3/6/9/12/15, nothing in the Finale.</summary>
     public static int CandidatePoints(RoundState round, int questionIndex) => round switch
@@ -65,15 +108,8 @@ public class RoundService
         ResetReview(ctx);
         advance(session);
 
-        var next = !closesRound ? null : ctx.Round switch
-        {
-            RoundState.Round369  => "opendeur",
-            RoundState.OpenDeur  => "puzzel",
-            RoundState.Puzzel    => "ingelijst",
-            RoundState.Ingelijst => "finale",
-            _                    => null
-        };
-        if (next is not null) InitialiseNamedRound(session, next);
+        if (closesRound && NextRound(session) is { } next)
+            InitialiseNamedRound(session, next.ToString());
         return true;
     }
 
@@ -123,6 +159,7 @@ public class RoundService
             "opendeur"  => RoundState.OpenDeur,
             "puzzel"    => RoundState.Puzzel,
             "ingelijst" => RoundState.Ingelijst,
+            "collectiefgeheugen" => RoundState.CollectiefGeheugen,
             "finale"    => RoundState.Finale,
             _           => null
         };
@@ -200,7 +237,8 @@ public class RoundService
     }
 
     public static bool IsQuestionRound(RoundState round)
-        => round is RoundState.OpenDeur or RoundState.Puzzel or RoundState.Ingelijst;
+        => round is RoundState.OpenDeur or RoundState.Puzzel or RoundState.Ingelijst
+            or RoundState.CollectiefGeheugen;
 
     private static void InitialiseFinale(Session session)
     {
@@ -241,7 +279,8 @@ public class RoundService
             RoundState.Round369            => NextTurnRound369(session),
             RoundState.OpenDeur or
             RoundState.Puzzel or
-            RoundState.Ingelijst           => NextTurnQuestionRound(session),
+            RoundState.Ingelijst or
+            RoundState.CollectiefGeheugen  => NextTurnQuestionRound(session),
             RoundState.Finale              => NextTurnFinale(session),
             _                              => false
         };
@@ -460,9 +499,10 @@ public class RoundService
         finalistIds   = session.Round.FinalistIds,
         roundComplete = session.Round.RoundComplete,
         quizmasterAttempt = session.Round.QuizmasterAttempt,
-        pointsPerAnswer   = PointsPerAnswer(session.Round.Round),
+        pointsPerAnswer   = NextAnswerPoints(session.Round),
         questionClosed    = session.Round.QuestionClosed,
         lastOfRound       = session.Round.ClosesRound,
+        nextRound         = NextRound(session)?.ToString(),
 
         // Internal question mode. Never contains unmarked answers (see GET rounds/answers).
         questionMode    = session.QuestionMode.ToString(),

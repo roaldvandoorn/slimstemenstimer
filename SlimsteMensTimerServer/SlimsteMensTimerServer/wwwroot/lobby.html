@@ -58,6 +58,18 @@
           <button type="button" class="qm-reset" id="qmReset" style="display:none">Gebruikte vragen wissen</button>
         </div>
 
+        <!-- Rounds of this game (#34); the Finale is always played -->
+        <div class="question-mode round-selection" id="roundSelection">
+          <div class="qm-title">Rondes</div>
+          <label><input type="checkbox" value="Round369" checked /><span>3-6-9</span></label>
+          <label><input type="checkbox" value="OpenDeur" checked /><span>Open Deur</span></label>
+          <label><input type="checkbox" value="Puzzel" checked /><span>Puzzel</span></label>
+          <label><input type="checkbox" value="Ingelijst" checked /><span>Ingelijst</span></label>
+          <label title="Alleen met de interne vragenlijst"><input type="checkbox" value="CollectiefGeheugen" checked disabled /><span>Collectief Geheugen</span></label>
+          <label><input type="checkbox" value="Finale" checked disabled /><span>Finale (altijd)</span></label>
+          <div class="qm-hint" id="roundHint"></div>
+        </div>
+
         <button id="btnStartGame" class="btn" disabled>Start Spel</button>
       </div>
 

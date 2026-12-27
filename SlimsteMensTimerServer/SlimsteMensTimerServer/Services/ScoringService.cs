@@ -59,12 +59,17 @@ public class ScoringService
             var outcome = new MarkOutcome(MarkResult.Marked)
             {
                 Revealed = ctx.RevealedAnswers.ElementAtOrDefault(tileIndex),
-                ConceptsPayload = ctx.Round == RoundState.Puzzel && ctx.Question is not null
+                // Puzzel: concepts light up. Collectief Geheugen: the next answer is worth more.
+                ConceptsPayload = ctx.Round is RoundState.Puzzel or RoundState.CollectiefGeheugen
+                                  && ctx.Question is not null
                     ? RoundService.BuildRoundPayload(session)
                     : null
             };
 
-            Award(session, ctx.CandidateId, RoundService.CandidatePoints(ctx.Round, ctx.QuestionIndex), outcome);
+            var points = ctx.Round == RoundState.CollectiefGeheugen
+                ? RoundService.StoryStep * ctx.AnswerTiles.Count(t => t)   // counted per story, across candidates
+                : RoundService.CandidatePoints(ctx.Round, ctx.QuestionIndex);
+            Award(session, ctx.CandidateId, points, outcome);
 
             bool complete = ctx.AnswerTiles.All(t => t);
 

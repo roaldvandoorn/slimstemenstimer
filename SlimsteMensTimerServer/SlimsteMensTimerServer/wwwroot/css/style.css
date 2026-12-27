@@ -679,6 +679,19 @@ body {
 .question-mode .qm-title { font-weight: bold; margin-bottom: 0.4rem; }
 .question-mode label { display: block; padding: 0.2rem 0; cursor: pointer; }
 .question-mode input:disabled + span { opacity: 0.5; }
+.round-selection label { display: inline-block; margin-right: 1rem; }
+
+/* Lobby on a laptop screen: keep "Start Spel" in view */
+#lobby .card            { padding: 1rem 1.25rem; }
+#lobby .player-list     { gap: 0.3rem; margin-bottom: 0.6rem; }
+#lobby .player-item     { padding: 0.3rem 0.8rem; }
+#lobby .question-mode   { margin-top: 0.5rem; padding-top: 0.4rem; }
+#lobby .question-mode > label:not(.round-selection label) { display: inline-block; margin-right: 1rem; }
+#lobby .qm-hint         { min-height: 0; }
+#lobby #btnStartGame    { margin-top: 0.6rem; }
+@media (max-height: 900px) {
+  body:has(#lobby[style*="block"]) .logo-header img { max-height: 90px; width: auto; }
+}
 .question-mode .qm-hint { font-size: 0.85rem; opacity: 0.7; margin-top: 0.3rem; min-height: 1.1rem; }
 
 /* Question text (scoreboard + phones) */
@@ -694,6 +707,13 @@ body {
   border-radius: 12px;
   background: var(--card-bg);
 }
+
+/* Collectief Geheugen: a few sentences, not a one-line question */
+.question-text.story { font-weight: normal; font-size: 1.15rem; line-height: 1.45; }
+.board .question-text.story { font-size: clamp(1.15rem, 2.8vh, 1.7rem); }
+.playing .question-text.story { font-size: 0.98rem; line-height: 1.4; text-align: left; }
+/* A long story: the buttons follow the answers instead of covering them */
+.story-round .player-actions { position: static; }
 
 /* Puzzel: the 12 concepts */
 .concept-grid {

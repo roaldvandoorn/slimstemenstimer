@@ -137,7 +137,13 @@
 
             // Render player tiles
             if (Array.isArray(data.players)) {
-                data.players.forEach(p => upsertTile(p.playerId, p.playerName, p.score, p.isStale));
+                // Tiles in seating order (the lobby's order); latecomers at the end
+                const seat = p => {
+                    const i = (data.playerOrder || []).indexOf(p.playerId);
+                    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+                };
+                [...data.players].sort((a, b) => seat(a) - seat(b))
+                    .forEach(p => upsertTile(p.playerId, p.playerName, p.score, p.isStale));
             }
 
             // Restore round state if game is already in progress
@@ -238,9 +244,15 @@
         OpenDeur:  'Open Deur',
         Puzzel:    'Puzzel',
         Ingelijst: 'Ingelijst',
+        CollectiefGeheugen: 'Collectief Geheugen',
         Finale:    'Finale',
     };
     const SCORING_QUESTIONS = new Set([3, 6, 9, 12, 15]);
+    const QUESTION_ROUNDS = ['OpenDeur', 'Puzzel', 'Ingelijst', 'CollectiefGeheugen'];
+
+    // Collectief Geheugen: the story leaves the screen at the first Start and returns in the review step
+    let hiddenStory = '';
+    const storyKey = ctx => `${ctx.round}:${ctx.questionIndex}`;
 
     function renderRound(ctx) {
         currentContext = ctx;
@@ -253,7 +265,7 @@
             if (ctx.round === 'Round369') {
                 suffix = ` — Vraag ${Math.min(ctx.questionIndex, 15)} / 15`
                        + (ctx.quizmasterAttempt ? ' — laatste kans voor de quizmaster' : '');
-            } else if (ctx.round === 'OpenDeur' || ctx.round === 'Puzzel' || ctx.round === 'Ingelijst') {
+            } else if (QUESTION_ROUNDS.includes(ctx.round)) {
                 suffix = ctx.roundComplete
                     ? ' — afgelopen'
                     : ` — Vraag ${ctx.questionIndex} van ${playerCount}`;
@@ -293,6 +305,8 @@
             case 'OpenDeur':
             case 'Ingelijst': return ctx.roundComplete ? '' : `+${p} per goed antwoord`;
             case 'Puzzel':    return ctx.roundComplete ? '' : `+${p} per trefwoord`;
+            case 'CollectiefGeheugen':
+                return ctx.roundComplete || ctx.questionClosed ? '' : `+${p} voor het volgende goede antwoord`;
             case 'Finale':    return `\u2212${p} voor de tegenstander per goed antwoord`;
             default:          return '';
         }
@@ -305,6 +319,13 @@
             if (pid === ctx.candidateId)   tile.classList.add('candidate-highlight');
             else if (pid === ctx.quizmasterId) tile.classList.add('quizmaster-highlight');
         });
+    }
+
+    // The server knows which selected round comes next (#34)
+    function addNextRoundButton(ctx) {
+        if (ctx.nextRound) {
+            addStartRoundButton(ctx.nextRound.toLowerCase(), `Start ${ROUND_LABELS[ctx.nextRound]}`);
+        }
     }
 
     function addStartRoundButton(roundName, label) {
@@ -333,6 +354,13 @@
         // "Puzzel 12" is only a number; say what to do instead
         questionTextEl.textContent = ctx.round === 'Puzzel' && /^Puzzel \d+$/.test(ctx.questionText)
             ? 'Zoek de drie verbanden' : ctx.questionText;
+        const isStory = ctx.round === 'CollectiefGeheugen';
+        questionTextEl.classList.toggle('story', isStory);
+        // After the first Start only the closing question stays ("Wat weet je van …?")
+        if (isStory && !ctx.questionClosed && hiddenStory === storyKey(ctx)) {
+            const at = ctx.questionText.lastIndexOf('Wat weet je van ');
+            if (at >= 0) questionTextEl.textContent = ctx.questionText.slice(at);
+        }
         // 3-6-9 has no answer tiles: its single answer is shown under the question
         closedAnswerEl.textContent = ctx.round === 'Round369' && ctx.closedAnswers
             ? `Antwoord: ${ctx.closedAnswers[0]}` : '';
@@ -374,17 +402,22 @@
             case 'OpenDeur':
                 renderAnswerTiles(ctx, 4);
                 addVolgendeButton(ctx);
-                addStartRoundButton('puzzel', 'Start Puzzel');
+                addNextRoundButton(ctx);
                 break;
             case 'Puzzel':
                 renderAnswerTiles(ctx, 3);
                 addVolgendeButton(ctx);
-                addStartRoundButton('ingelijst', 'Start Ingelijst');
+                addNextRoundButton(ctx);
                 break;
             case 'Ingelijst':
                 renderIngelijstTiles(ctx);
                 addVolgendeButton(ctx);
-                addStartRoundButton('finale', 'Start Finale');
+                addNextRoundButton(ctx);
+                break;
+            case 'CollectiefGeheugen':
+                renderAnswerTiles(ctx, 5);
+                addVolgendeButton(ctx);
+                addNextRoundButton(ctx);
                 break;
             case 'Finale':
                 renderAnswerTiles(ctx, 5);
@@ -432,7 +465,7 @@
 
         // After all 15 questions, offer transition to next round
         if (ctx.questionIndex > 15) {
-            addStartRoundButton('opendeur', 'Start Open Deur');
+            addNextRoundButton(ctx);
         }
     }
 
@@ -458,18 +491,22 @@
         }
     }
 
-    // Volgende: finishes the current question (OpenDeur / Puzzel / Ingelijst)
+    // Volgende speler: passes the question to the next candidate (question rounds)
+    let volgendeLockedUntil = 0;
     function addVolgendeButton(ctx) {
         if (ctx.roundComplete) return;
         const btn = document.createElement('button');
         btn.className   = 'btn btn-volgende';
-        btn.textContent = 'Volgende';
+        btn.textContent = 'Volgende speler';
         btn.addEventListener('click', async () => {
+            if (Date.now() < volgendeLockedUntil) return;
+            volgendeLockedUntil = Date.now() + 700;
             btn.disabled = true;
             try {
-                await fetch(`/api/sessions/${sessionId}/rounds/nextquestion`, { method: 'POST' });
+                await fetch(`/api/sessions/${sessionId}/rounds/nextturn`
+                    + `?candidateId=${ctx.candidateId}&questionIndex=${ctx.questionIndex}`, { method: 'POST' });
             } catch (err) {
-                console.error('nextquestion failed:', err);
+                console.error('nextturn failed:', err);
             }
             btn.disabled = false;
         });
@@ -515,6 +552,10 @@
         connection.on('TimerStarted', playerId => {
             activeTimers.add(playerId);
             updateClockLoop();
+            if (currentContext && currentContext.round === 'CollectiefGeheugen') {
+                hiddenStory = storyKey(currentContext);
+                renderQuestionArea(currentContext);
+            }
         });
 
         connection.on('TimerStopped', playerId => {

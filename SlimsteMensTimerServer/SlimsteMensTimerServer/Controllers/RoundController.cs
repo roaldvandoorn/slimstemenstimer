@@ -35,8 +35,12 @@ public class RoundController : ControllerBase
         if (session.State != SessionState.Active)
             return Conflict(new { error = "Session is not Active." });
 
+        if (Enum.TryParse<RoundState>(roundName, ignoreCase: true, out var wanted)
+            && RoundService.RoundOrder.Contains(wanted) && !RoundService.IsPlayable(session, wanted))
+            return Conflict(new { error = $"Round '{roundName}' is switched off for this game." });
+
         if (!_rounds.InitialiseNamedRound(session, roundName))
-            return BadRequest(new { error = $"Unknown round '{roundName}'. Valid values: opendeur, puzzel, ingelijst, finale." });
+            return BadRequest(new { error = $"Unknown round '{roundName}'. Valid values: opendeur, puzzel, ingelijst, collectiefgeheugen, finale." });
 
         await BroadcastRoundChanged(sessionId, session);
         return Ok(RoundContextPayload(session));
@@ -162,10 +166,12 @@ public class RoundController : ControllerBase
     // OpenDeur/Puzzel/Ingelijst: the question goes to the next candidate; after the last candidate
     //   the question is finished (see nextquestion). Broadcasts RoundChanged.
     // Finale: candidate toggles between finalists; question advances after both have gone.
-    // Called by: candidate's "Klaar" button (OpenDeur/Puzzel/Ingelijst), Round369 quizmaster ✗,
-    // or the Finale finalist stopping the timer.
+    // Called by: "Volgende speler" (candidate; in the question rounds also quizmaster and
+    // scoreboard) and Round369 quizmaster ✗. The optional candidateId/questionIndex say whose turn
+    // the caller saw: when the turn has moved on since (both tapped at once), nothing happens (409).
     [HttpPost("nextturn")]
-    public async Task<IActionResult> NextTurn(string sessionId)
+    public async Task<IActionResult> NextTurn(string sessionId,
+        [FromQuery] string? candidateId = null, [FromQuery] int? questionIndex = null)
     {
         var session = _store.GetSession(sessionId);
         if (session is null) return NotFound();
@@ -177,7 +183,12 @@ public class RoundController : ControllerBase
 
         if (RoundService.IsQuestionRound(session.Round.Round))
         {
-            lock (session) _rounds.NextTurn(session);
+            lock (session)
+            {
+                if (TurnMovedOn(session, candidateId, questionIndex))
+                    return Conflict(new { error = "The turn has already moved on." });
+                _rounds.NextTurn(session);
+            }
             await BroadcastRoundChanged(sessionId, session);
             return Ok(RoundContextPayload(session));
         }
@@ -186,7 +197,12 @@ public class RoundController : ControllerBase
         {
             // Active finalist stopped the clock: other finalist gets the remaining answers,
             // or the next question starts. Clients re-render from the full context.
-            lock (session) _rounds.NextTurn(session);
+            lock (session)
+            {
+                if (TurnMovedOn(session, candidateId, questionIndex))
+                    return Conflict(new { error = "The turn has already moved on." });
+                _rounds.NextTurn(session);
+            }
             await BroadcastRoundChanged(sessionId, session);
             return Ok(RoundContextPayload(session));
         }
@@ -222,6 +238,11 @@ public class RoundController : ControllerBase
             questionAdvanced
         });
     }
+
+    private static bool TurnMovedOn(Session session, string? candidateId, int? questionIndex) =>
+        session.Round.QuestionClosed
+        || (candidateId is not null && candidateId != session.Round.CandidateId)
+        || (questionIndex is not null && questionIndex != session.Round.QuestionIndex);
 
     // POST /api/sessions/{sessionId}/rounds/continue
     // Review step: "Volgende vraag / Volgende ronde" (scoreboard or quizmaster). 409 when there is

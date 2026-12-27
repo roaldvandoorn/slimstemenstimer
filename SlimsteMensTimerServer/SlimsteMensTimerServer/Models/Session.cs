@@ -10,6 +10,9 @@ public class Session
     public List<string> PlayerOrder { get; set; } = new();
     public RoundContext Round { get; set; } = new();
 
+    /// <summary>Rounds that take part in this game, chosen in the lobby. The Finale is always in.</summary>
+    public HashSet<RoundState> EnabledRounds { get; } = new(Services.RoundService.RoundOrder);
+
     /// <summary>Chosen in the lobby, applies to the whole game.</summary>
     public QuestionMode QuestionMode { get; set; } = QuestionMode.PhysicalCards;
 

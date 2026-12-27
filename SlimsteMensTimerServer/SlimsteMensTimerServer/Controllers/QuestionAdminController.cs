@@ -23,6 +23,7 @@ public class QuestionAdminController : ControllerBase
         "opendeur" => RoundState.OpenDeur,
         "puzzel" => RoundState.Puzzel,
         "ingelijst" => RoundState.Ingelijst,
+        "collectiefgeheugen" => RoundState.CollectiefGeheugen,
         "finale" => RoundState.Finale,
         _ => null,
     };

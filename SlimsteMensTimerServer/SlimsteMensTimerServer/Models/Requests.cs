@@ -9,3 +9,5 @@ public record AdjustScoreRequest(int Delta);
 public record SetPlayerOrderRequest(List<string> Order);
 
 public record SetQuestionModeRequest(string Mode);
+
+public record SetRoundSelectionRequest(List<string>? Rounds);

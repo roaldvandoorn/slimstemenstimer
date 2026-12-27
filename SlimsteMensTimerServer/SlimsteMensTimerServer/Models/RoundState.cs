@@ -7,6 +7,7 @@ public enum RoundState
     OpenDeur,
     Puzzel,
     Ingelijst,
+    CollectiefGeheugen,   // read-aloud story, 5 key terms (#32); internal questions only
     Finale,
     Ended
 }
