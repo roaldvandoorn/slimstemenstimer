@@ -264,3 +264,5 @@ Built on approval: quizmaster/scoreboard button is now "Volgende speler" (= next
 2026-12-27: push and v0.9.0 on the developer's request; v1.0.0 after a game night with the installed build.
 
 2026-12-27: code review (claude/CODE_REVIEW.md); Phase 16 planned, not started (developer play tests v0.9.0 first). No code changed.
+
+2026-12-27: GitHub issues #6-#10 created for Phase 16; commit rule added to CLAUDE.md and PLAN.md.

@@ -24,6 +24,8 @@ Goed: spellogica los van HTTP en goed getest, scores als delta's, markeren idemp
 
 Niet bekeken: CSS, HTML van lobby/index/admin, grootste deel van de testbestanden, CI en installer (kort), macOS/Linux-scripts, Postman, niets uitgevoerd in een browser.
 
+GitHub-issues (Fase 16): 1 = #10, 2 = #9, 3 = #8, 5 = #7, 6 = #6.
+
 ## Advies
 
 Vóór v1.0.0: 1, 2, 3, 6 en 5 (klein, laag risico, merkbaar op een spelavond of bij je eigen vragen). Daarna: 7, 8, 13 en 4. De rest (10–12, 14, 15) alleen als je daar toch aan werkt.

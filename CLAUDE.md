@@ -18,6 +18,7 @@ The former Delphi/FMX Android app was **discontinued on 2026-08-30**. Its source
 3. Propose code changes, then **present the plan and wait for developer approval** before executing
 4. Execute approved plan; update `claude/PLAN.md` and `claude/PROGRESS.md` after each step
 5. Documentation in Markdown (not Word)
+6. Bugs are tracked as GitHub issues (in English); the plan lists the issue number per step. A commit that resolves one says `Fixes #<n>` (partial work: `Refs #<n>`), so the push to `main` closes it
 
 The plan lives in `claude/PLAN.md` and progress tracking in `claude/PROGRESS.md`. Always check these before starting work.
 
