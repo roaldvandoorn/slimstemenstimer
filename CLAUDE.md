@@ -53,7 +53,7 @@ The plan lives in `claude/PLAN.md` and progress tracking in `claude/PROGRESS.md`
 SlimsteMensTimerServer/
   SlimsteMensTimerServer.sln
   SlimsteMensTimerServer/
-    Program.cs                  ← DI, SignalR, CORS, static files; UseWindowsService() for service hosting
+    Program.cs                  ← DI, SignalR, origin check, static files; UseWindowsService() for service hosting
     Controllers/                ← REST API (sessions, players, QR code, rounds, status)
     Hubs/GameHub.cs             ← SignalR hub
     Models/                     ← Session, Player, SessionState, RoundContext, RoundState, StartupInfo
@@ -106,7 +106,7 @@ claude/
 - `PUT /api/sessions/{id}/playerorder` → set player order (Lobby only; must be an exact permutation of player IDs)
 - `POST /api/sessions/{id}/start` → start game (min. 3 players; initialises Round369)
 - `POST /api/sessions/{id}/players` → register player (409 if session full)
-- `PUT /api/sessions/{id}/players/{pid}/score` → set score (absolute; phones use it only for Herstel)
+- `PUT /api/sessions/{id}/players/{pid}/score` → set score (absolute, clamped 0–1000; phones use it only for Herstel)
 - `POST /api/sessions/{id}/players/{pid}/score/adjust` (`{"delta":n}`) → add to the server's score (clock ticks, ±20), clamped 0–1000, serialised in `SessionStore`; a positive delta in the Finale → 409 (body has the current `score`)
 - `PUT /api/sessions/{id}/players/{pid}/score/correct` (`{"score":n}`, 0–1000) → **host machine only** (403): scoreboard score tile → dialog; may raise in the Finale, 0 for a finalist ends the game
 - `POST /api/sessions/{id}/players/{pid}/heartbeat` → keep-alive
@@ -159,6 +159,9 @@ claude/
 - Browser clients join a session group via `JoinSessionGroup(sessionId)`
 - Server broadcasts: `PlayerJoined`, `ScoreUpdated`, `PlayerWentStale`, `PlayerReturned`, `GameStarted`, `GameEnded`, `TimerStarted(playerId)`, `TimerStopped(playerId)`, `AnswerSound(soundType)`, `RoundChanged(ctx)`, `TileMarked(tileIndex, round)`, `QuestionAdvanced(questionIndex)`, `TurnAdvanced(candidateId, quizmasterId, questionIndex)`
 - Winner screen (#35, scoreboard only logic): natural end = Finale with a finalist at 0; the ranking lists points from before the Finale (payload `finalistStartScores`); answers on screen → button "Toon de winnaar", else after 3 s; then `AnnounceWinner` → phones get `WinnerAnnounced(name)`
+- No CORS: `OriginCheck` (middleware) refuses state-changing requests and `/gamehub` from another `Origin` (no `Origin` = allowed)
+- `js/connection.js` (`keepConnected`): all three pages retry every 5 s after the built-in reconnect gives up, rejoin the group and reload the session after (re)connect and on `visibilitychange`
+- A user question file with skipped rows is copied to `<file>.<time>.bak` before it is rewritten; `GET bank/{round}` returns `skipped`, shown on the admin page
 - Client-invokable hub methods: `AnnounceWinner(sessionId, winnerName)`, `BroadcastTimerStarted(sessionId, playerId)`, `BroadcastTimerStopped(sessionId, playerId)`, `BroadcastAnswerSound(sessionId, soundType)`
 
 ### Session lifecycle

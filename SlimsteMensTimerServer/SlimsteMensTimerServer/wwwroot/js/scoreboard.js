@@ -107,7 +107,10 @@
         }
     });
 
+    let gameOver = false;
+
     function showGameEnded() {
+        gameOver = true;
         banner.innerHTML = 'Het spel is afgelopen. <a href="/lobby.html" class="banner-link">Nieuw Spel</a>';
         banner.style.display = 'block';
         btnEnd.style.display = 'none';
@@ -668,9 +671,18 @@
             renderRound(currentContext);
         });
 
-        connection.start()
-            .then(() => connection.invoke('JoinSessionGroup', sessionId))
-            .catch(err => console.error('SignalR connect error:', err));
+        // A missed "TimerStopped" would leave the clock ticking for ever
+        connection.onreconnecting(() => { activeTimers.clear(); updateClockLoop(); });
+
+        keepConnected(connection, sessionId, resync);
+    }
+
+    // The session is deleted when the game ends, so "not found" means it ended meanwhile
+    async function resync() {
+        if (gameOver) return;
+        const resp = await fetch(`/api/sessions/${sessionId}`);
+        if (resp.status === 404) showGameEnded();
+        else await loadSession();
     }
 
 }());

@@ -116,4 +116,4 @@ Hiermee verbeter je je eigen score als er iets misging. Gebruik ze niet voor gew
 
 ### Verbinding kwijt?
 
-Herlaad de pagina in hetzelfde tabblad; je komt terug in het spel met je eigen naam en score. Sluit het tabblad niet.
+Na een korte wifi-hapering of als de telefoon even uit stond, verbinden scorebord, lobby en telefoon zichzelf opnieuw en halen ze de stand op. Blijft een scherm toch achter, herlaad dan de pagina in hetzelfde tabblad; je komt terug in het spel met je eigen naam en score. Sluit het tabblad niet.

@@ -274,3 +274,5 @@ Built on approval: quizmaster/scoreboard button is now "Volgende speler" (= next
 2026-12-28: #33 developer review of the sets: replaced ontdekkingsreizigers, plaatsnamen and twee-betekenissen with tv-presentatoren, vogels and sportattributen; close-ups, zelfportretten and sterrenbeelden stay. Not committed.
 
 2026-12-28: #33 step G5: the developer approved the 40 sets (good enough to continue). Not committed; G2 and later not started.
+
+2026-12-28: Phase 16 (#6-#10) built: unused hub methods removed, score clamp, origin check instead of CORS, double-tap protection, backup of user files with skipped rows, self-reconnecting screens (js/connection.js). 173 tests pass; reconnect, double tap, stale turn and origin verified in headless Edge. Not pushed (issues close on push). Developer play test open.

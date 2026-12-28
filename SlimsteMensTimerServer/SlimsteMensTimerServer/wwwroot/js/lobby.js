@@ -324,15 +324,23 @@
             window.location.href = `/scoreboard.html?session=${id}`;
         });
 
-        connection.on('GameEnded', () => {
-            bannerText.textContent = 'Sessie beëindigd.';
-            bannerText.closest('.banner').style.display = 'block';
-            btnStartGame.disabled = true;
-        });
+        connection.on('GameEnded', showSessionEnded);
 
-        connection.start()
-            .then(() => connection.invoke('JoinSessionGroup', id))
-            .catch(err => console.error('SignalR connect error:', err));
+        keepConnected(connection, id, () => resync(id));
+    }
+
+    function showSessionEnded() {
+        bannerText.textContent = 'Sessie beëindigd.';
+        bannerText.closest('.banner').style.display = 'block';
+        btnStartGame.disabled = true;
+    }
+
+    async function resync(id) {
+        const resp = await fetch(`/api/sessions/${id}`);
+        if (resp.status === 404) { showSessionEnded(); return; }
+        if (!resp.ok) return;
+        if ((await resp.json()).state === 'Active') window.location.href = `/scoreboard.html?session=${id}`;
+        else await loadPlayers(id);
     }
 
     // ── On page load: check for ?session= query param ────────────────────────

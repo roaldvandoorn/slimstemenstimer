@@ -747,6 +747,24 @@
         showView(gameView);
     }
 
+    // A new round context from the server (event, or reload after a reconnect)
+    function applyRound(ctx) {
+        // The server moved on (turn, question or round): a running clock stops silently
+        const prev = currentContext;
+        if (timerRunning && (!prev || prev.round !== ctx.round
+                || prev.candidateId !== ctx.candidateId
+                || prev.questionIndex !== ctx.questionIndex
+                || ctx.questionClosed)) {
+            stopTimer();
+        }
+        currentContext = ctx;
+        setRole(deriveRole(ctx), ctx.round);
+        if (ctx.round === 'Ingelijst') {
+            syncIngelijstTiles(ctx.answerTiles);
+        }
+        onContextUpdated();
+    }
+
     // ── SignalR ──────────────────────────────────────────────────────────────
 
     function connectSignalR() {
@@ -789,22 +807,7 @@
 
         // ── Round events ─────────────────────────────────────────────────────
 
-        connection.on('RoundChanged', ctx => {
-            // The server moved on (turn, question or round): a running clock stops silently
-            const prev = currentContext;
-            if (timerRunning && (!prev || prev.round !== ctx.round
-                    || prev.candidateId !== ctx.candidateId
-                    || prev.questionIndex !== ctx.questionIndex
-                    || ctx.questionClosed)) {
-                stopTimer();
-            }
-            currentContext = ctx;
-            setRole(deriveRole(ctx), ctx.round);
-            if (ctx.round === 'Ingelijst') {
-                syncIngelijstTiles(ctx.answerTiles);
-            }
-            onContextUpdated();
-        });
+        connection.on('RoundChanged', applyRound);
 
         connection.on('TurnAdvanced', (candidateId, quizmasterId, questionIndex, quizmasterAttempt) => {
             if (!currentContext) return;
@@ -838,12 +841,25 @@
             if (btn) { btn.classList.add('correct'); btn.disabled = true; }
         });
 
-        connection.onreconnected(() =>
-            connection.invoke('JoinSessionGroup', sessionId).catch(() => {}));
+        keepConnected(connection, sessionId, resync);
+    }
 
-        connection.start()
-            .then(() => connection.invoke('JoinSessionGroup', sessionId))
-            .catch(err => console.error('SignalR connect error:', err));
+    async function resync() {
+        if (gameEnded || !playerId) return;
+        const resp = await fetch(`/api/sessions/${sessionId}`);
+        if (resp.status === 404) { onGameEnded(); return; }   // ended while we were away
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const me = data.players.find(p => p.playerId === playerId);
+        if (!me) return;
+        score = me.score;
+        updateOwnScore(score);
+        data.players
+            .filter(p => p.playerId !== playerId)
+            .forEach(p => upsertOtherTile(p.playerId, p.playerName, p.score, p.isStale));
+        if (data.state !== 'Active') return;
+        if (data.roundContext && data.roundContext.round !== 'None') applyRound(data.roundContext);
+        showView(gameView);
     }
 
     // ── Resume ───────────────────────────────────────────────────────────────

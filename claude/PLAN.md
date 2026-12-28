@@ -27,9 +27,9 @@ Mechanics and decisions: `claude/ANALYSIS_galerij.md`. Phase 16 comes before G2;
 
 Status 2026-12-28: the 40 sets are approved by the developer (G1 and G5 done). Next: G2, after Phase 16.
 
-## Phase 16: robustness fixes from the code review (planned, NOT started)
+## Phase 16: robustness fixes from the code review (built 2026-12-28, awaiting play test)
 
-Source: `claude/CODE_REVIEW.md` findings 1, 2, 3, 5, 6. Start only after the developer has play tested v0.9.0 and says so. Game rules, turn order and the end of questions and rounds do not change. Target v0.9.1, then v1.0.0.
+Source: `claude/CODE_REVIEW.md` findings 1, 2, 3, 5, 6. Started on the developer's request. Game rules, turn order and the end of questions and rounds do not change. Target v0.9.1, then v1.0.0.
 
 | Step | Issue | Finding | Change | Test |
 |---|---|---|---|---|
