@@ -208,7 +208,13 @@ public class RoundController : ControllerBase
         }
 
         bool questionAdvanced;
-        lock (session) questionAdvanced = _rounds.NextTurn(session);
+        lock (session)
+        {
+            // A second tap on ✗ carries the turn of the first one and is refused
+            if (TurnMovedOn(session, candidateId, questionIndex))
+                return Conflict(new { error = "The turn has already moved on." });
+            questionAdvanced = _rounds.NextTurn(session);
+        }
 
         // In Round369, ✗ triggers the turn; broadcast wrong-answer sound here.
         // In Finale, nextturn is triggered by the finalist stopping their timer (neutral — no wrong sound).

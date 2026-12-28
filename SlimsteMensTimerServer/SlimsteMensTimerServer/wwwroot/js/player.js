@@ -554,8 +554,16 @@
         setScore(SCORE_DEFAULT);
     });
 
+    // A double tap on the quizmaster's check or cross counts once
+    let judgeLockedUntil = 0;
+    function judgeTap() {
+        if (Date.now() < judgeLockedUntil) return false;
+        judgeLockedUntil = Date.now() + TAP_LOCK_MS;
+        return true;
+    }
+
     btnPlayerCorrect.addEventListener('click', async () => {
-        if (gameEnded || btnPlayerCorrect.disabled) return;
+        if (gameEnded || btnPlayerCorrect.disabled || !judgeTap()) return;
         if (currentRound === 'Round369') {
             // Quizmaster signals correct answer — REST handles tile + advance + sound
             btnPlayerCorrect.disabled = true;
@@ -589,12 +597,12 @@
     });
 
     btnPlayerWrong.addEventListener('click', async () => {
-        if (gameEnded || btnPlayerWrong.disabled) return;
+        if (gameEnded || btnPlayerWrong.disabled || !judgeTap()) return;
         if (currentRound === 'Round369') {
             // Quizmaster signals wrong answer — REST handles turn advance + wrong sound
             btnPlayerWrong.disabled = true;
             try {
-                await fetch(`/api/sessions/${sessionId}/rounds/nextturn`, { method: 'POST' });
+                await fetch(`/api/sessions/${sessionId}/rounds/nextturn${forTurn()}`, { method: 'POST' });
             } catch (err) {
                 console.error('nextturn failed:', err);
             }
