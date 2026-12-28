@@ -43,16 +43,6 @@ builder.Services.AddSingleton(new StartupInfo(DateTimeOffset.UtcNow));
 // Health checks — exposed at /health
 builder.Services.AddHealthChecks();
 
-// CORS — allow all origins with credentials (required for SignalR WebSocket negotiation)
-builder.Services.AddCors(options =>
-{
-    options.AddDefaultPolicy(policy =>
-        policy.SetIsOriginAllowed(_ => true)
-              .AllowAnyHeader()
-              .AllowAnyMethod()
-              .AllowCredentials());
-});
-
 // ── App ─────────────────────────────────────────────────────────────────────
 
 var app = builder.Build();
@@ -73,7 +63,18 @@ app.UseStaticFiles(new StaticFileOptions
         ctx.Context.Response.Headers.CacheControl = "no-cache"
 });
 
-app.UseCors();
+// No CORS: all pages come from this server. Other websites may not change anything here.
+app.Use(async (http, next) =>
+{
+    var request = http.Request;
+    if (!OriginCheck.IsAllowed(request.Method, request.Path, request.Headers.Origin.ToString(),
+                               request.Scheme, request.Host))
+    {
+        http.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next();
+});
 
 app.MapControllers();
 app.MapHub<GameHub>("/gamehub");
