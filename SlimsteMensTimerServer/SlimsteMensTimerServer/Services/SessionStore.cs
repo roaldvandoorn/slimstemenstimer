@@ -117,7 +117,7 @@ public class SessionStore
         var player = GetPlayer(sessionId, playerId);
         if (player is null) return null;
 
-        lock (_scoreLock) player.Score = score;
+        lock (_scoreLock) player.Score = Math.Clamp(score, ScoreMin, ScoreMax);
         Touch(sessionId, player);
         return player;
     }
