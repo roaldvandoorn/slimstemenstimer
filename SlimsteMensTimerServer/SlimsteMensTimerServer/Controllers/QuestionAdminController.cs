@@ -45,7 +45,7 @@ public class QuestionAdminController : ControllerBase
     {
         if (Guard(round, out var r) is { } denied) return denied;
         var pool = _source.GetPool(r);
-        return Ok(new { round = r.ToString(), total = pool.Total, unused = pool.Unused, questions = _source.List(r) });
+        return Ok(new { round = r.ToString(), total = pool.Total, unused = pool.Unused, questions = _source.List(r), skipped = _source.Skipped(r) });
     }
 
     public record DisableRequest(bool Disabled);

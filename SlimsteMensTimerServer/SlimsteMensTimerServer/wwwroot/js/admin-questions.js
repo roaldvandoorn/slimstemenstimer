@@ -16,6 +16,16 @@
 
   function denied() { $('denied').style.display = 'block'; $('main').style.display = 'none'; }
 
+  // Rows of hand-placed files that were not loaded; a copy is kept before such a file is rewritten
+  function showSkipped(skipped) {
+    const box = $('skipped');
+    box.style.display = skipped.length ? 'block' : 'none';
+    box.textContent = skipped.length
+      ? 'Niet geladen uit eigen vragenbestanden (bij een wijziging blijft een .bak-kopie bewaard):\n'
+        + skipped.map(s => `${s.file}${s.line ? ` regel ${s.line}` : ''}: ${s.errors}`).join('\n')
+      : '';
+  }
+
   async function load() {
     const resp = await fetch(`/api/questions/bank/${round}`);
     if (resp.status === 403) return denied();
@@ -27,6 +37,7 @@
   function renderTopics() {
     const counts = new Map(TOPICS.map(t => [t, 0]));
     let none = 0, active = 0;
+    showSkipped(data.skipped || []);
     for (const q of data.questions) {
       if (q.disabled) continue;
       active++;

@@ -35,6 +35,9 @@ public class TopicTally
     }
 }
 
+/// <summary>Something in a user question file that was not loaded. Line 0 = the whole file.</summary>
+public record SkippedRow(string File, int Line, string Errors);
+
 /// <summary>Source of questions for the internal question mode.</summary>
 public interface IQuestionSource
 {
@@ -87,6 +90,7 @@ public class CsvQuestionSource : IQuestionSource
     private Dictionary<string, List<List<string>>> _topicOverrides = new();
     private readonly Dictionary<string, IReadOnlyList<IReadOnlyList<string>>> _seedTopics = new();   // as shipped, before overrides
     private readonly Dictionary<string, string> _origin = new();   // question key -> "seed" or user file name
+    private readonly Dictionary<string, List<SkippedRow>> _skipped = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, IReadOnlyList<IReadOnlyList<string>>> _topics = new();   // user questions: tags (Puzzel: per group)
 
     private readonly Dictionary<RoundState, List<Question>> _pools = new();
@@ -243,6 +247,7 @@ public class CsvQuestionSource : IQuestionSource
         lock (_lock)
         {
             _origin.Clear();
+            _skipped.Clear();
             _topics.Clear();
             _seedTopics.Clear();
             foreach (var (round, file) in Files)
@@ -272,12 +277,16 @@ public class CsvQuestionSource : IQuestionSource
                             var puzzelTopics = round == RoundState.Puzzel ? ReadPuzzelTopics(userFile) : new();
                             var report = QuestionValidator.Validate(round, File.ReadAllText(userFile, Encoding.UTF8), pool.Where(q => !_disabled.Contains(q.Key)).ToList());
                             if (report.FileErrors.Count > 0)
+                            {
                                 _logger?.LogWarning("User question file {File} skipped: {Errors}", userFile, string.Join("; ", report.FileErrors));
+                                Skip(userFile, 0, report.FileErrors);
+                            }
                             foreach (var row in report.Rows)
                             {
                                 if (!row.Ok)
                                 {
                                     _logger?.LogWarning("{File} line {Line} skipped: {Errors}", Path.GetFileName(userFile), row.Line, string.Join("; ", row.Errors));
+                                    Skip(userFile, row.Line, row.Errors);
                                     continue;
                                 }
                                 if (report.FileErrors.Count > 0) continue;
@@ -299,6 +308,7 @@ public class CsvQuestionSource : IQuestionSource
                         }
                         catch (Exception ex)
                         {
+                            Skip(userFile, 0, [ex.Message]);
                             _logger?.LogError(ex, "Could not read user question file {File}", userFile);
                         }
                     }
@@ -638,6 +648,13 @@ public class CsvQuestionSource : IQuestionSource
         Directory.CreateDirectory(_userDir!);
         var path = Path.Combine(_userDir!, file);
         var topicsPath = TopicsPath(path);
+        // Rows that were not loaded are not in `rows` and would be lost: keep a copy of the file
+        if (_skipped.ContainsKey(file))
+        {
+            var stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+            foreach (var f in new[] { path, topicsPath })
+                if (File.Exists(f)) File.Copy(f, $"{f}.{stamp}.bak");
+        }
         void Write(string target, string text)
         {
             var tmp = target + ".tmp";
@@ -680,6 +697,22 @@ public class CsvQuestionSource : IQuestionSource
             if (any) Write(topicsPath, tb.ToString());
             else if (File.Exists(topicsPath)) File.Delete(topicsPath);
         }
+    }
+
+    private void Skip(string userFile, int line, IEnumerable<string> errors)
+    {
+        var name = Path.GetFileName(userFile);
+        if (!_skipped.TryGetValue(name, out var list)) _skipped[name] = list = new();
+        list.Add(new SkippedRow(name, line, string.Join("; ", errors)));
+    }
+
+    /// <summary>What was not loaded from the user files of a round.</summary>
+    public IReadOnlyList<SkippedRow> Skipped(RoundState round)
+    {
+        var stem = QuestionValidator.FileStem(round);
+        lock (_lock)
+            return _skipped.Where(s => s.Key.StartsWith(stem, StringComparison.OrdinalIgnoreCase))
+                           .SelectMany(s => s.Value).ToList();
     }
 
     /// <summary>Forgets the used questions of one round (also on disk).</summary>
