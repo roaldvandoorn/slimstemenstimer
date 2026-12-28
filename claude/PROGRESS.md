@@ -266,3 +266,11 @@ Built on approval: quizmaster/scoreboard button is now "Volgende speler" (= next
 2026-12-27: code review (claude/CODE_REVIEW.md); Phase 16 planned, not started (developer play tests v0.9.0 first). No code changed.
 
 2026-12-27: GitHub issues #6-#10 created for Phase 16; commit rule added to CLAUDE.md and PLAN.md.
+
+2026-12-28: #33 step G1: five trial sets in questions/galerij/ (40 images, ~10 MB), checked on contact sheets; waiting for the developer's review. Not committed. Phase 16 and G2+ not started.
+
+2026-12-28: #33 step G5: 35 more sets built (40 sets, 320 pictures, 36 MB) and checked by a separate reviewer; licences PD/CC0/BY/BY-SA, no NC. Awaiting the developer's review of questions/galerij/overzicht.html (open: ontdekkingsreizigers and zelfportretten may be too hard). Not committed.
+
+2026-12-28: #33 developer review of the sets: replaced ontdekkingsreizigers, plaatsnamen and twee-betekenissen with tv-presentatoren, vogels and sportattributen; close-ups, zelfportretten and sterrenbeelden stay. Not committed.
+
+2026-12-28: #33 step G5: the developer approved the 40 sets (good enough to continue). Not committed; G2 and later not started.

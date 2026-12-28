@@ -10,6 +10,23 @@
 
 ---
 
+## #33 — De Galerij, plan approved 2026-12-27 (G1 in progress)
+
+| Stap | Inhoud | Test |
+|---|---|---|
+| G1 | Setformaat, herkomstbestand (maker, licentie, bron), 5 proefsets | ontwikkelaar beoordeelt |
+| G2 | Server: ronde, plaatjes onder neutrale namen, stand van de diavoorstelling, Goed/Volgende, daarna de logica van Open Deur | xUnit: beurten, punten, niets verklappen |
+| G3 | Scorebord en telefoons: plaatjes vooraf laden, antwoord alleen bij de quizmaster, overzicht en tussenscherm | browser en speeltest |
+| G4 | Herkomstpagina, handleiding, CLAUDE.md, Postman | nalopen |
+| G5 | Overige 35 sets, met aparte controle op herkenbaarheid, licentie en verklappende tekst in beeld | contactbladen voor de ontwikkelaar |
+| G6 | Installer en pakketten met de plaatjes | release-build |
+
+Omvang: 40 sets = 320 plaatjes, geschat 25–50 MB (afhankelijk van de resolutie). Uitsneden vragen een beeldbibliotheek (Pillow): eerst toestemming vragen.
+
+Mechanics and decisions: `claude/ANALYSIS_galerij.md`. Phase 16 comes before G2; G2 and later start only when the developer says so.
+
+Status 2026-12-28: the 40 sets are approved by the developer (G1 and G5 done). Next: G2, after Phase 16.
+
 ## Phase 16: robustness fixes from the code review (planned, NOT started)
 
 Source: `claude/CODE_REVIEW.md` findings 1, 2, 3, 5, 6. Start only after the developer has play tested v0.9.0 and says so. Game rules, turn order and the end of questions and rounds do not change. Target v0.9.1, then v1.0.0.
