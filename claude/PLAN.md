@@ -4,13 +4,22 @@
 
 **Play-test 2026-12-26:** a full game with 5 players. The game mechanics and the flow to the next questions and rounds are correct — **no changes to the round/turn logic** (developer).
 
-**Next:** the developer play tests v0.9.0 (game setup, new layouts). Phase 16 (below) is planned but must not be started until the developer says so; v1.0.0 after that.
+**Next (saved 2026-12-28, project paused):** Phase 16 is built and committed, and the 40 picture sets of #33 are approved; 6 commits are **not pushed** (issues #6-#10 close on push). Open: (1) developer play test of v0.9.0 and Phase 16, see "Te testen" below; (2) push, when the developer says so; (3) v0.9.1 / v1.0.0 after the game night; (4) #33 G2-G4 and G6 (server, screens, attribution page and docs, installer), start only on the developer's word.
+
+## Te testen (Fase 16 en v0.9.0, stand 2026-12-28)
+
+- [ ] Telefoons op het thuisnetwerk kunnen deelnemen en punten geven (controle op herkomst, #7)
+- [ ] Telefoon vergrendelen of wifi even uit: daarna klopt de stand weer (#10)
+- [ ] Scorebord na een wifi-onderbreking: stand klopt; het tikgeluid start pas weer bij de volgende Start
+- [ ] Dubbeltik op Goed/Fout telt een keer; snel achter elkaar goedkeuren voelt niet traag (slot van 0,7 s, #8)
+- [ ] Lobby openen van een lopend spel gaat door naar het scorebord
+- [ ] Spelopzet en nieuwe layouts van v0.9.0
 
 **Worked out with the developer (2026-12-27):** #32 new round **Collectief Geheugen** (game flow, scoring and a first set of 60 stories all decided — see `claude/improvements.md`) and #34 **round selection in the lobby** (checkboxes, all on by default, Finale always on, lobby only). #32 depends on #34 and on the auto-scoring of Phase 15. #33 De Galerij is parked as an idea.
 
 ---
 
-## #33 — De Galerij, plan approved 2026-12-27 (G1 in progress)
+## #33 — De Galerij, plan approved 2026-12-27 (G1 and G5 done; G2-G4, G6 open)
 
 | Stap | Inhoud | Test |
 |---|---|---|
