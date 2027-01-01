@@ -4,7 +4,7 @@
 
 **Play-test 2026-12-26:** a full game with 5 players. The game mechanics and the flow to the next questions and rounds are correct — **no changes to the round/turn logic** (developer).
 
-**Next (saved 2026-12-28, project paused):** Phase 16 is built and committed, and the 40 picture sets of #33 are approved; 6 commits are **not pushed** (issues #6-#10 close on push). Open: (1) developer play test of v0.9.0 and Phase 16, see "Te testen" below; (2) push, when the developer says so; (3) v0.9.1 / v1.0.0 after the game night; (4) #33 G2-G4 and G6 (server, screens, attribution page and docs, installer), start only on the developer's word.
+**Next (2027-01-01):** v0.9.1 released (Phase 16 included), v0.9.0 play-tested OK. Open: (1) play test of v0.9.1 / Phase 16, see "Te testen"; (2) candidate loses the "Volgende speler" button (developer 2027-01-01; quizmaster and scoreboard get it in the Finale too); (3) #33 G2-G4 and G6; (4) v1.0.0 after a game night.
 
 ## Te testen (Fase 16 en v0.9.0, stand 2026-12-28)
 

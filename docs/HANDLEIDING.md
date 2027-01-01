@@ -44,7 +44,7 @@ Het scherm dat iedereen ziet: de scores, de ronde, wie aan de beurt is en de gev
 
 | Knop | Wat doet het? | Wanneer klik je? |
 |---|---|---|
-| **Volgende speler** | Geeft de vraag door aan de volgende kandidaat | Als de kandidaat het niet meer weet en zelf niet verder drukt (Open Deur, Puzzel, Ingelijst, Collectief Geheugen) |
+| **Volgende speler** | Geeft de vraag door aan de volgende kandidaat | Als de kandidaat klaar is of het niet meer weet (alle rondes behalve 3-6-9) |
 | **Volgende vraag** / **Volgende ronde** | Gaat verder | Als jullie de antwoorden hebben bekeken (alleen met de interne vragenlijst) |
 | **Toon de winnaar** | Toont wie de slimste mens is, met de eindstand | Na de Finale, als jullie de laatste antwoorden hebben bekeken. Met fysieke kaartjes komt dit scherm vanzelf |
 | **Start …** (naam van een ronde) | Begint die ronde | Als de vorige ronde klaar is |
@@ -75,10 +75,9 @@ Antwoorden zeg je altijd **hardop**. De quizmaster keurt ze goed op de eigen tel
 |---|---|
 | **▶ Start** | Als je begint met nadenken en antwoorden. Je klok loopt: elke seconde kost 1 punt |
 | **■ Stop** | Als je geen antwoord meer weet of even wilt stoppen |
-| **Volgende speler** | Als je klaar bent. Dit beëindigt je beurt |
 | **▶ Hervatten** | Als je na Stop toch verder wilt (niet in de Finale) |
 
-Een antwoord dat de quizmaster na **Stop** maar vóór **Volgende speler** goedkeurt, telt nog voor jou.
+Weet je niets meer, zeg dan **pas**: de quizmaster geeft de beurt door. Een antwoord dat de quizmaster na **Stop** goedkeurt voordat de beurt is doorgegeven, telt nog voor jou.
 
 In **3-6-9** is er geen klok: je geeft alleen je antwoord.
 
@@ -92,7 +91,7 @@ Je beantwoordt de vraag niet zelf.
 | **✓ Goed** | Als de kandidaat een goed antwoord geeft |
 | **✗ Fout** | Als het antwoord fout is. In 3-6-9 gaat de beurt dan naar de volgende speler; in andere rondes hoor je alleen een geluid |
 | **Genummerde tegels 1 t/m 10** | Bij Ingelijst met fysieke kaartjes: het nummer van het genoemde antwoord |
-| **Volgende speler** | Als de kandidaat vastzit en zelf niet verder drukt. De klok stopt en de volgende is aan de beurt |
+| **Volgende speler** | Als de kandidaat klaar is of pas zegt (alle rondes behalve 3-6-9). De klok stopt en de volgende is aan de beurt |
 | **Volgende vraag** / **Volgende ronde** | Als de antwoorden bekeken zijn (interne vragenlijst) |
 
 Punten gaan **automatisch** zodra je een antwoord goedkeurt. Tel ze niet zelf bij.

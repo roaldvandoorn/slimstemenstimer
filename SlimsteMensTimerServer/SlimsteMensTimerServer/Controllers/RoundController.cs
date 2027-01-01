@@ -166,8 +166,8 @@ public class RoundController : ControllerBase
     // OpenDeur/Puzzel/Ingelijst: the question goes to the next candidate; after the last candidate
     //   the question is finished (see nextquestion). Broadcasts RoundChanged.
     // Finale: candidate toggles between finalists; question advances after both have gone.
-    // Called by: "Volgende speler" (candidate; in the question rounds also quizmaster and
-    // scoreboard) and Round369 quizmaster ✗. The optional candidateId/questionIndex say whose turn
+    // Called by: "Volgende speler" (quizmaster and scoreboard, never the candidate) and the
+    // Round369 quizmaster ✗. The optional candidateId/questionIndex say whose turn
     // the caller saw: when the turn has moved on since (both tapped at once), nothing happens (409).
     [HttpPost("nextturn")]
     public async Task<IActionResult> NextTurn(string sessionId,
@@ -195,7 +195,7 @@ public class RoundController : ControllerBase
 
         if (session.Round.Round == RoundState.Finale)
         {
-            // Active finalist stopped the clock: other finalist gets the remaining answers,
+            // "Volgende speler": the other finalist gets the remaining answers,
             // or the next question starts. Clients re-render from the full context.
             lock (session)
             {
@@ -217,7 +217,7 @@ public class RoundController : ControllerBase
         }
 
         // In Round369, ✗ triggers the turn; broadcast wrong-answer sound here.
-        // In Finale, nextturn is triggered by the finalist stopping their timer (neutral — no wrong sound).
+        // The other rounds returned above without a sound.
         if (session.Round.Round == RoundState.Round369)
             await _hub.Clients.Group(sessionId).SendAsync("AnswerSound", "wrong");
 

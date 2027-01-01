@@ -21,7 +21,8 @@
     let timerRunning      = false;
     let timerInterval     = null;
 
-    // Candidate's turn: 'ready' (Start) → 'running' (Stop) → 'stopped' (Volgende speler)
+    // Candidate's clock: 'ready' (Start) → 'running' (Stop) → 'stopped' (Hervatten; the quizmaster
+    // or the scoreboard moves the game on, never the candidate)
     let turnPhase    = 'ready';
     let turnKey      = '';      // which turn the phase belongs to; '' = not my turn
     let lockedUntil  = 0;       // ignore a second tap right after a button changed
@@ -285,9 +286,8 @@
                         correctEn = true;
                         wrongEn   = true;
                     }
-                    // The quizmaster finishes the question in all three question rounds
-                    showVolg = currentRound === 'OpenDeur' || currentRound === 'Puzzel'
-                            || currentRound === 'Ingelijst' || currentRound === 'CollectiefGeheugen';
+                    // "Volgende speler": the quizmaster passes the turn on (3-6-9 uses the cross)
+                    showVolg = currentRound !== 'Round369';
                     break;
 
                 case 'finalist-active':
@@ -370,13 +370,15 @@
     // ── Candidate's button ───────────────────────────────────────────────────
 
     function renderTurnButton() {
-        const label = turnPhase === 'running' ? '\u25a0 Stop'
-                    : turnPhase === 'stopped' ? 'Volgende speler'
-                    : '\u25b6 Start';
+        const label = turnPhase === 'running' ? '\u25a0 Stop' : '\u25b6 Start';
         if (btnStart.textContent !== label) {
             btnStart.textContent = label;
             lockedUntil = Date.now() + TAP_LOCK_MS;
         }
+        // Clock stopped: nothing left to tap but Hervatten. The button keeps its space.
+        const waiting = turnKey !== '' && turnPhase === 'stopped';
+        btnStart.style.visibility = waiting ? 'hidden' : '';
+        if (turnKey !== '') turnHint.textContent = waiting ? 'De quizmaster geeft de beurt door' : '';
         // No resume in the Finale: it would give free thinking time
         const canResume = turnKey !== '' && turnPhase === 'stopped'
                        && currentRound !== 'Finale' && score > 0;
@@ -492,27 +494,13 @@
     function toggleTimer() {
         if (gameEnded || btnStart.disabled || Date.now() < lockedUntil) return;
         if (timerRunning)                 stopTimer();
-        else if (turnPhase === 'stopped') nextPlayer();
-        else                              startTimer();
+        else if (turnPhase !== 'stopped') startTimer();
     }
 
     btnResume.addEventListener('click', () => {
         if (gameEnded || btnStart.disabled || Date.now() < lockedUntil || timerRunning) return;
         startTimer();
     });
-
-    // "Volgende speler": the turn moves on
-    async function nextPlayer() {
-        btnStart.disabled = true;
-        resumePanel.style.display = 'none';
-        try {
-            const resp = await fetch(`/api/sessions/${sessionId}/rounds/nextturn${forTurn()}`, { method: 'POST' });
-            if (!resp.ok) refreshControls();
-        } catch (err) {
-            console.error('nextturn failed:', err);
-            refreshControls();
-        }
-    }
 
     // Whose turn was on screen: the server ignores a "Volgende speler" that is out of date
     function forTurn() {
@@ -527,7 +515,7 @@
         if (hubConnection) hubConnection.invoke('BroadcastTimerStarted', sessionId, playerId).catch(() => {});
     }
 
-    // Stopping the clock never ends the turn; "Volgende speler" does
+    // Stopping the clock never ends the turn; the quizmaster's "Volgende speler" does
     function stopTimer() {
         if (!timerRunning) return;
         timerRunning = false;

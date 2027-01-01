@@ -108,11 +108,10 @@ Op je telefoon zie je je eigen score en de scores van de anderen. Welke knoppen 
 | Knop | Wat doet het? | Wanneer? |
 |------|---------------|----------|
 | **Start → Stop** | Je klok laten lopen en stilzetten | Als je kandidaat bent |
-| **Volgende speler** | Je beurt is voorbij | Na Stop |
 | **Hervatten** | De klok weer laten lopen | Na Stop (niet in de Finale) |
 | **✓ Goed / ✗ Fout** | Antwoord van de kandidaat goed- of afkeuren | Als je quizmaster bent |
 | **Antwoordtegels / fototegels** | Goede antwoorden aanvinken | Als je quizmaster bent |
-| **Volgende speler** | De vraag doorgeven, ook als de klok nog loopt | Quizmaster in Open Deur, Puzzel, Ingelijst en Collectief Geheugen |
+| **Volgende speler** | De beurt doorgeven, ook als de klok nog loopt | Quizmaster (of op het scorebord), in alle rondes behalve 3-6-9 |
 | **Volgende vraag / Volgende ronde** | Verder na het bekijken van de antwoorden (in 3-6-9 alleen als niemand het wist) | Quizmaster (of op het scorebord), bij ingebouwde vragen |
 | **+ / −** | Score handmatig corrigeren | Altijd |
 

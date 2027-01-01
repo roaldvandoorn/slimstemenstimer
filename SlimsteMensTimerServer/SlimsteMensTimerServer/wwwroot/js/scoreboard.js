@@ -496,6 +496,7 @@
                 break;
             case 'Finale':
                 renderAnswerTiles(ctx, 5);
+                addVolgendeButton(ctx);
                 break;
         }
 
@@ -566,7 +567,7 @@
         }
     }
 
-    // Volgende speler: passes the question to the next candidate (question rounds)
+    // Volgende speler: passes the question to the next candidate (question rounds and Finale)
     let volgendeLockedUntil = 0;
     function addVolgendeButton(ctx) {
         if (ctx.roundComplete) return;

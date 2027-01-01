@@ -278,3 +278,7 @@ Built on approval: quizmaster/scoreboard button is now "Volgende speler" (= next
 2026-12-28: Phase 16 (#6-#10) built: unused hub methods removed, score clamp, origin check instead of CORS, double-tap protection, backup of user files with skipped rows, self-reconnecting screens (js/connection.js). 173 tests pass; reconnect, double tap, stale turn and origin verified in headless Edge. Not pushed (issues close on push). Developer play test open.
 
 2026-12-28: project paused by the developer. Sets and Phase 16 committed (3a0a060..6dfc03a), not pushed. No test server running. Open points: "Next" and "Te testen" in PLAN.md.
+
+2027-01-01: v0.9.1 tagged, released. Developer tested v0.9.0: all functional changes OK; v0.9.1 (Phase 16) not tested yet. New rule: the candidate gets no 'Volgende speler' / 'Volgende vraag' button (double trigger with the quizmaster); only quizmaster and scoreboard/lobby pass the turn or continue. Developer: continue with De Galerij (#33). Plan presented, waiting for approval.
+
+2027-01-01: approved. Step 1 done: the candidate has no button that moves the game on; quizmaster and scoreboard have "Volgende speler" in the Finale too. 173 tests, Finale checked in headless Edge. Next: shuffle answers (#36), then #33 G2.

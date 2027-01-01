@@ -344,6 +344,14 @@ Open point (developer): the remaining answers of the last Finale question must s
 
 **Effort:** Low (estimate) | **Value:** High
 
+### 36. 🔀 Answers not in alphabetical order (developer, 2027-01-01)
+
+Wherever a question has several answers (Open Deur, Ingelijst, De Galerij, Collectief Geheugen), the answers must not be listed alphabetically.
+
+Decided (developer, 2027-01-01): Finale (5 answers) and Puzzel (3 keywords) too; shuffling all answers is fine.
+
+Notes: Ingelijst is stored alphabetically on purpose (`questions/FORMAT.md`, validator, "Sorteer alfabetisch" on the admin page), so either shuffle when a question is drawn or change the stored format.
+
 ---
 
 ## Priority matrix (all items)

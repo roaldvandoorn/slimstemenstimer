@@ -32,7 +32,7 @@ A web-based score timer and game manager for the board game *De Slimste Mens* (T
 - Scan the QR code, enter your name, join the session
 - Scoring UI: countdown timer (score counts down 1 pt/s), **+ / −** buttons (the value of the current round), **↺ Herstel** to reset the score to 60 outside rounds
 - **Role-aware controls**: the page shows the right controls for your current role:
-  - **Kandidaat** (candidate): one button **Start → Stop → Volgende speler**, with **Hervatten** under it (not in the Finale)
+  - **Kandidaat** (candidate): one button **Start → Stop**, with **Hervatten** after Stop (not in the Finale); the quizmaster or scoreboard moves the game on
   - **Quizmaster**: ✓ Goed / ✗ Fout answer buttons; Ingelijst tile grid (10 buttons) + Volgende speler
   - **Other players**: + / − always available for score corrections during hectic rounds
 - **Role indicator**: "KANDIDAAT" or "QUIZMASTER" label when you have a role
