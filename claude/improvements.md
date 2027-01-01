@@ -10,14 +10,14 @@ The MVP is complete: Android app (Delphi/FMX) + ASP.NET Core 8 multiplayer serve
 
 ## Section A — Feature Improvements (original list)
 
-### 1. 🎯 Puzzle-card database & lookup
+### ~~1. 🎯 Puzzle-card database & lookup~~ — **DESCOPED** (developer, 2027-01-01)
 Add a local SQLite database of "De Slimste Mens" puzzle cards (categories, questions, answers). The barcode scanner already identifies cards; this would display the card's content directly in the app so the host doesn't need the physical booklet.
 
 **Effort:** Medium | **Value:** High
 
 ---
 
-### 2. 📊 Game statistics & history
+### ~~2. 📊 Game statistics & history~~ — **DESCOPED** (developer, 2027-01-01)
 Record completed games locally (scores per round, fastest answers, winner). Show a stats screen with personal bests, win streaks, and per-player history. Useful for recurring game nights.
 
 **Effort:** Medium | **Value:** High
@@ -33,7 +33,7 @@ Implemented in Phase 8 (scoreboard/web only). 5 sounds: game-start (on scoreboar
 
 ---
 
-### 4. 🌐 LAN server discovery (mDNS / UDP broadcast)
+### ~~4. 🌐 LAN server discovery (mDNS / UDP broadcast)~~ — **DESCOPED** (developer, 2027-01-01)
 Instead of typing or scanning a QR code for the server IP, clients auto-discover the server on the local network via UDP broadcast or mDNS. Removes the setup friction entirely for new players.
 
 **Effort:** Medium | **Value:** Medium
@@ -56,7 +56,7 @@ Allow a browser or second device to join as a spectator — sees the timer and s
 
 ---
 
-### 7. ⏱️ Configurable timer presets
+### ~~7. ⏱️ Configurable timer presets~~ — **DESCOPED** (developer, 2027-01-01)
 Let the host configure standard time presets per puzzle type (e.g. 60 s for "Puzzel", 30 s for "Drie", 20 s for "Foto") and save them as named profiles. Currently the timer duration may be fixed or manually set each round.
 
 **Effort:** Low | **Value:** Medium
@@ -81,7 +81,7 @@ Optimise the UI for tablets or a dedicated "host view" with a larger timer displ
 
 ---
 
-### 10. ☁️ Cloud game sharing (export/import)
+### ~~10. ☁️ Cloud game sharing (export/import)~~ — **DESCOPED** (developer, 2027-01-01)
 After a game, export the result summary (scores, timeline, winner) as a shareable link or JSON file that can be imported to compare with friends or posted to a group chat. Could also support backing up game history to the cloud.
 
 **Effort:** Medium–High | **Value:** Low–Medium
@@ -204,7 +204,7 @@ Implemented in Phase 4. `/health` returns 200 Healthy; `/api/status` returns JSO
 
 Raised by the developer during a real game. Not yet analysed; effort/value are first estimates.
 
-### 23. 👀 Answers disappear too fast
+### ✅ ~~23. 👀 Answers disappear too fast~~ — **IMPLEMENTED**
 > "De antwoorden verdwijnen te snel."
 
 Answers/answer tiles are no longer visible long enough for players to read them. To analyse: which round(s) and which screen (scoreboard, quizmaster's phone, or both), and what triggers the clear (next question, next turn, `RoundChanged`). Possible direction: keep answers visible until the host/quizmaster advances, or add a short delay.
@@ -217,7 +217,7 @@ Answers/answer tiles are no longer visible long enough for players to read them.
 
 ---
 
-### 24. ⏯️ Start/pause and "Klaar" unclear in the UI
+### ✅ ~~24. ⏯️ Start/pause and "Klaar" unclear in the UI~~ — **IMPLEMENTED**
 > "Start/pauze en meteen klaar in beeld is onduidelijk in de UI."
 
 The candidate's Start/Stop (pause) and Klaar (end turn) controls are confusing when both are visible at the same time. To analyse: labels, button state (running vs paused), placement and colour; whether Klaar should only appear once the timer has been started/paused.
@@ -228,7 +228,7 @@ The candidate's Start/Stop (pause) and Klaar (end turn) controls are confusing w
 
 ---
 
-### 25. ✅ Auto-score on quizmaster's correct/wrong marking
+### ✅ ~~25. Auto-score on quizmaster's correct/wrong marking~~ — **IMPLEMENTED**
 > "Automatisch score verwerken bij goed/fout antwoord gemarkeerd door quizmaster."
 
 When the quizmaster marks an answer correct (or wrong), the score is updated automatically instead of via +20/−20.
@@ -256,7 +256,7 @@ Planned: Phase 15a–15c.
 
 ---
 
-### 26. ✅ Short manual per screen
+### ✅ ~~26. Short manual per screen~~ — **IMPLEMENTED**
 Requested by the developer (2026-12-26). A short manual (Dutch) for each of three screens:
 
 1. **Lobby**
@@ -291,7 +291,7 @@ Not reviewed: question admin, status page, Finale, landscape/tablet, `classic` t
 
 ## Section E — New round types (brainstorm 2026-12-27)
 
-### 32. 📰 New round: Collectief Geheugen — *built 2026-12-27 (Phase 15h–15j); 60 stories written and reviewed (15k)*
+### ✅ ~~32. 📰 New round: Collectief Geheugen~~ — **IMPLEMENTED** — *built 2026-12-27 (Phase 15h–15j); 60 stories written and reviewed (15k)*
 TV round, left out of the board game. Played **just before the Finale**.
 
 In the TV show the candidates see an archive or news fragment and name 5 key terms related to the event. Here as a **read-aloud story**: the quizmaster reads a short text (4–6 sentences) about a major historical event without naming the key terms; the candidate names the **5 key terms**. No video/audio (archive footage is copyrighted — likely why the board game dropped it).
@@ -316,7 +316,7 @@ All game-flow and scoring questions answered (2026-12-27). Next: technical plan 
 
 ---
 
-### ✅ 34. ☑️ Round selection in the lobby — built 2026-12-27 (Phase 15f–15g)
+### ✅ ~~34. Round selection in the lobby~~ — **IMPLEMENTED** — built 2026-12-27 (Phase 15f–15g)
 Requested by the developer (2026-12-27), also to make testing easier.
 
 - A list of checkboxes in the lobby with the rounds that take part in the game.
@@ -330,21 +330,21 @@ To consider when planning: the order of the remaining rounds stays the fixed gam
 
 ---
 
-### 33. 🖼️ Idea: De Galerij — *parked, not worked out*
+### ✅ ~~33. 🖼️ New round: De Galerij~~ — **IMPLEMENTED** — built 2027-01-01
 TV round that replaced Ingelijst: 8 pictures with a common theme; name who/what is shown. Technically feasible (8 tiles like Ingelijst, pictures on the scoreboard), but the content is the problem: picture rights for a question bank shipped with the installer (only free-licensed images, e.g. Wikimedia Commons with attribution, or the user's own sets), sets must be collected and checked by hand, ~50 MB extra installer size. Likely why the board game kept Ingelijst. Developer decision 2026-12-27: noted as an idea only.
 
 **Effort:** Medium + content work | **Value:** Medium
 
 ---
 
-### 35. ✅ Winner screen at the end of a game
+### ✅ ~~35. Winner screen at the end of a game~~ — **IMPLEMENTED**
 Now the game ends with only "Het spel is afgelopen". Show "De slimste mens is …" and the final ranking (no fanfare).
 
 Open point (developer): the remaining answers of the last Finale question must stay readable first. Proposal: answers stay, host taps **Toon de winnaar**; without answers to show (physical cards) the winner screen follows at once; no winner screen after "Beëindig spel". Approved and built 2026-12-27; phones show the winner once the scoreboard does.
 
 **Effort:** Low (estimate) | **Value:** High
 
-### ✅ 36. 🔀 Answers not in alphabetical order (developer, 2027-01-01)
+### ✅ ~~36. 🔀 Answers not in alphabetical order (developer, 2027-01-01)~~ — **IMPLEMENTED** *(not yet play-tested)*
 
 Wherever a question has several answers (Open Deur, Ingelijst, De Galerij, Collectief Geheugen), the answers must not be listed alphabetically.
 
@@ -359,6 +359,19 @@ Review the difficulty of **every** question once more (all rounds). Examples fro
 - Too hard: the DNA question (reported as 3-6-9; the only DNA question found in the seed files is Open Deur, "Welke vier bouwstenen (basen) komen voor in DNA?").
 - Far too easy: Puzzel 14 (Zee / Berg / Bos).
 - Too hard: Puzzel 29, keyword "Storm" with the concept "Shakespeare" (players did not think of the Dutch titles of the plays).
+
+### 38. 🌍 Idea: English version (developer, 2027-01-01) — *idea only, not worked out*
+
+- Language choice in the lobby before the game starts (small flag, bottom right); the whole application is then shown in English.
+- Phones follow the server's language (pushed through the existing synchronisation?).
+- The questions must be translated too, including Dutch-language answers — or a separate English question set is supplied.
+
+### ✅ ~~39. ⏭️ Skip a question~~ — **IMPLEMENTED** *(not yet play-tested)* — decided: scoreboard only, all rounds, the skipped question is disabled (developer, 2027-01-01)
+
+- When it is clear at once that a question is too hard or too easy, the quizmaster can have a new one drawn.
+- Only from the scoreboard or the quizmaster's phone, and only before the first candidate has pressed "Start".
+- The skipped question is probably taken out of circulation straight away (disabled).
+- Open: should this be available in every round?
 
 ---
 
@@ -379,23 +392,23 @@ Review the difficulty of **every** question once more (all rounds). Examples fro
 | ~~21~~ | ~~Self-hosted runner — automated Android build~~ ❌ descoped | DevOps | — | — |
 | ~~22~~ | ~~Browser-based player client~~ ✅ | Feature | Medium | High |
 | ~~3~~  | ~~Sound effects & audio feedback~~ ✅ | Feature | Low–Med | High |
-| 7  | Configurable timer presets | Feature | Low | Medium |
-| 1  | Puzzle-card database & lookup | Feature | Medium | High |
-| 2  | Game statistics & history | Feature | Medium | High |
+| ~~7~~ | ~~Configurable timer presets~~ ❌ descoped | Feature | Low | Medium |
+| ~~1~~ | ~~Puzzle-card database & lookup~~ ❌ descoped | Feature | Medium | High |
+| ~~2~~ | ~~Game statistics & history~~ ❌ descoped | Feature | Medium | High |
 | ~~5~~  | ~~Theme / dark-mode support~~ ✅ | Feature | Low–Med | Medium |
-| 4  | LAN server discovery | Feature | Medium | Medium |
+| ~~4~~ | ~~LAN server discovery~~ ❌ descoped | Feature | Medium | Medium |
 | 6  | Spectator mode | Feature | Medium | Medium |
 | 9  | Tablet / large-screen layout | Feature | Low–Med | Low–Med |
 | ~~8~~  | ~~Rejoin / reconnect handling~~ ✅ | Feature | Med–High | Medium |
-| 10 | Cloud game sharing | Feature | Med–High | Low–Med |
-| 23 | Answers disappear too fast | Play-test | Low–Med (est.) | High |
-| 24 | Start/pause and Klaar unclear in UI | Play-test | Low–Med (est.) | High |
-| 25 | Auto-score on quizmaster correct/wrong | Play-test | Medium (est.) | High |
-| 26 | Short manual per screen (lobby, host, player) | Documentation | Low–Med (est.) | High |
-| 32 | New round: Collectief Geheugen (read-aloud) | Feature | Low–Med (est.) | High |
-| 33 | Idea: De Galerij (parked) | Feature | Medium + content | Medium |
-| 34 | Round selection in the lobby | Feature | Low–Med (est.) | High |
-| 35 | Winner screen at the end of a game | Feature | Low (est.) | High |
+| ~~10~~ | ~~Cloud game sharing~~ ❌ descoped | Feature | Med–High | Low–Med |
+| ~~23~~ | ~~Answers disappear too fast~~ ✅ | Play-test | Low–Med (est.) | High |
+| ~~24~~ | ~~Start/pause and Klaar unclear in UI~~ ✅ | Play-test | Low–Med (est.) | High |
+| ~~25~~ | ~~Auto-score on quizmaster correct/wrong~~ ✅ | Play-test | Medium (est.) | High |
+| ~~26~~ | ~~Short manual per screen (lobby, host, player)~~ ✅ | Documentation | Low–Med (est.) | High |
+| ~~32~~ | ~~New round: Collectief Geheugen (read-aloud)~~ ✅ | Feature | Low–Med (est.) | High |
+| ~~33~~ | ~~New round: De Galerij~~ ✅ | Feature | Medium + content | Medium |
+| ~~34~~ | ~~Round selection in the lobby~~ ✅ | Feature | Low–Med (est.) | High |
+| ~~35~~ | ~~Winner screen at the end of a game~~ ✅ | Feature | Low (est.) | High |
 
 ---
 
@@ -432,13 +445,13 @@ The recommended sequence builds each step on the previous one, avoids rework, an
 
 | Step | Item | Rationale |
 |------|------|-----------|
-| 11 | **#7 Configurable timer presets** | Lowest effort feature; immediately useful for every game night. |
+| ~~11~~ | ~~**#7 Configurable timer presets**~~ | Descoped (developer, 2027-01-01). |
 | ~~12~~ | ~~**#3 Sound effects**~~ ✅ | High perceived value, low effort once assets are sourced. |
 | ~~13~~ | ~~**#5 Theme / dark-mode**~~ ✅ | Visual polish; good to do before wider distribution. |
-| 14 | **#2 Game statistics & history** | Adds long-term engagement value. |
-| 15 | **#1 Puzzle-card database** | Most ambitious feature; best tackled once distribution is solid. |
-| 16 | **#4 LAN server discovery** | Complements the installer; reduces setup friction further. |
+| ~~14~~ | ~~**#2 Game statistics & history**~~ | Descoped (developer, 2027-01-01). |
+| ~~15~~ | ~~**#1 Puzzle-card database**~~ | Descoped (developer, 2027-01-01). |
+| ~~16~~ | ~~**#4 LAN server discovery**~~ | Descoped (developer, 2027-01-01). |
 | 17 | **#6 Spectator mode** | Needs server changes; plan alongside a server release. |
 | 18 | **#9 Tablet layout** | UI-only change; good filler item between larger efforts. |
 | 19 | **#8 Rejoin / reconnect** | Complex; tackle after the codebase has stabilised. |
-| 20 | **#10 Cloud game sharing** | Longest tail; revisit when there is an established user base. |
+| ~~20~~ | ~~**#10 Cloud game sharing**~~ | Descoped (developer, 2027-01-01). |

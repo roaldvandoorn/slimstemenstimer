@@ -55,6 +55,9 @@ public interface IQuestionSource
     /// </summary>
     Question? Draw(RoundState round, ISet<string>? askedThisGame = null, TopicTally? tally = null);
 
+    /// <summary>Disables (or enables) a question; a disabled question is never drawn. False = unknown.</summary>
+    bool SetDisabled(RoundState round, string key, bool disabled);
+
     /// <summary>Pool size and number of unused questions of a round.</summary>
     QuestionPool GetPool(RoundState round);
 
@@ -359,7 +362,8 @@ public class CsvQuestionSource : IQuestionSource
 
     /// <summary>
     /// The picture sets of De Galerij: <c>galerij/galerij.csv</c> (next to the seed files, or beside
-    /// their folder in the repository), one row per picture: <c>set,theme,nr,answer,file,…</c>.
+    /// their folder in the repository), one row per picture: <c>set,theme,nr,answer,file,…</c>; an
+    /// optional tenth column <c>instruction</c> (first row of a set) is read to the quizmaster.
     /// A set needs exactly 8 pictures that exist; anything else is left out.
     /// </summary>
     private List<Question> LoadGallery()
@@ -393,7 +397,8 @@ public class CsvQuestionSource : IQuestionSource
                     new PictureCredit(RoundService.FirstAlternative(r[3]), r[5], r[6], r[7], r[8])));
                 var theme = set.First()[1];
                 pool.Add(new Question(theme, answers, [], [],
-                    MakeKey(RoundState.Galerij, set.Key, answers, []), pictures));
+                    MakeKey(RoundState.Galerij, set.Key, answers, []), pictures,
+                    set.First().Count > 9 && set.First()[9].Length > 0 ? set.First()[9] : null));
             }
         }
         catch (Exception ex)

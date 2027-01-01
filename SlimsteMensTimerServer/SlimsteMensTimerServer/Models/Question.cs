@@ -14,7 +14,9 @@ public record Question(
     IReadOnlyList<int> ConceptGroups,
     string Key = "",    // stable content hash; identifies the question in used.json and per game
     // De Galerij only: Text = the theme, Pictures[i] = the file that shows Answers[i]. Server-internal.
-    IReadOnlyList<string>? Pictures = null);
+    IReadOnlyList<string>? Pictures = null,
+    // De Galerij only: what the candidate is asked to name; only the quizmaster sees it.
+    string? Instruction = null);
 
 /// <summary>Whether a game uses the physical question cards or the internal question bank.</summary>
 public enum QuestionMode

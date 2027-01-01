@@ -33,6 +33,15 @@ public class RoundContext
     /// </summary>
     public int Slide { get; set; }
 
+    /// <summary>
+    /// True once somebody has played on the current question (Start, a marked answer or a passed
+    /// turn); from then on the scoreboard can no longer skip it (#39). Server-internal.
+    /// </summary>
+    public bool QuestionStarted { get; set; }
+
+    /// <summary>Counts the drawn questions, so that a late skip cannot hit the next one (#39).</summary>
+    public int DrawNumber { get; set; }
+
     /// <summary>De Galerij: part of the picture addresses, new for every set.</summary>
     public string PictureToken { get; set; } = string.Empty;
 

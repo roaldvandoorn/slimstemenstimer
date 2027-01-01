@@ -32,6 +32,7 @@ public class ReviewStepTests
 
         public QuestionPool GetPool(RoundState round) => new(100, 100);
         public void ResetUsed() { }
+        public bool SetDisabled(RoundState round, string key, bool disabled) => true;
     }
 
     private readonly SessionStore _store = new(new ConfigurationBuilder().Build());

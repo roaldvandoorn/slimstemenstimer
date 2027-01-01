@@ -514,6 +514,7 @@
     }
 
     function renderRoundTiles(ctx) {
+        updateSkip();
         renderQuestionArea(ctx);
         renderGallery(ctx);
         roundTilesEl.innerHTML   = '';
@@ -622,6 +623,39 @@
         }
     }
 
+    // Vraag overslaan (#39): only the scoreboard, until somebody plays on the question. The server
+    // decides; the 3-6-9 events carry no full context, so it is asked after every change.
+    const skipBtn = document.getElementById('skipBtn');
+    let skipDraw = null;
+    let skipRequest = 0;
+
+    async function updateSkip() {
+        const request = ++skipRequest;
+        try {
+            const resp = await fetch(`/api/sessions/${sessionId}`);
+            const round = resp.ok ? (await resp.json()).roundContext : null;
+            if (request !== skipRequest) return;
+            skipDraw = round && round.canSkip ? round.draw : null;
+        } catch {
+            skipDraw = null;
+        }
+        skipBtn.style.display = skipDraw === null ? 'none' : '';
+    }
+
+    skipBtn.addEventListener('click', async () => {
+        const draw = skipDraw;
+        if (draw === null) return;
+        if (!confirm('Deze vraag overslaan? De vraag wordt uitgeschakeld en er komt een andere.')) return;
+        skipBtn.disabled = true;
+        try {
+            await fetch(`/api/sessions/${sessionId}/rounds/skip?draw=${draw}`, { method: 'POST' });
+        } catch (err) {
+            console.error('skip failed:', err);
+        }
+        skipBtn.disabled = false;
+        updateSkip();
+    });
+
     // Volgende speler: passes the question to the next candidate (question rounds and Finale)
     let volgendeLockedUntil = 0;
     function addVolgendeButton(ctx) {
@@ -670,6 +704,8 @@
         connection.on('PlayerReturned',  playerId => setTileStale(playerId, false));
 
         connection.on('GameEnded', () => {
+            skipRequest++;
+            skipBtn.style.display = 'none';
             activeTimers.clear();
             updateClockLoop();
             showGameEnded();
@@ -684,6 +720,7 @@
         connection.on('TimerStarted', playerId => {
             activeTimers.add(playerId);
             updateClockLoop();
+            updateSkip();
             if (currentContext && currentContext.round === 'CollectiefGeheugen') {
                 hiddenStory = storyKey(currentContext);
                 renderQuestionArea(currentContext);

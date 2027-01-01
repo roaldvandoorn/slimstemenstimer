@@ -38,6 +38,7 @@
     // Internal question mode (quizmaster only): answers of the current question
     let quizmasterAnswers = null;   // string[] | null
     let answersKey        = '';     // which question the cached answers belong to
+    let galleryTask       = '';     // De Galerij: what the candidate should name (quizmaster only)
 
     // ── DOM refs ─────────────────────────────────────────────────────────────
 
@@ -77,6 +78,7 @@
     const conceptGrid    = document.getElementById('conceptGrid');
     const revealedList   = document.getElementById('revealedList');
     const answersPanel   = document.getElementById('answersPanel');
+    const galleryTaskEl  = document.getElementById('galleryTask');
     const answer369El    = document.getElementById('answer369');
 
     const othersSidebar = document.getElementById('othersSidebar');
@@ -208,13 +210,15 @@
     async function syncAnswers() {
         if (!isInternal() || currentRole !== 'quizmaster' || !currentContext) {
             quizmasterAnswers = null; answersKey = '';
+            galleryTask = ''; galleryTaskEl.textContent = '';
             return;
         }
         // Round369: the quizmaster's own attempt is a separate question under the same index
-        const key = `${currentContext.round}:${currentContext.questionIndex}:${currentContext.quizmasterAttempt ? 'q' : ''}`;
+        const key = `${currentContext.round}:${currentContext.questionIndex}:${currentContext.quizmasterAttempt ? 'q' : ''}:${currentContext.draw}`;
         if (key !== answersKey) {
             answersKey = key;
             quizmasterAnswers = null;
+            galleryTask = '';
             renderAnswers();
             try {
                 const resp = await fetch(`/api/sessions/${sessionId}/rounds/answers?playerId=${encodeURIComponent(playerId)}`);
@@ -222,6 +226,7 @@
                 const data = await resp.json();
                 if (key !== answersKey) return;    // moved on while waiting
                 quizmasterAnswers = data.answers || [];
+                galleryTask = data.instruction || '';
             } catch (err) {
                 console.error('answers failed:', err);
                 answersKey = '';
@@ -234,8 +239,10 @@
     function renderAnswers() {
         answersPanel.innerHTML = '';
         answer369El.textContent = '';
+        galleryTaskEl.textContent = '';
         const answers = quizmasterAnswers;
         if (!answers || !currentContext) return;
+        if (currentRound === 'Galerij' && galleryTask) galleryTaskEl.textContent = 'Opdracht: ' + galleryTask;
 
         // De Galerij slideshow: only the answer that belongs to the picture on screen
         if (inSlideshow()) {

@@ -160,6 +160,26 @@ public class RoundController : ControllerBase
         return Ok(new { questionIndex = session.Round.QuestionIndex });
     }
 
+    // POST /api/sessions/{sessionId}/rounds/skip?draw=n
+    // Scoreboard's "Vraag overslaan" (#39): disables the question and draws another one, as long as
+    // nobody has played on it. draw = the question the caller saw, so a double tap skips once (409).
+    [HttpPost("skip")]
+    public async Task<IActionResult> Skip(string sessionId, [FromQuery] int draw)
+    {
+        var session = _store.GetSession(sessionId);
+        if (session is null) return NotFound();
+        if (session.State != SessionState.Active)
+            return Conflict(new { error = "Session is not Active." });
+
+        lock (session)
+        {
+            if (draw != session.Round.DrawNumber || !RoundService.SkipQuestion(session))
+                return Conflict(new { error = "This question cannot be skipped." });
+        }
+        await BroadcastRoundChanged(sessionId, session);
+        return Ok(RoundContextPayload(session));
+    }
+
     // POST /api/sessions/{sessionId}/rounds/gallery/start?candidateId=&questionIndex=
     // De Galerij: the candidate's Start shows the first picture.
     [HttpPost("gallery/start")]
@@ -352,7 +372,8 @@ public class RoundController : ControllerBase
             // De Galerij: the text is the theme, which nobody hears before the review step
             questionText  = session.Round.Round == RoundState.Galerij && !session.Round.QuestionClosed ? null : q.Text,
             answers       = q.Answers,
-            conceptGroups = q.ConceptGroups   // Puzzel: keyword index per concept (quizmaster sees the solution)
+            conceptGroups = q.ConceptGroups,  // Puzzel: keyword index per concept (quizmaster sees the solution)
+            instruction   = q.Instruction     // De Galerij: what to name, for the quizmaster only
         });
     }
 

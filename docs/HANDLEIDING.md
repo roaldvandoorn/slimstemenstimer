@@ -45,6 +45,7 @@ Het scherm dat iedereen ziet: de scores, de ronde, wie aan de beurt is en de gev
 | Knop | Wat doet het? | Wanneer klik je? |
 |---|---|---|
 | **Volgende speler** | Geeft de vraag door aan de volgende kandidaat | Als de kandidaat klaar is of het niet meer weet (alle rondes behalve 3-6-9) |
+| **Vraag overslaan** | Vervangt de vraag door een andere en schakelt de oude uit; de beurt blijft | Als meteen blijkt dat de vraag te moeilijk of te makkelijk is. Kan tot de eerste **Start** (3-6-9: tot het eerste goed of fout), alleen met de interne vragenlijst. Terugzetten: Vragenbeheer |
 | **Volgende vraag** / **Volgende ronde** | Gaat verder | Als jullie de antwoorden hebben bekeken (alleen met de interne vragenlijst) |
 | **Toon de winnaar** | Toont wie de slimste mens is, met de eindstand | Na de Finale, als jullie de laatste antwoorden hebben bekeken. Met fysieke kaartjes komt dit scherm vanzelf |
 | **Start …** (naam van een ronde) | Begint die ronde | Als de vorige ronde klaar is |
@@ -81,7 +82,7 @@ Weet je niets meer, zeg dan **pas**: de quizmaster geeft de beurt door. Een antw
 
 In **3-6-9** is er geen klok: je geeft alleen je antwoord.
 
-In **De Galerij** verschijnt na jouw **Start** het eerste plaatje. Zolang de plaatjes voorbijkomen kun je de klok niet stoppen. Wat openblijft, mogen de volgende spelers uit hun hoofd noemen. De plaatjes delen een verband, dat na afloop op het scorebord staat.
+In **De Galerij** verschijnt na jouw **Start** het eerste plaatje. Zolang de plaatjes voorbijkomen kun je de klok niet stoppen. Wat openblijft, mogen de volgende spelers uit hun hoofd noemen. De plaatjes delen een verband, dat na afloop op het scorebord staat. Bij sommige sets zie jij als quizmaster een **Opdracht** (bijvoorbeeld wie de schilder is); de kandidaat ziet die niet.
 
 ### Ben je quizmaster?
 

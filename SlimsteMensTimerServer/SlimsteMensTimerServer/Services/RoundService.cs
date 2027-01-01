@@ -314,6 +314,7 @@ public class RoundService
     /// <returns>true if the question also advanced as a side-effect.</returns>
     public bool NextTurn(Session session)
     {
+        session.Round.QuestionStarted = true;
         // De Galerij: nobody passes the turn while the pictures are being shown
         if (session.Round.QuestionClosed || InSlideshow(session.Round)) return false;
 
@@ -477,6 +478,41 @@ public class RoundService
         DrawQuestion(session);
     }
 
+    // ── Skip question (#39) ──────────────────────────────────────────────────
+
+    /// <summary>
+    /// A question can be skipped while nobody has played on it: no Start, no answer, no passed turn.
+    /// Not for the physical cards, nor for the quizmaster's own attempt in 3-6-9.
+    /// </summary>
+    public static bool CanSkip(Session session)
+    {
+        var ctx = session.Round;
+        return ctx.Question is not null
+               && !ctx.QuestionStarted && !ctx.QuestionClosed && !ctx.RoundComplete
+               && !ctx.QuizmasterAttempt
+               && !(ctx.Round == RoundState.Galerij && ctx.Slide >= 0);
+    }
+
+    /// <summary>
+    /// Disables the current question and draws another one; the turn stays as it is.
+    /// False when it cannot be skipped or there is no other question.
+    /// </summary>
+    public static bool SkipQuestion(Session session)
+    {
+        if (!CanSkip(session)) return false;
+        var ctx = session.Round;
+        var old = ctx.Question!;
+        var source = session.QuestionSource!;
+
+        source.SetDisabled(ctx.Round, old.Key, true);
+        DrawQuestion(session);
+        if (ctx.Question is not null) return true;
+
+        source.SetDisabled(ctx.Round, old.Key, false);   // it was the only one
+        ctx.Question = old;
+        return false;
+    }
+
     // ── MarkTile ─────────────────────────────────────────────────────────────
 
     /// <returns>false if tileIndex is out of range.</returns>
@@ -484,6 +520,7 @@ public class RoundService
     {
         var tiles = session.Round.AnswerTiles;
         if (tileIndex < 0 || tileIndex >= tiles.Length) return false;
+        session.Round.QuestionStarted = true;
         tiles[tileIndex] = true;
         RevealAnswer(session.Round, tileIndex);
         return true;
@@ -504,6 +541,8 @@ public class RoundService
     private static void DrawQuestion(Session session)
     {
         var ctx = session.Round;
+        ctx.DrawNumber++;
+        ctx.QuestionStarted = false;
         ctx.Question = session.QuestionMode == QuestionMode.Internal
                        && session.QuestionSource is not null
                        && !(ctx.Round == RoundState.Round369 && ctx.QuestionIndex > 15)
@@ -549,6 +588,10 @@ public class RoundService
         questionClosed    = session.Round.QuestionClosed,
         lastOfRound       = session.Round.ClosesRound,
         nextRound         = NextRound(session)?.ToString(),
+
+        // The scoreboard's "Vraag overslaan" (#39); draw tells which question the caller saw
+        canSkip         = CanSkip(session),
+        draw            = session.Round.DrawNumber,
 
         // Internal question mode. Never contains unmarked answers (see GET rounds/answers).
         questionMode    = session.QuestionMode.ToString(),

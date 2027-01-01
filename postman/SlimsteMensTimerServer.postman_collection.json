@@ -1965,6 +1965,43 @@
           "response": []
         },
         {
+          "name": "Skip question with an old draw number → 409 (#39)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessions/{{qSessionId}}/rounds/skip?draw=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "{{qSessionId}}",
+                "rounds",
+                "skip"
+              ],
+              "query": [
+                {
+                  "key": "draw",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Set question mode after start → 409",
           "event": [
             {

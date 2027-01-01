@@ -44,6 +44,11 @@ public class GameHub : Hub
     /// </summary>
     public async Task BroadcastTimerStarted(string sessionId, string playerId)
     {
+        // From the first Start on the question can no longer be skipped (#39)
+        var session = _store.GetSession(sessionId);
+        if (session is not null)
+            lock (session) session.Round.QuestionStarted = true;
+
         await Clients.Group(sessionId).SendAsync("TimerStarted", playerId);
     }
 
