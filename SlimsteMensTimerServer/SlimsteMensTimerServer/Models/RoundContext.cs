@@ -28,6 +28,15 @@ public class RoundContext
     public bool QuizmasterAttempt { get; set; }
 
     /// <summary>
+    /// De Galerij: the picture of the slideshow on screen. -1 = the candidate has not pressed Start,
+    /// 8 = the slideshow is over and the following candidates name what is still open.
+    /// </summary>
+    public int Slide { get; set; }
+
+    /// <summary>De Galerij: part of the picture addresses, new for every set.</summary>
+    public string PictureToken { get; set; } = string.Empty;
+
+    /// <summary>
     /// Review step: the question is over, the remaining answers are shown, and the next question
     /// waits for "Volgende vraag / Volgende ronde". Only with a question from the question bank.
     /// </summary>

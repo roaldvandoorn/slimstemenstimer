@@ -41,7 +41,8 @@ public class RoundSelectionTests
     {
         var s = Game();
         s.QuestionMode = QuestionMode.Internal;
-        Assert.Equal(RoundService.RoundOrder, Walk(s));
+        // De Galerij stays off until the screens can show it
+        Assert.Equal(RoundService.RoundOrder.Where(r => r != RoundState.Galerij), Walk(s));
     }
 
     [Fact]

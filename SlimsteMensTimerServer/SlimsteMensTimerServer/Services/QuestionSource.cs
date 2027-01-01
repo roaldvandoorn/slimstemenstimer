@@ -76,9 +76,11 @@ public class CsvQuestionSource : IQuestionSource
         (RoundState.Puzzel,    "puzzel.csv"),
         (RoundState.Ingelijst, "ingelijst.csv"),
         (RoundState.CollectiefGeheugen, "collectiefgeheugen.csv"),
+        (RoundState.Galerij,   GalleryFile),
         (RoundState.Finale,    "finale.csv"),
     ];
 
+    private const string GalleryFile = "galerij.csv";
     private const string UsedFileName = "used.json";
     private const string DisabledFileName = "disabled.json";
 
@@ -144,7 +146,9 @@ public class CsvQuestionSource : IQuestionSource
         }
     }
 
-    public bool IsAvailable => _pools.Values.All(p => p.Any(q => !_disabled.Contains(q.Key)));
+    // Without picture sets the other rounds still work; De Galerij is then skipped
+    public bool IsAvailable => _pools.Where(p => p.Key != RoundState.Galerij)
+        .All(p => p.Value.Any(q => !_disabled.Contains(q.Key)));
 
     public bool IsPersistent => _usedPath is not null && !_persistFailed;
 
@@ -237,6 +241,8 @@ public class CsvQuestionSource : IQuestionSource
                && IsAlphabetical(order.Select(i => q.Answers[i])))
             order = Permutation(q.Answers.Count);
         var drawn = q with { Answers = order.Select(i => q.Answers[i]).ToList() };
+        if (q.Pictures is not null)   // the pictures keep their answers
+            return drawn with { Pictures = order.Select(i => q.Pictures[i]).ToList() };
         if (round != RoundState.Puzzel) return drawn;
 
         var idx = Permutation(q.Concepts.Count);
@@ -264,6 +270,12 @@ public class CsvQuestionSource : IQuestionSource
             _seedTopics.Clear();
             foreach (var (round, file) in Files)
             {
+                if (round == RoundState.Galerij)
+                {
+                    _pools[round] = LoadGallery();
+                    foreach (var q in _pools[round]) _origin[q.Key] = "seed";
+                    continue;
+                }
                 var pool = new List<Question>();
                 var path = Path.Combine(_directory, file);
                 try
@@ -336,6 +348,49 @@ public class CsvQuestionSource : IQuestionSource
         }
         _logger?.LogInformation("Question bank: {Counts}",
             string.Join(", ", _pools.Select(p => $"{p.Key}={p.Value.Count}")));
+    }
+
+    /// <summary>
+    /// The picture sets of De Galerij: <c>galerij/galerij.csv</c> (next to the seed files, or beside
+    /// their folder in the repository), one row per picture: <c>set,theme,nr,answer,file,…</c>.
+    /// A set needs exactly 8 pictures that exist; anything else is left out.
+    /// </summary>
+    private List<Question> LoadGallery()
+    {
+        var folder = new[] { Path.Combine(_directory, "galerij"), Path.Combine(_directory, "..", "galerij") }
+            .Select(Path.GetFullPath)
+            .FirstOrDefault(f => File.Exists(Path.Combine(f, GalleryFile)));
+        if (folder is null)
+        {
+            _logger?.LogWarning("No picture sets found for De Galerij");
+            return [];
+        }
+
+        var pool = new List<Question>();
+        try
+        {
+            var rows = ParseCsv(File.ReadAllText(Path.Combine(folder, GalleryFile), Encoding.UTF8))
+                .Skip(1).Where(r => r.Count > 4);
+            foreach (var set in rows.GroupBy(r => r[0]))
+            {
+                var answers = set.Select(r => r[3]).ToList();
+                var pictures = set.Select(r => Path.GetFullPath(Path.Combine(folder, r[4]))).ToList();
+                if (answers.Count != RoundService.GalleryPictures || !pictures.All(File.Exists))
+                {
+                    _logger?.LogWarning("Picture set {Set} skipped: it needs {Count} existing pictures",
+                        set.Key, RoundService.GalleryPictures);
+                    continue;
+                }
+                var theme = set.First()[1];
+                pool.Add(new Question(theme, answers, [], [],
+                    MakeKey(RoundState.Galerij, set.Key, answers, []), pictures));
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Could not read the picture sets in {Folder}", folder);
+        }
+        return pool;
     }
 
     /// <summary>

@@ -53,6 +53,10 @@ public class ScoringService
                 return new(MarkResult.OutOfRange);
             if (ctx.AnswerTiles[tileIndex])
                 return new(MarkResult.AlreadyMarked);
+            // De Galerij: during the slideshow only the picture on screen can be marked
+            var inSlideshow = RoundService.InSlideshow(ctx);
+            if (inSlideshow && tileIndex != ctx.Slide)
+                return new(MarkResult.Stale);
 
             RoundService.MarkTile(session, tileIndex);
 
@@ -92,6 +96,10 @@ public class ScoringService
             {
                 RoundService.EndQuestion(session);
                 outcome.MovedOn = true;
+            }
+            else if (inSlideshow && !ctx.QuestionClosed)
+            {
+                outcome.MovedOn = RoundService.NextSlide(session);
             }
 
             return outcome;

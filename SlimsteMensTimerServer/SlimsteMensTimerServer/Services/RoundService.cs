@@ -14,7 +14,11 @@ public class RoundService
         [RoundState.Puzzel]    = 3,
         [RoundState.Ingelijst] = 10,
         [RoundState.CollectiefGeheugen] = 5,
+        [RoundState.Galerij]   = GalleryPictures,
     };
+
+    /// <summary>De Galerij: pictures in a set.</summary>
+    public const int GalleryPictures = 8;
 
     // ── Round order and selection (#34) ──────────────────────────────────────
 
@@ -22,14 +26,17 @@ public class RoundService
     public static readonly RoundState[] RoundOrder =
     [
         RoundState.Round369, RoundState.OpenDeur, RoundState.Puzzel, RoundState.Ingelijst,
-        RoundState.CollectiefGeheugen, RoundState.Finale
+        RoundState.Galerij, RoundState.CollectiefGeheugen, RoundState.Finale
     ];
 
     public static bool IsPlayable(Session session, RoundState round)
         => round == RoundState.Finale
            || (session.EnabledRounds.Contains(round)
-               // There are no physical cards for this round
-               && (round != RoundState.CollectiefGeheugen || session.QuestionMode == QuestionMode.Internal));
+               // There are no physical cards for these rounds
+               && (round is not (RoundState.CollectiefGeheugen or RoundState.Galerij)
+                   || session.QuestionMode == QuestionMode.Internal)
+               && (round != RoundState.Galerij || session.QuestionSource is null
+                   || session.QuestionSource.GetPool(round).Total > 0));
 
     /// <summary>The round after the current one; null in the Finale or outside a game.</summary>
     public static RoundState? NextRound(Session session)
@@ -61,6 +68,7 @@ public class RoundService
         RoundState.OpenDeur  => 20,
         RoundState.Puzzel    => 30,
         RoundState.Ingelijst => 15,
+        RoundState.Galerij   => 15,
         _                    => 20
     };
 
@@ -77,7 +85,8 @@ public class RoundService
     public static int CandidatePoints(RoundState round, int questionIndex) => round switch
     {
         RoundState.Round369 => questionIndex % 3 == 0 && questionIndex <= 15 ? PointsPerAnswer(round) : 0,
-        RoundState.OpenDeur or RoundState.Puzzel or RoundState.Ingelijst => PointsPerAnswer(round),
+        RoundState.OpenDeur or RoundState.Puzzel or RoundState.Ingelijst
+            or RoundState.Galerij => PointsPerAnswer(round),
         _ => 0
     };
 
@@ -160,6 +169,7 @@ public class RoundService
             "opendeur"  => RoundState.OpenDeur,
             "puzzel"    => RoundState.Puzzel,
             "ingelijst" => RoundState.Ingelijst,
+            "galerij"   => RoundState.Galerij,
             "collectiefgeheugen" => RoundState.CollectiefGeheugen,
             "finale"    => RoundState.Finale,
             _           => null
@@ -208,6 +218,7 @@ public class RoundService
 
         ctx.QuestionIndex  = questionIndex;
         ctx.TurnCycleCount = 0;
+        ctx.Slide          = -1;
         ResetTiles(ctx, TileCounts.GetValueOrDefault(ctx.Round, 0));
         DrawQuestion(session);
 
@@ -240,7 +251,35 @@ public class RoundService
 
     public static bool IsQuestionRound(RoundState round)
         => round is RoundState.OpenDeur or RoundState.Puzzel or RoundState.Ingelijst
-            or RoundState.CollectiefGeheugen;
+            or RoundState.CollectiefGeheugen or RoundState.Galerij;
+
+    // ── De Galerij: the slideshow (#33) ──────────────────────────────────────
+
+    /// <summary>True while the pictures of a set are still to be shown, one at a time.</summary>
+    public static bool InSlideshow(RoundContext ctx)
+        => ctx.Round == RoundState.Galerij && ctx.Slide < GalleryPictures && !ctx.RoundComplete;
+
+    /// <summary>The candidate pressed Start: the first picture appears.</summary>
+    public static bool StartSlides(Session session)
+    {
+        var ctx = session.Round;
+        if (!InSlideshow(ctx) || ctx.Slide >= 0 || ctx.QuestionClosed) return false;
+        ctx.Slide = 0;
+        return true;
+    }
+
+    /// <summary>
+    /// The next picture (after "Goed" or a pass). After the last one the following candidate may
+    /// name the answers that are still open.
+    /// </summary>
+    public static bool NextSlide(Session session)
+    {
+        var ctx = session.Round;
+        if (!InSlideshow(ctx) || ctx.Slide < 0 || ctx.QuestionClosed) return false;
+        ctx.Slide++;
+        if (ctx.Slide == GalleryPictures) NextTurnQuestionRound(session);
+        return true;
+    }
 
     private static void InitialiseFinale(Session session)
     {
@@ -275,7 +314,8 @@ public class RoundService
     /// <returns>true if the question also advanced as a side-effect.</returns>
     public bool NextTurn(Session session)
     {
-        if (session.Round.QuestionClosed) return false;
+        // De Galerij: nobody passes the turn while the pictures are being shown
+        if (session.Round.QuestionClosed || InSlideshow(session.Round)) return false;
 
         return session.Round.Round switch
         {
@@ -283,6 +323,7 @@ public class RoundService
             RoundState.OpenDeur or
             RoundState.Puzzel or
             RoundState.Ingelijst or
+            RoundState.Galerij or
             RoundState.CollectiefGeheugen  => NextTurnQuestionRound(session),
             RoundState.Finale              => NextTurnFinale(session),
             _                              => false
@@ -469,6 +510,7 @@ public class RoundService
             ? session.QuestionSource.Draw(ctx.Round, session.AskedKeys, session.Topics)
             : null;
         if (ctx.Question is { Key.Length: > 0 } q) session.AskedKeys.Add(q.Key);
+        if (ctx.Question?.Pictures is not null) ctx.PictureToken = Guid.NewGuid().ToString("N")[..12];
     }
 
     // Marking a tile makes its answer public (scoreboard + all phones).
@@ -510,7 +552,11 @@ public class RoundService
 
         // Internal question mode. Never contains unmarked answers (see GET rounds/answers).
         questionMode    = session.QuestionMode.ToString(),
-        questionText    = session.Round.Question?.Text,
+        // De Galerij: the text is the theme, secret until the set is over
+        questionText    = session.Round.Round == RoundState.Galerij && !session.Round.QuestionClosed
+            ? null : session.Round.Question?.Text,
+        slide           = session.Round.Round == RoundState.Galerij ? session.Round.Slide : (int?)null,
+        pictures        = PictureAddresses(session),
         concepts        = session.Round.Question?.Concepts ?? (IReadOnlyList<string>)[],
         conceptGroups   = ConceptGroupsPublic(session.Round),
         revealedAnswers = session.Round.RevealedAnswers,
@@ -519,6 +565,19 @@ public class RoundService
             ? closed.Answers.Select(FirstAlternative).ToArray()
             : null
     };
+
+    // De Galerij: neutral addresses (the file names are not given away), for the slideshow
+    // (loaded ahead) and the review step. Pictures that were missed are not shown again in between.
+    private static string[]? PictureAddresses(Session session)
+    {
+        var ctx = session.Round;
+        if (ctx.Question?.Pictures is not { } pictures || !PicturesVisible(ctx)) return null;
+        return Enumerable.Range(0, pictures.Count)
+            .Select(i => $"/api/sessions/{session.Id}/rounds/gallery/pictures/{ctx.PictureToken}/{i}")
+            .ToArray();
+    }
+
+    public static bool PicturesVisible(RoundContext ctx) => ctx.QuestionClosed || InSlideshow(ctx);
 
     // Puzzel: for every concept the index of its keyword once that keyword is marked, else -1.
     private static int[] ConceptGroupsPublic(RoundContext ctx)

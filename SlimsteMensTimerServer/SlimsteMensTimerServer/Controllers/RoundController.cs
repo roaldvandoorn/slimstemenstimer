@@ -40,7 +40,7 @@ public class RoundController : ControllerBase
             return Conflict(new { error = $"Round '{roundName}' is switched off for this game." });
 
         if (!_rounds.InitialiseNamedRound(session, roundName))
-            return BadRequest(new { error = $"Unknown round '{roundName}'. Valid values: opendeur, puzzel, ingelijst, collectiefgeheugen, finale." });
+            return BadRequest(new { error = $"Unknown round '{roundName}'. Valid values: opendeur, puzzel, ingelijst, galerij, collectiefgeheugen, finale." });
 
         await BroadcastRoundChanged(sessionId, session);
         return Ok(RoundContextPayload(session));
@@ -160,6 +160,63 @@ public class RoundController : ControllerBase
         return Ok(new { questionIndex = session.Round.QuestionIndex });
     }
 
+    // POST /api/sessions/{sessionId}/rounds/gallery/start?candidateId=&questionIndex=
+    // De Galerij: the candidate's Start shows the first picture.
+    [HttpPost("gallery/start")]
+    public async Task<IActionResult> StartSlides(string sessionId,
+        [FromQuery] string? candidateId = null, [FromQuery] int? questionIndex = null)
+    {
+        var session = _store.GetSession(sessionId);
+        if (session is null) return NotFound();
+        if (session.State != SessionState.Active)
+            return Conflict(new { error = "Session is not Active." });
+
+        lock (session)
+        {
+            if (TurnMovedOn(session, candidateId, questionIndex) || !RoundService.StartSlides(session))
+                return Conflict(new { error = "There are no pictures to start." });
+        }
+        await BroadcastRoundChanged(sessionId, session);
+        return Ok(RoundContextPayload(session));
+    }
+
+    // POST /api/sessions/{sessionId}/rounds/gallery/next?slide=n&questionIndex=
+    // De Galerij: the quizmaster passes the picture on screen ("Volgende"). "Goed" is marktile.
+    // slide says which picture the caller saw, so a double tap does not skip one (409).
+    [HttpPost("gallery/next")]
+    public async Task<IActionResult> NextSlide(string sessionId,
+        [FromQuery] int slide, [FromQuery] int? questionIndex = null)
+    {
+        var session = _store.GetSession(sessionId);
+        if (session is null) return NotFound();
+        if (session.State != SessionState.Active)
+            return Conflict(new { error = "Session is not Active." });
+
+        lock (session)
+        {
+            if (slide != session.Round.Slide || TurnMovedOn(session, null, questionIndex)
+                || !RoundService.NextSlide(session))
+                return Conflict(new { error = "That picture is gone." });
+        }
+        await BroadcastRoundChanged(sessionId, session);
+        return Ok(RoundContextPayload(session));
+    }
+
+    // GET /api/sessions/{sessionId}/rounds/gallery/pictures/{token}/{index}
+    // A picture of the current set, during the slideshow and in the review step only.
+    [HttpGet("gallery/pictures/{token}/{index:int}")]
+    public IActionResult Picture(string sessionId, string token, int index)
+    {
+        var session = _store.GetSession(sessionId);
+        var ctx = session?.Round;
+        if (ctx?.Question?.Pictures is not { } pictures || token != ctx.PictureToken
+            || !RoundService.PicturesVisible(ctx) || index < 0 || index >= pictures.Count)
+            return NotFound();
+
+        var type = pictures[index].EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg";
+        return PhysicalFile(pictures[index], type);
+    }
+
     // POST /api/sessions/{sessionId}/rounds/nextturn
     // Advances candidate/quizmaster roles per round rules.
     // Round369: both roles move in lockstep; auto-advances question when all players have attempted.
@@ -187,6 +244,8 @@ public class RoundController : ControllerBase
             {
                 if (TurnMovedOn(session, candidateId, questionIndex))
                     return Conflict(new { error = "The turn has already moved on." });
+                if (RoundService.InSlideshow(session.Round))
+                    return Conflict(new { error = "The pictures are still being shown." });
                 _rounds.NextTurn(session);
             }
             await BroadcastRoundChanged(sessionId, session);
@@ -290,7 +349,8 @@ public class RoundController : ControllerBase
         return Ok(new
         {
             questionIndex = session.Round.QuestionIndex,
-            questionText  = q.Text,
+            // De Galerij: the text is the theme, which nobody hears before the review step
+            questionText  = session.Round.Round == RoundState.Galerij && !session.Round.QuestionClosed ? null : q.Text,
             answers       = q.Answers,
             conceptGroups = q.ConceptGroups   // Puzzel: keyword index per concept (quizmaster sees the solution)
         });
