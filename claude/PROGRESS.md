@@ -282,3 +282,4 @@ Built on approval: quizmaster/scoreboard button is now "Volgende speler" (= next
 2027-01-01: v0.9.1 tagged, released. Developer tested v0.9.0: all functional changes OK; v0.9.1 (Phase 16) not tested yet. New rule: the candidate gets no 'Volgende speler' / 'Volgende vraag' button (double trigger with the quizmaster); only quizmaster and scoreboard/lobby pass the turn or continue. Developer: continue with De Galerij (#33). Plan presented, waiting for approval.
 
 2027-01-01: approved. Step 1 done: the candidate has no button that moves the game on; quizmaster and scoreboard have "Volgende speler" in the Finale too. 173 tests, Finale checked in headless Edge. Next: shuffle answers (#36), then #33 G2.
+2027-01-01: step 2 (#36) done: answers are shuffled at the draw, never alphabetical (Puzzel keeps concept-keyword links). 178 tests. Next: #33 G2.

@@ -344,7 +344,7 @@ Open point (developer): the remaining answers of the last Finale question must s
 
 **Effort:** Low (estimate) | **Value:** High
 
-### 36. 🔀 Answers not in alphabetical order (developer, 2027-01-01)
+### ✅ 36. 🔀 Answers not in alphabetical order (developer, 2027-01-01)
 
 Wherever a question has several answers (Open Deur, Ingelijst, De Galerij, Collectief Geheugen), the answers must not be listed alphabetically.
 

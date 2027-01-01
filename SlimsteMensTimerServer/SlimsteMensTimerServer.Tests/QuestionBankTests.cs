@@ -63,6 +63,31 @@ public class QuestionBankTests
         Assert.NotNull(src.Draw(RoundState.OpenDeur));
     }
 
+    // #36: answers in random order, never alphabetical; the Puzzel concepts keep their keyword
+    [Theory]
+    [InlineData(RoundState.OpenDeur)]
+    [InlineData(RoundState.Puzzel)]
+    [InlineData(RoundState.Ingelijst)]
+    [InlineData(RoundState.CollectiefGeheugen)]
+    [InlineData(RoundState.Finale)]
+    public void Draw_ShufflesAnswers_NeverAlphabetical(RoundState round)
+    {
+        var src = Seed();
+        var stored = src.List(round).ToDictionary(q => q.Key);
+        for (int i = 0; i < 40; i++)
+        {
+            var q = src.Draw(round)!;
+            var original = stored[q.Key];
+            Assert.NotEqual(q.Answers.OrderBy(a => a, StringComparer.OrdinalIgnoreCase), q.Answers);
+            Assert.Equal(original.Answers.Order(), q.Answers.Order());
+            for (int c = 0; c < q.Concepts.Count; c++)
+            {
+                var at = original.Concepts.ToList().IndexOf(q.Concepts[c]);
+                Assert.Equal(original.Answers[at / 4], q.Answers[q.ConceptGroups[c]]);
+            }
+        }
+    }
+
     [Fact]
     public void Csv_QuotedFieldsWithCommasAndEscapedQuotes()
     {

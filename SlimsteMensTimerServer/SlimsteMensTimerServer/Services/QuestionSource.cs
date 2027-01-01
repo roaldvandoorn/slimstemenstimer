@@ -228,17 +228,29 @@ public class CsvQuestionSource : IQuestionSource
         }
     }
 
-    // Puzzel: the 12 concepts are stored per group; the board shows them in random order.
+    // The order in play is random (#36): the answers, never in alphabetical order, and for Puzzel
+    // also the 12 concepts, which are stored per group. The stored question and its key do not change.
     private Question Shuffled(RoundState round, Question q)
     {
-        if (round != RoundState.Puzzel) return q;
-        var idx = Enumerable.Range(0, q.Concepts.Count).OrderBy(_ => _random.Next()).ToList();
-        return q with
+        var order = Permutation(q.Answers.Count);
+        while (q.Answers.Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1
+               && IsAlphabetical(order.Select(i => q.Answers[i])))
+            order = Permutation(q.Answers.Count);
+        var drawn = q with { Answers = order.Select(i => q.Answers[i]).ToList() };
+        if (round != RoundState.Puzzel) return drawn;
+
+        var idx = Permutation(q.Concepts.Count);
+        return drawn with
         {
             Concepts      = idx.Select(i => q.Concepts[i]).ToList(),
-            ConceptGroups = idx.Select(i => q.ConceptGroups[i]).ToList(),
+            ConceptGroups = idx.Select(i => order.IndexOf(q.ConceptGroups[i])).ToList(),   // keywords moved too
         };
     }
+
+    private List<int> Permutation(int count) => Enumerable.Range(0, count).OrderBy(_ => _random.Next()).ToList();
+
+    private static bool IsAlphabetical(IEnumerable<string> answers)
+        => answers.SequenceEqual(answers.OrderBy(a => a, StringComparer.OrdinalIgnoreCase));
 
     // ── pools: built-in seed + user files in <data dir>/questions ─────────────
 
