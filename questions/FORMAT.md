@@ -83,7 +83,7 @@ questionText,answer1,concept1-1,concept1-2,concept1-3,concept1-4,answer2,concept
 
 | Column | Meaning | Rules |
 |--------|---------|-------|
-| `questionText` | a list question ("Noem de tien …") | only lists that are fixed (no ranking that changes); state exclusions in the question, e.g. "(Australië en Antarctica tellen niet mee.)" |
+| `questionText` | a list question ("Noem de tien …") | only lists that are fixed (no ranking that changes); state exclusions in the question, e.g. "(Australië en Antarctica tellen niet mee.)". The question never enumerates exactly as many items as there are answers (no "Welk X hoort bij a, b, …, j?"), because the candidates could just work through the list |
 | `answer1`…`answer10` | exactly **10** answers | **alphabetical** in the file (case-insensitive, sorted on the first alternative; the game shuffles them), all different |
 
 ```csv

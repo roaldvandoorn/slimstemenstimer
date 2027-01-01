@@ -53,7 +53,7 @@ Topic-overzicht per ronde: `questionText,topics`; bij Puzzel `questionText,group
 | 3-6-9 | `round369.csv` | `questionText,correctAnswer` | Korte vraag, één eenduidig antwoord. Af en toe een rekenvraag of een vraag naar een vertaling. |
 | Open Deur | `opendeur.csv` | `questionText,answer1..answer4` | Open vraag ("Wat weet je over…?", "Welke vier…?") met precies 4 antwoorden. |
 | Puzzel | `puzzel.csv` | `questionText,answer1,concept1-1..1-4,answer2,…,answer3,…` | `questionText` = `Puzzel N` (doorlopend genummerd, **nooit een hint**). 3 verbindende trefwoorden met elk 4 begrippen. Ruime associaties en woordspel mogen; begrippen die op het verkeerde spoor zetten (passen schijnbaar bij een andere groep) zijn gewenst, maar elk begrip hoort eenduidig bij één groep. |
-| Ingelijst | `ingelijst.csv` | `questionText,answer1..answer10` | Lijstvraag met **precies 10** juiste antwoorden, **alfabetisch** gesorteerd. Alleen lijsten die vastliggen. |
+| Ingelijst | `ingelijst.csv` | `questionText,answer1..answer10` | Lijstvraag met **precies 10** juiste antwoorden, **alfabetisch** gesorteerd. Alleen lijsten die vastliggen. De vraag somt nooit precies evenveel elementen op als er antwoorden zijn (dus geen "Welk X hoort bij a, b, …, j?"). |
 | Finale | `finale.csv` | `questionText,answer1..answer5` | Meestal "Wat weet je over…?" of "In welke context ken je het woord '…'?", met 5 trefwoorden. |
 
 ## Collectief Geheugen (`collectiefgeheugen.csv`)
