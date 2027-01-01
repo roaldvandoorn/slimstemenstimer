@@ -28,6 +28,7 @@
     const questionTextEl  = document.getElementById('boardQuestionText');
     const conceptGridEl   = document.getElementById('boardConceptGrid');
     const closedAnswerEl  = document.getElementById('boardClosedAnswer');
+    const galleryEl       = document.getElementById('galleryArea');
 
     // ── Sound engine ─────────────────────────────────────────────────────────
 
@@ -121,6 +122,7 @@
         roundHeaderEl.style.display = 'none';
         roundTilesEl.style.display  = 'none';
         questionAreaEl.style.display  = 'none';
+        galleryEl.style.display       = 'none';
     }
 
     // ── Winner screen (#35) ──────────────────────────────────────────────────
@@ -319,11 +321,12 @@
         OpenDeur:  'Open Deur',
         Puzzel:    'Puzzel',
         Ingelijst: 'Ingelijst',
+        Galerij:   'De Galerij',
         CollectiefGeheugen: 'Collectief Geheugen',
         Finale:    'Finale',
     };
     const SCORING_QUESTIONS = new Set([3, 6, 9, 12, 15]);
-    const QUESTION_ROUNDS = ['OpenDeur', 'Puzzel', 'Ingelijst', 'CollectiefGeheugen'];
+    const QUESTION_ROUNDS = ['OpenDeur', 'Puzzel', 'Ingelijst', 'Galerij', 'CollectiefGeheugen'];
 
     // Collectief Geheugen: the story leaves the screen at the first Start and returns in the review step
     let hiddenStory = '';
@@ -378,6 +381,7 @@
                 return SCORING_QUESTIONS.has(ctx.questionIndex)
                     ? `+${p} punten voor een goed antwoord` : 'Geen punten bij deze vraag';
             case 'OpenDeur':
+            case 'Galerij':
             case 'Ingelijst': return ctx.roundComplete ? '' : `+${p} per goed antwoord`;
             case 'Puzzel':    return ctx.roundComplete ? '' : `+${p} per trefwoord`;
             case 'CollectiefGeheugen':
@@ -429,6 +433,8 @@
         // "Puzzel 12" is only a number; say what to do instead
         questionTextEl.textContent = ctx.round === 'Puzzel' && /^Puzzel \d+$/.test(ctx.questionText)
             ? 'Zoek de drie verbanden' : ctx.questionText;
+        // De Galerij sends its text (the theme) only in the review step
+        if (ctx.round === 'Galerij') questionTextEl.textContent = `Verband: ${ctx.questionText}`;
         const isStory = ctx.round === 'CollectiefGeheugen';
         questionTextEl.classList.toggle('story', isStory);
         // After the first Start only the closing question stays ("Wat weet je van …?")
@@ -451,6 +457,48 @@
         });
     }
 
+    // De Galerij: the slideshow one picture at a time; afterwards the missed pictures are gone
+    // until the review step shows all eight with their answers
+    const preloaded = new Set();
+    function renderGallery(ctx) {
+        galleryEl.innerHTML = '';
+        galleryEl.style.display = 'none';
+        if (ctx.round !== 'Galerij' || (ctx.roundComplete && !ctx.questionClosed)) return;
+        const pictures = ctx.pictures || [];
+        pictures.filter(url => !preloaded.has(url)).forEach(url => { preloaded.add(url); new Image().src = url; });
+
+        const caption = text => {
+            const el = document.createElement('div');
+            el.className = 'gallery-caption';
+            el.textContent = text;
+            return el;
+        };
+        const picture = (url, alt) => {
+            const img = document.createElement('img');
+            img.src = url;
+            img.alt = alt;
+            return img;
+        };
+
+        galleryEl.classList.toggle('overview', !!ctx.closedAnswers);
+        if (ctx.closedAnswers) {
+            pictures.forEach((url, i) => {
+                const cell = document.createElement('figure');
+                cell.className = ctx.answerTiles[i] ? 'found' : 'missed';
+                cell.append(picture(url, ''), caption(ctx.closedAnswers[i]));
+                galleryEl.appendChild(cell);
+            });
+        } else if (ctx.slide < 0) {
+            galleryEl.appendChild(caption('De kandidaat drukt op Start'));
+        } else if (ctx.slide < pictures.length) {
+            galleryEl.append(picture(pictures[ctx.slide], `Plaatje ${ctx.slide + 1}`),
+                             caption(`Plaatje ${ctx.slide + 1} van ${pictures.length}`));
+        } else {
+            return;
+        }
+        galleryEl.style.display = ctx.closedAnswers ? 'grid' : 'block';
+    }
+
     // A tile shows its number; once marked correct (internal mode) the answer text
     function fillTile(box, i, ctx) {
         const answer = Array.isArray(ctx.revealedAnswers) ? ctx.revealedAnswers[i] : null;
@@ -467,6 +515,7 @@
 
     function renderRoundTiles(ctx) {
         renderQuestionArea(ctx);
+        renderGallery(ctx);
         roundTilesEl.innerHTML   = '';
         roundControlsEl.innerHTML = '';
         roundTilesEl.style.display   = 'none';
@@ -487,6 +536,12 @@
             case 'Ingelijst':
                 renderIngelijstTiles(ctx);
                 addVolgendeButton(ctx);
+                addNextRoundButton(ctx);
+                break;
+            case 'Galerij':
+                // The review step shows the answers under the pictures
+                if (!ctx.closedAnswers && !ctx.roundComplete) renderAnswerTiles(ctx, 8);
+                if (ctx.slide >= 8) addVolgendeButton(ctx);
                 addNextRoundButton(ctx);
                 break;
             case 'CollectiefGeheugen':

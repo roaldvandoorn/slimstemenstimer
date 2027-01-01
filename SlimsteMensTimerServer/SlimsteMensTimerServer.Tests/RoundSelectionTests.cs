@@ -41,13 +41,16 @@ public class RoundSelectionTests
     {
         var s = Game();
         s.QuestionMode = QuestionMode.Internal;
-        // De Galerij stays off until the screens can show it
-        Assert.Equal(RoundService.RoundOrder.Where(r => r != RoundState.Galerij), Walk(s));
+        Assert.Equal(RoundService.RoundOrder, Walk(s));
     }
 
     [Fact]
-    public void PhysicalCards_HaveNoCollectiefGeheugen()
-        => Assert.DoesNotContain(RoundState.CollectiefGeheugen, Walk(Game()));
+    public void PhysicalCards_HaveNoCollectiefGeheugenOrGalerij()
+    {
+        var seen = Walk(Game());
+        Assert.DoesNotContain(RoundState.CollectiefGeheugen, seen);
+        Assert.DoesNotContain(RoundState.Galerij, seen);
+    }
 
     [Fact]
     public void SwitchedOffRounds_AreSkipped()

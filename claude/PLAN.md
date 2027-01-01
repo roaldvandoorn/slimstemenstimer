@@ -4,7 +4,7 @@
 
 **Play-test 2026-12-26:** a full game with 5 players. The game mechanics and the flow to the next questions and rounds are correct — **no changes to the round/turn logic** (developer).
 
-**Next (2027-01-01):** v0.9.1 released (Phase 16 included), v0.9.0 play-tested OK. Built and committed, not pushed: candidate has no button that moves the game on, shuffled answers (#36), #33 G2 (server). Open: (1) play test of v0.9.1 / Phase 16 (see "Te testen") and of the new Finale buttons; (2) #33 G3 (screens, then switch the round on), G4, G6; (3) v1.0.0 after a game night.
+**Next (2027-01-01):** v0.9.1 released (Phase 16 included), v0.9.0 play-tested OK. Built and committed, not pushed: candidate has no button that moves the game on, shuffled answers (#36), #33 G2 (server). Open: (1) play test of v0.9.1 / Phase 16 (see "Te testen") and of the new Finale buttons; (2) developer test of De Galerij (G3); #33 G4 and G6 before the next release; (3) v1.0.0 after a game night.
 
 ## Te testen (Fase 16 en v0.9.0, stand 2026-12-28)
 
@@ -19,7 +19,7 @@
 
 ---
 
-## #33 — De Galerij, plan approved 2026-12-27 (G1, G2 and G5 done; G3, G4, G6 open)
+## #33 — De Galerij, plan approved 2026-12-27 (G1, G2, G3 and G5 done; G4, G6 open; no release before G4 and G6)
 
 | Stap | Inhoud | Test |
 |---|---|---|

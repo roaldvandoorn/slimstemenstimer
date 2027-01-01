@@ -352,6 +352,14 @@ Decided (developer, 2027-01-01): Finale (5 answers) and Puzzel (3 keywords) too;
 
 Notes: Ingelijst is stored alphabetically on purpose (`questions/FORMAT.md`, validator, "Sorteer alfabetisch" on the admin page), so either shuffle when a question is drawn or change the stored format.
 
+### 37. 🎚️ Re-assess the difficulty of all questions (developer, 2027-01-01)
+
+Review the difficulty of **every** question once more (all rounds). Examples from play:
+
+- Too hard: the DNA question (reported as 3-6-9; the only DNA question found in the seed files is Open Deur, "Welke vier bouwstenen (basen) komen voor in DNA?").
+- Far too easy: Puzzel 14 (Zee / Berg / Bos).
+- Too hard: Puzzel 29, keyword "Storm" with the concept "Shakespeare" (players did not think of the Dutch titles of the plays).
+
 ---
 
 ## Priority matrix (all items)

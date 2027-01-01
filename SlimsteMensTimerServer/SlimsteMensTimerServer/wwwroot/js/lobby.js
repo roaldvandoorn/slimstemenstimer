@@ -123,10 +123,11 @@
         if (mode) {
             qmRadios.forEach(r => { r.checked = r.value === mode; });
             questionMode = mode;
-            // Collectief Geheugen has no physical cards
-            const story = roundBoxes.find(b => b.value === 'CollectiefGeheugen');
-            story.disabled = mode !== 'Internal';
-            roundHint.textContent = story.disabled ? 'Collectief Geheugen kan alleen met de interne vragenlijst.' : '';
+            // De Galerij and Collectief Geheugen have no physical cards
+            const internalOnly = roundBoxes.filter(b => b.value === 'Galerij' || b.value === 'CollectiefGeheugen');
+            internalOnly.forEach(b => { b.disabled = mode !== 'Internal'; });
+            roundHint.textContent = mode !== 'Internal'
+                ? 'De Galerij en Collectief Geheugen kunnen alleen met de interne vragenlijst.' : '';
             loadPoolStatus();
         }
     }

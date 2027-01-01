@@ -25,7 +25,7 @@ Zie je dat een ronde nog weinig nieuwe vragen heeft, dan komen er herhalingen. O
 
 ### Rondes
 
-Vink uit wat je wilt overslaan. De **Finale** wordt altijd gespeeld. **Collectief Geheugen** kan alleen met de interne vragenlijst.
+Vink uit wat je wilt overslaan. De **Finale** wordt altijd gespeeld. **De Galerij** en **Collectief Geheugen** kunnen alleen met de interne vragenlijst.
 
 Onderaan de pagina vind je **Vragenbeheer** (eigen vragen toevoegen, alleen op de hostcomputer) en **Serverstatus**.
 
@@ -81,6 +81,8 @@ Weet je niets meer, zeg dan **pas**: de quizmaster geeft de beurt door. Een antw
 
 In **3-6-9** is er geen klok: je geeft alleen je antwoord.
 
+In **De Galerij** verschijnt na jouw **Start** het eerste plaatje. Zolang de plaatjes voorbijkomen kun je de klok niet stoppen. Wat openblijft, mogen de volgende spelers uit hun hoofd noemen. De plaatjes delen een verband, dat na afloop op het scorebord staat.
+
 ### Ben je quizmaster?
 
 Je beantwoordt de vraag niet zelf.
@@ -89,6 +91,7 @@ Je beantwoordt de vraag niet zelf.
 |---|---|
 | **Antwoordtegel** | Als de kandidaat dat antwoord noemt (interne vragenlijst) |
 | **✓ Goed** | Als de kandidaat een goed antwoord geeft |
+| **Volgende** | De Galerij, tijdens de plaatjes: de kandidaat past, het volgende plaatje verschijnt |
 | **✗ Fout** | Als het antwoord fout is. In 3-6-9 gaat de beurt dan naar de volgende speler; in andere rondes hoor je alleen een geluid |
 | **Genummerde tegels 1 t/m 10** | Bij Ingelijst met fysieke kaartjes: het nummer van het genoemde antwoord |
 | **Volgende speler** | Als de kandidaat klaar is of pas zegt (alle rondes behalve 3-6-9). De klok stopt en de volgende is aan de beurt |
@@ -104,6 +107,7 @@ Punten gaan **automatisch** zodra je een antwoord goedkeurt. Tel ze niet zelf bi
 | **Open Deur** | Vier antwoorden noemen die bij de vraag horen | +20 |
 | **Puzzel** | Drie trefwoorden vinden die elk vier woorden verbinden | +30 |
 | **Ingelijst** | Zoveel mogelijk van de tien antwoorden noemen | +15 |
+| **De Galerij** | Acht plaatjes benoemen die één voor één voorbijkomen; daarna proberen de anderen de ontbrekende | +15 |
 | **Collectief Geheugen** | De quizmaster leest een verhaal voor; noem vijf trefwoorden die erbij horen | +10, +20, +30, +40, +50 |
 | **Finale** | De twee hoogste scores spelen tegen elkaar; vijf antwoorden per vraag | 20 eraf bij je tegenstander |
 

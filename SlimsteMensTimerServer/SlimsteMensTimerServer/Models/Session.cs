@@ -11,9 +11,7 @@ public class Session
     public RoundContext Round { get; set; } = new();
 
     /// <summary>Rounds that take part in this game, chosen in the lobby. The Finale is always in.</summary>
-    // De Galerij is off until the screens can show it (#33 G3); the lobby does not offer it yet.
-    public HashSet<RoundState> EnabledRounds { get; } =
-        new(Services.RoundService.RoundOrder.Where(r => r != RoundState.Galerij));
+    public HashSet<RoundState> EnabledRounds { get; } = new(Services.RoundService.RoundOrder);
 
     /// <summary>Chosen in the lobby, applies to the whole game.</summary>
     public QuestionMode QuestionMode { get; set; } = QuestionMode.PhysicalCards;

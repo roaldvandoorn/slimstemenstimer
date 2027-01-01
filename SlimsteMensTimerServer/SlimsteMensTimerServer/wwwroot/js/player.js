@@ -71,6 +71,7 @@
     const btnPlayerWrong   = document.getElementById('btnPlayerWrong');
     const roleIndicator    = document.getElementById('roleIndicator');
 
+    const galleryPicture = document.getElementById('galleryPicture');
     const questionBox    = document.getElementById('questionBox');
     const questionTextEl = document.getElementById('questionText');
     const conceptGrid    = document.getElementById('conceptGrid');
@@ -187,6 +188,22 @@
             ? 'Goed: ' + revealed.join(' \u00b7 ') : '';
     }
 
+    // De Galerij: pictures are still being shown, one at a time
+    function inSlideshow() {
+        return !!currentContext && currentContext.round === 'Galerij'
+            && currentContext.slide < 8 && !currentContext.roundComplete && !currentContext.questionClosed;
+    }
+
+    const preloaded = new Set();
+    function renderPicture() {
+        const ctx = currentContext;
+        const pictures = (ctx && ctx.round === 'Galerij' && ctx.pictures) || [];
+        pictures.filter(url => !preloaded.has(url)).forEach(url => { preloaded.add(url); new Image().src = url; });
+        const url = inSlideshow() && currentRole !== null ? pictures[ctx.slide] : undefined;
+        if (url && galleryPicture.getAttribute('src') !== url) galleryPicture.src = url;
+        galleryPicture.style.display = url ? 'block' : 'none';
+    }
+
     // Fetches the full answers for the quizmaster (once per question) and renders them.
     async function syncAnswers() {
         if (!isInternal() || currentRole !== 'quizmaster' || !currentContext) {
@@ -220,6 +237,13 @@
         const answers = quizmasterAnswers;
         if (!answers || !currentContext) return;
 
+        // De Galerij slideshow: only the answer that belongs to the picture on screen
+        if (inSlideshow()) {
+            const slide = currentContext.slide;
+            if (slide >= 0) answer369El.textContent = 'Antwoord: ' + (answers[slide] || '');
+            return;
+        }
+
         if (currentRound === 'Round369') {
             answer369El.textContent = 'Antwoord: ' + (answers[0] || '');
             return;
@@ -250,6 +274,7 @@
 
     // After every context change (join, RoundChanged, TurnAdvanced, QuestionAdvanced, TileMarked)
     function onContextUpdated() {
+        renderPicture();
         renderQuestion();
         syncAnswers();
     }
@@ -306,6 +331,14 @@
             correctEn = false;
             showIng   = false;
         }
+        // De Galerij slideshow: the quizmaster judges one picture at a time: "Goed" or "Volgende"
+        const slides = inRound && inSlideshow();
+        if (slides && role === 'quizmaster') {
+            correctEn = currentContext.slide >= 0;
+            wrongEn   = false;
+            showVolg  = currentContext.slide >= 0;
+        }
+        btnVolgende.textContent = slides ? 'Volgende' : 'Volgende speler';
         // Review step: the question is over, nobody's turn until "Volgende vraag / ronde"
         const closed = inRound && !!currentContext && !!currentContext.questionClosed;
         if (closed) {
@@ -322,9 +355,9 @@
         turnHint.textContent = closed && role !== 'quizmaster'
             ? 'Vraag afgelopen \u2014 kijk op het scorebord' : '';
 
-        answersPanel.style.display = showAnsPanel ? 'grid' : 'none';
+        answersPanel.style.display = showAnsPanel && !slides ? 'grid' : 'none';
         answer369El.style.display  = (internal && inRound && role === 'quizmaster'
-                                      && currentRound === 'Round369') ? 'block' : 'none';
+                                      && (currentRound === 'Round369' || slides)) ? 'block' : 'none';
 
         // Role indicator (shown for candidate and quizmaster only)
         const ROLE_LABELS = {
@@ -377,7 +410,9 @@
         }
         // Clock stopped: nothing left to tap but Hervatten. The button keeps its space.
         const waiting = turnKey !== '' && turnPhase === 'stopped';
-        btnStart.style.visibility = waiting ? 'hidden' : '';
+        // De Galerij: no stop or pause while the pictures come by
+        const watching = turnKey !== '' && turnPhase === 'running' && inSlideshow();
+        btnStart.style.visibility = waiting || watching ? 'hidden' : '';
         if (turnKey !== '') turnHint.textContent = waiting ? 'De quizmaster geeft de beurt door' : '';
         // No resume in the Finale: it would give free thinking time
         const canResume = turnKey !== '' && turnPhase === 'stopped'
@@ -494,7 +529,21 @@
     function toggleTimer() {
         if (gameEnded || btnStart.disabled || Date.now() < lockedUntil) return;
         if (timerRunning)                 stopTimer();
-        else if (turnPhase !== 'stopped') startTimer();
+        else if (turnPhase !== 'stopped') {
+            startTimer();
+            if (inSlideshow() && currentContext.slide < 0) startSlides();
+        }
+    }
+
+    // De Galerij: the candidate's Start also shows the first picture
+    async function startSlides() {
+        try {
+            const resp = await fetch(`/api/sessions/${sessionId}/rounds/gallery/start${forTurn()}`, { method: 'POST' });
+            if (!resp.ok) stopTimer();
+        } catch (err) {
+            console.error('gallery start failed:', err);
+            stopTimer();
+        }
     }
 
     btnResume.addEventListener('click', () => {
@@ -552,7 +601,15 @@
 
     btnPlayerCorrect.addEventListener('click', async () => {
         if (gameEnded || btnPlayerCorrect.disabled || !judgeTap()) return;
-        if (currentRound === 'Round369') {
+        if (inSlideshow()) {
+            try {
+                const resp = await fetch(
+                    `/api/sessions/${sessionId}/rounds/marktile/${currentContext.slide}${forQuestion()}`, { method: 'POST' });
+                if (resp.ok && hubConnection) hubConnection.invoke('BroadcastAnswerSound', sessionId, 'correct').catch(() => {});
+            } catch (err) {
+                console.error('marktile failed:', err);
+            }
+        } else if (currentRound === 'Round369') {
             // Quizmaster signals correct answer — REST handles tile + advance + sound
             btnPlayerCorrect.disabled = true;
             try {
@@ -619,6 +676,17 @@
     let volgendeLockedUntil = 0;
     btnVolgende.addEventListener('click', async () => {
         if (btnVolgende.disabled || Date.now() < volgendeLockedUntil) return;
+        if (inSlideshow()) {
+            // "Volgende": pass this picture. Shares the lock with "Goed", so one picture is judged once
+            if (!judgeTap()) return;
+            try {
+                await fetch(`/api/sessions/${sessionId}/rounds/gallery/next?slide=${currentContext.slide}`
+                    + `&questionIndex=${currentContext.questionIndex}`, { method: 'POST' });
+            } catch (err) {
+                console.error('gallery next failed:', err);
+            }
+            return;
+        }
         btnVolgende.disabled = true;
         volgendeLockedUntil = Date.now() + TAP_LOCK_MS;
         try {

@@ -933,3 +933,14 @@ body.playing #themeToggleBtn { display: none; }
   border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
 .winner-ranking li:first-child { color: #e6c35c; font-weight: bold; }
+
+/* De Galerij (#33) */
+.gallery-picture { display: block; max-width: 100%; max-height: 38vh; margin: 0.6rem auto 0; border-radius: 8px; }
+.gallery-area { text-align: center; margin-top: 0.8rem; }
+.gallery-area img { display: block; max-width: 100%; max-height: 29vh; margin: 0 auto; border-radius: 8px; }
+.gallery-caption { margin-top: 0.4rem; opacity: 0.85; }
+.gallery-area.overview { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+.gallery-area.overview figure { margin: 0; border: 2px solid transparent; border-radius: 8px; padding: 2px; }
+.gallery-area.overview img { height: 10.5vh; width: 100%; object-fit: contain; }
+.gallery-area.overview .gallery-caption { font-weight: bold; }
+.gallery-area.overview .missed { opacity: 0.75; border: 2px dashed currentColor; }

@@ -29,6 +29,7 @@ public class QuestionsController : ControllerBase
             (RoundState.OpenDeur,  "Open Deur", players),
             (RoundState.Puzzel,    "Puzzel",    players),
             (RoundState.Ingelijst, "Ingelijst", players),
+            (RoundState.Galerij,   "De Galerij", players),
             (RoundState.CollectiefGeheugen, "Collectief Geheugen", players),
             (RoundState.Finale,    "Finale",    FinaleNeeded),
         };
