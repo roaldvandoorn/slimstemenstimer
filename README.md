@@ -21,6 +21,7 @@ A web-based score timer and game manager for the board game *De Slimste Mens* (T
   - **Finale**: 2 finalists, 5 answer tiles per turn; lowest-scoring finalist goes first each question; "Volgende speler" or marking the 5th correct answer ends the turn
 - **Automatic scoring** when the quizmaster marks an answer: 3-6-9 +10 (questions 3, 6, 9, 12, 15), Open Deur +20, Puzzel +30, Ingelijst +15; Finale −20 for the opponent
 - **Choose the rounds** in the lobby (the Finale is always played)
+- **De Galerij** (built-in questions only): eight pictures that share a hidden theme come by one at a time, +15 per picture; pictures from Wikimedia Commons (PD, CC0, CC BY, CC BY-SA), credits on `/herkomst.html`
 - **Collectief Geheugen** (built-in questions only): a read-aloud story, 5 key terms, worth 10 to 50 points
 - **Manual** (Dutch): [docs/HANDLEIDING.md](docs/HANDLEIDING.md), also behind the **?** button on each screen
 - **Review step** (built-in questions): after each question (3-6-9: only when nobody answered it) the remaining answers are shown until **Volgende vraag / Volgende ronde**

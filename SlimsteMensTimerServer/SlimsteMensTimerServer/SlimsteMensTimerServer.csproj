@@ -17,11 +17,11 @@
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- De Galerij picture sets (#33). Not in published packages until the screens are there (G6). -->
+  <!-- De Galerij picture sets (#33); galerij.csv also carries the attribution -->
   <ItemGroup>
     <Content Include="..\..\questions\galerij\**\*.jpg;..\..\questions\galerij\**\*.png;..\..\questions\galerij\galerij.csv"
              Link="questions\galerij\%(RecursiveDir)%(Filename)%(Extension)"
-             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- Manual (docs/HANDLEIDING.md), shown in the app by wwwroot/js/help.js -->

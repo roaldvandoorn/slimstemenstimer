@@ -89,8 +89,11 @@ jobs:
           SID=$(curl -sf -X POST http://localhost:5001/api/sessions | grep -o '"sessionId":"[^"]*"' | cut -d'"' -f4)
           curl -sf http://localhost:5001/api/sessions/$SID | tee ../session.json
           echo
+          curl -sf http://localhost:5001/api/questions/status > ../pool.json
           kill $PID
           grep -q '"questionsAvailable":true' ../session.json
+          # the picture sets of De Galerij are loose files next to the executable
+          grep -Eq '"round":"Galerij"[^}]*"total":[1-9]' ../pool.json
 
       - name: Zip package
         run: |
@@ -156,8 +159,11 @@ jobs:
           SID=$(curl -sf -X POST http://localhost:5000/api/sessions | grep -o '"sessionId":"[^"]*"' | cut -d'"' -f4)
           curl -sf http://localhost:5000/api/sessions/$SID | tee ../session.json
           echo
+          curl -sf http://localhost:5000/api/questions/status > ../pool.json
           kill $PID
           grep -q '"questionsAvailable":true' ../session.json
+          # the picture sets of De Galerij are loose files next to the executable
+          grep -Eq '"round":"Galerij"[^}]*"total":[1-9]' ../pool.json
 
       - name: Pack
         run: |

@@ -27,7 +27,7 @@ Zie je dat een ronde nog weinig nieuwe vragen heeft, dan komen er herhalingen. O
 
 Vink uit wat je wilt overslaan. De **Finale** wordt altijd gespeeld. **De Galerij** en **Collectief Geheugen** kunnen alleen met de interne vragenlijst.
 
-Onderaan de pagina vind je **Vragenbeheer** (eigen vragen toevoegen, alleen op de hostcomputer) en **Serverstatus**.
+Onderaan de pagina vind je **Vragenbeheer** (eigen vragen toevoegen, alleen op de hostcomputer), **Herkomst foto's** (makers van de plaatjes van De Galerij; verklapt antwoorden) en **Serverstatus**.
 
 ## Scorebord
 

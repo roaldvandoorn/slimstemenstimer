@@ -38,6 +38,9 @@ public class TopicTally
 /// <summary>Something in a user question file that was not loaded. Line 0 = the whole file.</summary>
 public record SkippedRow(string File, int Line, string Errors);
 
+/// <summary>Who made a picture of De Galerij and under which licence (attribution page).</summary>
+public record PictureCredit(string Answer, string Author, string License, string LicenseUrl, string Source);
+
 /// <summary>Source of questions for the internal question mode.</summary>
 public interface IQuestionSource
 {
@@ -101,6 +104,7 @@ public class CsvQuestionSource : IQuestionSource
     private readonly ILogger<CsvQuestionSource>? _logger;
     private readonly string? _usedPath;
     private readonly object _lock = new();
+    private readonly List<PictureCredit> _credits = new();
     private bool _persistFailed;
 
     public CsvQuestionSource(string directory, ILogger<CsvQuestionSource>? logger = null,
@@ -163,6 +167,9 @@ public class CsvQuestionSource : IQuestionSource
             return new QuestionPool(active.Count, active.Count(q => !_used[round].ContainsKey(q.Key)));
         }
     }
+
+    /// <summary>The makers of the pictures of De Galerij, as listed in galerij.csv.</summary>
+    public IReadOnlyList<PictureCredit> PictureCredits { get { lock (_lock) return _credits.ToList(); } }
 
     /// <summary>When true, <see cref="Draw"/> prefers questions whose topics have not come up yet in the round.</summary>
     public bool TopicBalance { get; set; } = true;
@@ -367,6 +374,7 @@ public class CsvQuestionSource : IQuestionSource
         }
 
         var pool = new List<Question>();
+        _credits.Clear();
         try
         {
             var rows = ParseCsv(File.ReadAllText(Path.Combine(folder, GalleryFile), Encoding.UTF8))
@@ -381,6 +389,8 @@ public class CsvQuestionSource : IQuestionSource
                         set.Key, RoundService.GalleryPictures);
                     continue;
                 }
+                _credits.AddRange(set.Where(r => r.Count > 8).Select(r =>
+                    new PictureCredit(RoundService.FirstAlternative(r[3]), r[5], r[6], r[7], r[8])));
                 var theme = set.First()[1];
                 pool.Add(new Question(theme, answers, [], [],
                     MakeKey(RoundState.Galerij, set.Key, answers, []), pictures));
