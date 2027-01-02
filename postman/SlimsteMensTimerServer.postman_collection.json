@@ -3689,7 +3689,7 @@
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
-                  "pm.test('320 pictures', () => pm.expect(j.length).to.eql(320));"
+                  "pm.test('368 pictures', () => pm.expect(j.length).to.eql(368));"
                 ]
               }
             }

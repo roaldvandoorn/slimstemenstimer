@@ -293,3 +293,5 @@ Built on approval: quizmaster/scoreboard button is now "Volgende speler" (= next
 2027-01-01: ingelijst lines 39 (Stratego) and 44 (punctuation marks) from developer suggestions; three fact-check fixes applied. All text replacements done, uncommitted. Open: gallery pictures, then commit.
 2027-01-01: developer decided: no instruction visible for the candidate, quizmaster only (optional 10th column "instruction" in galerij.csv, built, uncommitted); meetinstrumenten answers = instrument names if the pictures are clear. Two subagents collect pictures into claude/review_gallery/ for review.
 2027-01-02: #39 "Vraag overslaan" built (scoreboard only), 193 tests pass; uncommitted.
+
+2027-01-02: gallery pictures approved and merged: 46 sets / 368 pictures (4 sets replaced, 6 added, single replacements; schilderij-details 8 kept to avoid a duplicate Great Wave; DDR picture kept). 193 tests pass. Quizmaster instruction line not yet seen in a browser. Released as v0.10.0 for a group test.

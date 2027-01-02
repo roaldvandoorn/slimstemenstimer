@@ -43,7 +43,7 @@ public class GalleryTests
     public void Sets_Load_AndTheOtherRoundsDoNotNeedThem()
     {
         var src = new CsvQuestionSource(SeedDir());
-        Assert.Equal(40, src.Count(RoundState.Galerij));
+        Assert.Equal(46, src.Count(RoundState.Galerij));
         var q = src.Draw(RoundState.Galerij)!;
         Assert.Equal(8, q.Answers.Count);
         Assert.Equal(8, q.Pictures!.Count);

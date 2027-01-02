@@ -359,3 +359,5 @@ See full plan: `archive/PLAN_phase10_rounds.md`
 | Phase 8 | Sound effects & answer buttons for scoreboard | `archive/PLAN_phase8_sound_effects.md` |
 | Phase 8b | Player audio controls (✓/✗ buttons on player page) | `archive/PLAN_phase8b_player_audio.md` |
 | Phase 9 | Rejoin / reconnect — localStorage resume + SignalR onreconnected | `archive/PLAN_phase9_rejoin.md` |
+
+2027-01-02: v0.10.0 tagged for a group test (skip question, reassessed questions, Galerij 46 sets). Next: feedback from the group test.

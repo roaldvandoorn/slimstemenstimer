@@ -354,6 +354,8 @@ Notes: Ingelijst is stored alphabetically on purpose (`questions/FORMAT.md`, val
 
 ### 37. 🎚️ Re-assess the difficulty of all questions (developer, 2027-01-01)
 
+**IMPLEMENTED** 2027-01-02 (v0.10.0), not yet tested with a group.
+
 Review the difficulty of **every** question once more (all rounds). Examples from play:
 
 - Too hard: the DNA question (reported as 3-6-9; the only DNA question found in the seed files is Open Deur, "Welke vier bouwstenen (basen) komen voor in DNA?").
